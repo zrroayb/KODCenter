@@ -64,17 +64,18 @@ describe("ChoCH reference variant: post-sweep-first-break (V1)", () => {
   });
 
   it("settings map to options; anything else falls back to the default", () => {
-    // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data).
-    expect(crtChochOptions({})).toEqual({ reference: "post-sweep-first-break", maxDelay: 12, freshness: 16 });
+    // Default = romeo since 2026-11-28 (pre-registered rule on real data, funnel run 46199531205).
+    expect(crtChochOptions({})).toEqual({ reference: "romeo", maxDelay: 12, freshness: 16 });
+    expect(crtChochOptions({ chochReference: "post-sweep-first-break" }).reference).toBe("post-sweep-first-break");
     expect(crtChochOptions({ chochReference: "pre-sweep", chochWindow: "wide" })).toEqual({ reference: "pre-sweep", maxDelay: 24, freshness: 32 });
-    expect(crtChochOptions({ chochReference: "bogus" }).reference).toBe("post-sweep-first-break");
+    expect(crtChochOptions({ chochReference: "bogus" }).reference).toBe("romeo");
   });
 });
 
 // Full engine on the audit scenario (4H short, real spacing). The post-sweep micro pivot is
 // 100.3; the pre-sweep swing low is 99.3.
-const V1 = { chochReference: "post-sweep-first-break" };
-const TRUE_MSS = { chochReference: "pre-sweep" };
+const V1 = { chochReference: "post-sweep-first-break", entryConfirm: "touch" };
+const TRUE_MSS = { chochReference: "pre-sweep", entryConfirm: "touch" };
 function scan(options: AuditScenarioOptions, settings: Record<string, string> = {}) {
   const { context } = auditShortScenario(options);
   return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...settings } })
@@ -88,8 +89,6 @@ describe("V1 on the full engine", () => {
   it("a displacement that breaks only the post-sweep pivot confirms under V1, not under True MSS", () => {
     expect(scan({ breakSwing: false }, V1).evidence.find((item) => item.id === "choch")?.status).toBe("pass");
     expect(scan({ breakSwing: false }, TRUE_MSS).evidence.find((item) => item.id === "choch")?.status).toBe("fail");
-    // and V1 is now the engine default
-    expect(scan({ breakSwing: false }).evidence.find((item) => item.id === "choch")?.status).toBe("pass");
   });
 
   it("the fill still needs price to trade the entry (the MSS level 100.3), not just the FVG zone", () => {

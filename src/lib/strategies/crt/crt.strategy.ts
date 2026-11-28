@@ -502,12 +502,12 @@ function internalShiftReference(
 
 // Which structure the ChoCH must break (strategy setting `chochReference`, not in the UI):
 // - "pre-sweep": True MSS — the last internal swing that stood BEFORE the sweep.
-// - "post-sweep-first-break" (DEFAULT, conscious deviation from the source): the first post-sweep event decides. Walking forward from the sweep,
+// - "post-sweep-first-break" (default 2026-11-14 → 11-28, conscious deviation from the source): the first post-sweep event decides. Walking forward from the sweep,
 //   the FIRST closed candle that body-closes through either a post-sweep 1-wing internal pivot
 //   or the pre-sweep swing fixes the reference (the newest post-sweep pivot it broke, else the
 //   pre-sweep swing). Later candles can never change it — unlike the removed "latest broken
 //   pivot" rule, which re-wrote filled trades (audit B3). No break yet → pre-sweep swing.
-// - "romeo": CRT Secrets' own confirmation set — Model #1 (a body close beyond the BODY of the
+// - "romeo" (DEFAULT since 2026-11-28): CRT Secrets' own confirmation set — Model #1 (a body close beyond the BODY of the
 //   confirm candle that pierced the extreme) or True MSS (the pre-sweep swing), whichever is
 //   broken FIRST by a directional body close. Post-sweep micro pivots do not count. Fixed once set.
 export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "romeo";
@@ -519,7 +519,9 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
     // READY and ≥ 0R; True MSS gave 1 READY in 45.5 days). "pre-sweep" stays selectable.
-    reference: settings.chochReference === "pre-sweep" || settings.chochReference === "romeo" ? settings.chochReference : "post-sweep-first-break",
+    // Default = "romeo" since 2026-11-28 (pre-registered rule, funnel run 46199531205: V6 6.75 READY,
+    // +1.46R mean over shifts 0..3). "pre-sweep" and "post-sweep-first-break" stay selectable.
+    reference: settings.chochReference === "pre-sweep" || settings.chochReference === "post-sweep-first-break" ? settings.chochReference : "romeo",
     maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
     freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES
   };
@@ -939,7 +941,7 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
       : [`DOL/TP çıkış net RR ${costs.netRR.toFixed(2)}; EQ'ya gelince stop BE'ye çekilir (EQ ara RR ${managementCosts.netRR.toFixed(2)}).`]),
     ...(!choch ? [`${anchor.spec.confirmTf} ChoCH/Just mum kapanışı bekleniyor.`] : []),
     // Retest zorunlu (retest-mandatory-for-entry): ChoCH var ama retest yoksa plan WATCH'ta bekler.
-    ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması bekleniyor (kapanış kovalanmaz).`] : [])
+    ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması + işlem yönünde mum kapanışı bekleniyor (kapanış kovalanmaz).`] : [])
   ];
 
   return {
@@ -1070,7 +1072,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
   const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
   const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
-  const entryAtClose = settings.entryConfirm === "close";
+  // Default "close" since 2026-11-28 (CRT Secrets: no trade before the close); "touch" = old fill.
+  const entryAtClose = settings.entryConfirm !== "touch";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
   const c3 = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
@@ -1193,7 +1196,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // ÖNCEki korunan swing'in kırılmasıdır. Mesaj artık o SEVİYEYİ söyler, böylece "ama grafikte
     // ChoCH var" karışıklığı biter — o küçük LTF kırılımı bu anchor'ı onaylamaz (2026-07-28).
     !choch
-      ? (chochRead.reference
+      ? (crtChochOptions(settings).reference === "romeo"
+          ? `${anchor.spec.confirmTf} ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (sweep öncesi ${direction === "short" ? "swing low" : "swing high"}) kırılmadı${chochRead.reference ? ` — ilk kırılması gereken ${formatPrice(chochRead.reference.level)}` : ""}.`
+          : chochRead.reference
           ? `${anchor.spec.confirmTf} kapanışı bu ${anchor.spec.rangeTf.toUpperCase()} setup'ın gerektirdiği ${direction === "short" ? "swing low" : "swing high"} ${formatPrice(chochRead.reference.level)}'i kırmadı (küçük LTF ChoCH bu setup'ı onaylamaz).`
           : `${anchor.spec.confirmTf} ChoCH/shift mum kapanışı yok.`)
       : undefined,
@@ -1551,7 +1556,7 @@ function evidenceFor(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup)
         rangeAtr: setup.choch?.rangeAtr
       }
     },
-    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması bekleniyor (retest zorunlu, kapanış kovalanmaz).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true } } : {}) },
+    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true } } : {}) },
     { id: "eq-management", label: "EQ / BE", status: "neutral", detail: `EQ ${formatPrice(setup.plan.targets[0])} ara adımı: fiyat buraya gelince stop break-even'a çekilir (EQ ara RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
     { id: "dol-target", label: "DOL / TP (çıkış)", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `Tam çıkış hedefi DOL ${formatPrice(setup.plan.targets[1])}, net RR ${formatR(setup.plan.rr)}; EQ'ya gelince stop BE'ye çekilir.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
   ];

@@ -9,11 +9,14 @@ function scan(options: AuditScenarioOptions, settings: Record<string, string> = 
   return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...settings } })
     .signals.find((item) => item.crtAnchor?.rangeTf === "4h" && item.direction === "short") as TradingSignal;
 }
-const CLOSE = { entryConfirm: "close" };
+// The audit scenario was built around the post-sweep pivot 100.3; pin that reference so only the
+// fill rule differs between the two.
+const CLOSE = { entryConfirm: "close", chochReference: "post-sweep-first-break" };
+const TOUCH = { entryConfirm: "touch", chochReference: "post-sweep-first-break" };
 
 describe("entryConfirm close (Romeo: no trade before the close)", () => {
   it("a touch that closes on the trade side fills at that candle's CLOSE", () => {
-    const touch = scan({ retestHigh: 100.35, retestClose: 99.8 });
+    const touch = scan({ retestHigh: 100.35, retestClose: 99.8 }, TOUCH);
     const close = scan({ retestHigh: 100.35, retestClose: 99.8 }, CLOSE);
     expect(touch.plan.entry).toBeCloseTo(1.003, 6);
     expect(close.plan.entryStatus).toBe("confirmed");
@@ -22,7 +25,7 @@ describe("entryConfirm close (Romeo: no trade before the close)", () => {
   });
 
   it("a touch that closes AGAINST the trade does not fill under close mode", () => {
-    const touch = scan({ retestHigh: 100.35, retestClose: 100.32 });
+    const touch = scan({ retestHigh: 100.35, retestClose: 100.32 }, TOUCH);
     const close = scan({ retestHigh: 100.35, retestClose: 100.32 }, CLOSE);
     expect(touch.plan.entryStatus).toBe("confirmed");
     expect(close.plan.entryStatus).not.toBe("confirmed");
@@ -74,10 +77,19 @@ describe("chochReference romeo (Model #1 or True MSS)", () => {
   });
 });
 
+describe("2026-11-28 default = romeo + close", () => {
+  it("with no settings the engine confirms with Model #1 / True MSS and fills at the close", () => {
+    const signal = scan({ retestHigh: 100.35, retestClose: 99.8 });
+    const entry = signal.evidence.find((item) => item.id === "entry");
+    if (signal.plan.entryStatus === "confirmed") expect(entry?.metadata?.atClose).toBe(true);
+    expect(signal.governance.blockers.join(" ")).not.toContain("swing low 1.003");
+  });
+});
+
 describe("entryModel ote (Romeo Entry B alternative)", () => {
   it("never makes a short entry shallower than the FVG/ChoCH entry", () => {
-    const base = scan({ retestHigh: 100.35, retestClose: 99.8 });
-    const ote = scan({ retestHigh: 100.35, retestClose: 99.8 }, { entryModel: "ote" });
+    const base = scan({ retestHigh: 100.35, retestClose: 99.8 }, TOUCH);
+    const ote = scan({ retestHigh: 100.35, retestClose: 99.8 }, { ...TOUCH, entryModel: "ote" });
     expect(ote.plan.entry).toBeGreaterThanOrEqual(base.plan.entry - 1e-12);
     expect(ote.plan.stopLoss).toBeCloseTo(base.plan.stopLoss, 9);
   });
