@@ -42,7 +42,9 @@ const scanEvery = Math.max(1, Number(option("every") ?? 4));
 const settings: Record<string, string | number | boolean> = {
   ...crtStrategy.defaultSettings,
   ...(option("choch-reference") ? { chochReference: option("choch-reference")! } : {}),
-  ...(option("choch-window") ? { chochWindow: option("choch-window")! } : {})
+  ...(option("choch-window") ? { chochWindow: option("choch-window")! } : {}),
+  ...(option("entry-confirm") ? { entryConfirm: option("entry-confirm")! } : {}),
+  ...(option("entry-model") ? { entryModel: option("entry-model")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
 const shift = Math.max(0, Number(option("shift") ?? 0));
@@ -79,7 +81,9 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   const { entry, stopLoss, targets, riskDistance } = signal.plan;
   const short = signal.direction === "short";
   const candles = m15.filter((candle) => candle.time >= fillTime).slice(0, maxCandles);
-  const start = candles.findIndex((candle) => candle.low <= entry && candle.high >= entry);
+  // Entry at the fill candle's close (entryConfirm "close"): fillTime is already the next candle.
+  const atClose = signal.evidence.find((item) => item.id === "entry")?.metadata?.atClose === true;
+  const start = atClose ? 0 : candles.findIndex((candle) => candle.low <= entry && candle.high >= entry);
   if (start < 0) return { status: "not-filled", r: 0 };
   let be = false;
   for (const candle of candles.slice(start)) {
@@ -180,7 +184,7 @@ async function main() {
   const all = [...setups.values()];
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
-  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum) · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
+  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
   lines.push(`Veri: ${option("input") ? option("input") : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;

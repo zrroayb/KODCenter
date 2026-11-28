@@ -99,6 +99,9 @@ type CrtSetup = {
   choch?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number };
   poi?: CrtPoi;
   retestIndex?: number;
+  // Romeo / CRT Secrets "kapanış gelmeden işlem yok" (setting entryConfirm: "close"): the entry
+  // is the close of the confirm candle that traded the entry level and closed on the trade side.
+  entryAtClose?: boolean;
   turtleSoup?: TurtleSoupPattern;
   plan: TradePlan;
   warnings: string[];
@@ -499,12 +502,15 @@ function internalShiftReference(
 
 // Which structure the ChoCH must break (strategy setting `chochReference`, not in the UI):
 // - "pre-sweep": True MSS — the last internal swing that stood BEFORE the sweep.
-// - "post-sweep-first-break" (DEFAULT, conscious deviation from the source): the first post-sweep event decides. Walking forward from the sweep,
+// - "post-sweep-first-break" (default 2026-11-14 → 11-28, conscious deviation from the source): the first post-sweep event decides. Walking forward from the sweep,
 //   the FIRST closed candle that body-closes through either a post-sweep 1-wing internal pivot
 //   or the pre-sweep swing fixes the reference (the newest post-sweep pivot it broke, else the
 //   pre-sweep swing). Later candles can never change it — unlike the removed "latest broken
 //   pivot" rule, which re-wrote filled trades (audit B3). No break yet → pre-sweep swing.
-export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break";
+// - "romeo" (DEFAULT since 2026-11-28): CRT Secrets' own confirmation set — Model #1 (a body close beyond the BODY of the
+//   confirm candle that pierced the extreme) or True MSS (the pre-sweep swing), whichever is
+//   broken FIRST by a directional body close. Post-sweep micro pivots do not count. Fixed once set.
+export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "romeo";
 // Sweep→break window and freshness (strategy setting `chochWindow`): standard 12/16, wide 24/32.
 export type CrtChochWindow = "standard" | "wide";
 
@@ -513,7 +519,9 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
     // READY and ≥ 0R; True MSS gave 1 READY in 45.5 days). "pre-sweep" stays selectable.
-    reference: settings.chochReference === "pre-sweep" ? "pre-sweep" : "post-sweep-first-break",
+    // Default = "romeo" since 2026-11-28 (pre-registered rule, funnel run 46199531205: V6 6.75 READY,
+    // +1.46R mean over shifts 0..3). "pre-sweep" and "post-sweep-first-break" stay selectable.
+    reference: settings.chochReference === "pre-sweep" || settings.chochReference === "post-sweep-first-break" ? settings.chochReference : "romeo",
     maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
     freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES
   };
@@ -564,6 +572,35 @@ function firstBreakReference(
   return preSweep;
 }
 
+// Model #1 level: the body edge of the confirm candle that pierced the extreme (the "thick
+// candle"), on the reversal side — its body low for a short, its body high for a long.
+function model1Reference(candles: Candle[], manipulationIndex: number, direction: TradeDirection): SwingPoint | undefined {
+  const thick = candles[manipulationIndex];
+  if (!thick) return undefined;
+  return direction === "short"
+    ? { side: "low", level: Math.min(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" }
+    : { side: "high", level: Math.max(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" };
+}
+
+// "romeo": whichever of Model #1 / True MSS a directional body close breaks first.
+function romeoReference(
+  candles: Candle[],
+  manipulationIndex: number,
+  direction: TradeDirection,
+  preSweep: SwingPoint | undefined,
+  preSweepWing: number,
+  minimumCloseThrough: number
+): { swing?: SwingPoint; wing: number } {
+  const model1 = model1Reference(candles, manipulationIndex, direction);
+  for (let index = manipulationIndex + 1; index < candles.length; index += 1) {
+    const candle = candles[index];
+    if (candle.closed === false) break;
+    if (preSweep && index >= preSweep.candleIndex + preSweepWing + 1 && directionalCloseThrough(candle, direction, preSweep.level, minimumCloseThrough)) return { swing: preSweep, wing: preSweepWing };
+    if (model1 && directionalCloseThrough(candle, direction, model1.level, minimumCloseThrough)) return { swing: model1, wing: 0 };
+  }
+  return preSweep ? { swing: preSweep, wing: preSweepWing } : { swing: model1, wing: 0 };
+}
+
 export function detectCrtChoch(input: {
   candles: Candle[];
   swings: SwingPoint[];
@@ -602,13 +639,16 @@ export function detectCrtChoch(input: {
   const preSweep = confirmedSwing ?? internalShiftReference(candles, manipulationIndex, swingSide, range, internalMargin);
   const preSweepWing = confirmedSwing ? CHOCH_SWING_WING : 1;
   const minimumCloseThrough = Math.max(buffer * 0.1, averageRange * 0.03);
-  const swing = input.reference === "post-sweep-first-break"
-    ? firstBreakReference(candles, manipulationIndex, direction, preSweep, preSweepWing, range, internalMargin, minimumCloseThrough)
-    : preSweep;
+  const romeo = input.reference === "romeo" ? romeoReference(candles, manipulationIndex, direction, preSweep, preSweepWing, minimumCloseThrough) : undefined;
+  const swing = romeo
+    ? romeo.swing
+    : input.reference === "post-sweep-first-break"
+      ? firstBreakReference(candles, manipulationIndex, direction, preSweep, preSweepWing, range, internalMargin, minimumCloseThrough)
+      : preSweep;
   if (!swing) return {};
 
   const reference = { level: swing.level, candleIndex: swing.candleIndex };
-  const referenceWing = swing === preSweep ? preSweepWing : 1;
+  const referenceWing = romeo ? romeo.wing : swing === preSweep ? preSweepWing : 1;
   const firstBreakIndex = Math.max(manipulationIndex + 1, swing.candleIndex + referenceWing + 1);
   // Sweep -> shift must be one delivery sequence: the break search ends CHOCH_MAX_DELAY_CANDLES
   // after the manipulation candle.
@@ -724,11 +764,14 @@ export function findCrtEntryRetestIndex(
   candles: Candle[],
   entry: number,
   afterIndex: number,
-  zone?: { low: number; high: number }
+  zone?: { low: number; high: number },
+  closeSide?: TradeDirection
 ): number | undefined {
   const index = candles.findIndex((candle, candleIndex) => candleIndex > afterIndex && (zone
     ? candle.low <= zone.high && candle.high >= zone.low
-    : candle.low <= entry && candle.high >= entry));
+    : candle.low <= entry && candle.high >= entry)
+    // entryConfirm "close": the candle that traded the entry must also CLOSE on the trade side.
+    && (!closeSide || (closeSide === "short" ? candle.close < entry : candle.close > entry)));
   return index >= 0 ? index : undefined;
 }
 
@@ -781,7 +824,19 @@ function executionCostStress(settings: StrategyInput["settings"]): ExecutionCost
   return settings.slippageStress === "high" ? "high" : "normal";
 }
 
-function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch: CrtSetup["choch"], poi: CrtPoi | undefined): number {
+// Romeo Entry B alternative (strategy setting entryModel: "ote"): the 62% retracement of the
+// shift leg — from the sweep extreme to the leg's far end at the ChoCH close — when it sits deeper
+// (closer to the stop) than the FVG/ChoCH entry. Measured as a variant; not the default.
+function oteEntryLevel(anchor: AnchorCtx, direction: TradeDirection, choch: NonNullable<CrtSetup["choch"]>, manipulationIndex: number | undefined): number | undefined {
+  if (typeof manipulationIndex !== "number" || choch.candleIndex <= manipulationIndex) return undefined;
+  const leg = anchor.confirmCandles.slice(manipulationIndex, choch.candleIndex + 1);
+  if (leg.length < 2) return undefined;
+  const extreme = direction === "short" ? Math.max(...leg.map((candle) => candle.high)) : Math.min(...leg.map((candle) => candle.low));
+  const far = direction === "short" ? Math.min(...leg.map((candle) => candle.low)) : Math.max(...leg.map((candle) => candle.high));
+  return far + (extreme - far) * 0.62;
+}
+
+function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch: CrtSetup["choch"], poi: CrtPoi | undefined, ote?: { manipulationIndex?: number }): number {
   const latest = anchor.confirmCandles[anchor.confirmCandles.length - 1];
   const insideRange = (level: number) => level <= anchor.range.high && level >= anchor.range.low;
   if (!choch) return poi?.midpoint ?? latest.close;
@@ -792,9 +847,11 @@ function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch
   const poiEntry = poi && isGapPoi(poi)
     ? direction === "long" ? poi.high : poi.low
     : poi?.midpoint;
-  return poi && typeof poiEntry === "number" && insideRange(poiEntry) && (direction === "short" ? poiEntry > choch.level : poiEntry < choch.level)
+  const base = poi && typeof poiEntry === "number" && insideRange(poiEntry) && (direction === "short" ? poiEntry > choch.level : poiEntry < choch.level)
     ? poiEntry
     : choch.level;
+  const oteLevel = ote ? oteEntryLevel(anchor, direction, choch, ote.manipulationIndex) : undefined;
+  return typeof oteLevel === "number" && insideRange(oteLevel) && (direction === "short" ? oteLevel > base : oteLevel < base) ? oteLevel : base;
 }
 
 export function selectCrtEntry(input: {
@@ -834,9 +891,9 @@ export function selectCrtEntry(input: {
   };
 }
 
-function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: TradeDirection, turtleSoup: TurtleSoupPattern | undefined, manipulation: CrtSetup["manipulation"], choch: CrtSetup["choch"], poi: CrtPoi | undefined, retestIndex: number | undefined, minimumRR: number, buffer: number, stress: ExecutionCostStress): TradePlan {
+function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: TradeDirection, turtleSoup: TurtleSoupPattern | undefined, manipulation: CrtSetup["manipulation"], choch: CrtSetup["choch"], poi: CrtPoi | undefined, retestIndex: number | undefined, minimumRR: number, buffer: number, stress: ExecutionCostStress, fillClose?: number, plannedEntry?: number): TradePlan {
   const candles = anchor.confirmCandles;
-  const plannedRetestEntry = entryLevelForAnchor(anchor, direction, choch, poi);
+  const plannedRetestEntry = fillClose ?? plannedEntry ?? entryLevelForAnchor(anchor, direction, choch, poi);
   const confirmationClose = choch ? candles[choch.candleIndex]?.close : undefined;
   const entryDecision = selectCrtEntry({ choch, poi, plannedRetestEntry, retestIndex, confirmationClose });
   const { entry, entrySource, entryStatus } = entryDecision;
@@ -884,7 +941,7 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
       : [`DOL/TP çıkış net RR ${costs.netRR.toFixed(2)}; EQ'ya gelince stop BE'ye çekilir (EQ ara RR ${managementCosts.netRR.toFixed(2)}).`]),
     ...(!choch ? [`${anchor.spec.confirmTf} ChoCH/Just mum kapanışı bekleniyor.`] : []),
     // Retest zorunlu (retest-mandatory-for-entry): ChoCH var ama retest yoksa plan WATCH'ta bekler.
-    ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması bekleniyor (kapanış kovalanmaz).`] : [])
+    ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması + işlem yönünde mum kapanışı bekleniyor (kapanış kovalanmaz).`] : [])
   ];
 
   return {
@@ -1013,7 +1070,10 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // A strong closed internal break is the confirmation. A linked FVG may validate a weaker
   // break, but absence of an FVG must never erase an otherwise valid ChoCH.
   const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
-  const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi);
+  const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
+  const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
+  // Default "close" since 2026-11-28 (CRT Secrets: no trade before the close); "touch" = old fill.
+  const entryAtClose = settings.entryConfirm !== "touch";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
   const c3 = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
@@ -1024,7 +1084,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
     // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
     // although the entry (the ChoCH level) was never traded (audit B2, 2026-11-14).
-    ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex)
+    ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex, undefined, entryAtClose ? direction : undefined)
     : undefined;
   const retestIndex = typeof retestFound === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFound].time) === "after"
     ? undefined
@@ -1036,7 +1096,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // C3's second half leaves little of the distribution candle — quality note, not a gate.
   const lateCandle3Entry = Boolean(c3 && typeof retestIndex === "number"
     && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
-  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings));
+  const fillClose = entryAtClose && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
+  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, plannedEntry);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, manipulation?.candleIndex, retestIndex);
   const bias = anchorBias(anchor);
@@ -1135,7 +1196,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // ÖNCEki korunan swing'in kırılmasıdır. Mesaj artık o SEVİYEYİ söyler, böylece "ama grafikte
     // ChoCH var" karışıklığı biter — o küçük LTF kırılımı bu anchor'ı onaylamaz (2026-07-28).
     !choch
-      ? (chochRead.reference
+      ? (crtChochOptions(settings).reference === "romeo"
+          ? `${anchor.spec.confirmTf} ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (sweep öncesi ${direction === "short" ? "swing low" : "swing high"}) kırılmadı${chochRead.reference ? ` — ilk kırılması gereken ${formatPrice(chochRead.reference.level)}` : ""}.`
+          : chochRead.reference
           ? `${anchor.spec.confirmTf} kapanışı bu ${anchor.spec.rangeTf.toUpperCase()} setup'ın gerektirdiği ${direction === "short" ? "swing low" : "swing high"} ${formatPrice(chochRead.reference.level)}'i kırmadı (küçük LTF ChoCH bu setup'ı onaylamaz).`
           : `${anchor.spec.confirmTf} ChoCH/shift mum kapanışı yok.`)
       : undefined,
@@ -1262,6 +1325,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     choch,
     poi,
     retestIndex,
+    entryAtClose: entryAtClose && typeof retestIndex === "number" ? true : undefined,
     turtleSoup,
     plan: { ...plan, planWarnings: Array.from(new Set(warnings)) },
     warnings,
@@ -1358,11 +1422,13 @@ export function findCrtTrackingStartIndex(input: {
   chochIndex?: number;
   retestIndex?: number;
   manipulationIndex?: number;
+  entryAtClose?: boolean;
 }): number {
   const { executionCandles, confirmCandles, liveConfirmCandles, confirmTf, entrySource, chochIndex, retestIndex, manipulationIndex } = input;
   const confirmDuration = confirmTf === "1d" ? 24 * 60 * 60 * 1000 : confirmTf === "4h" ? 4 * 60 * 60 * 1000 : confirmTf === "1h" ? 60 * 60 * 1000 : 15 * 60 * 1000;
   const startTime = typeof retestIndex === "number"
-    ? liveConfirmCandles[retestIndex]?.time
+    // Entry at the fill candle's CLOSE: the trade starts with the next candle.
+    ? (liveConfirmCandles[retestIndex]?.time ?? 0) + (input.entryAtClose ? confirmDuration : 0)
     : entrySource === "choch-close" && typeof chochIndex === "number"
       ? (confirmCandles[chochIndex]?.time ?? 0) + confirmDuration
       : typeof chochIndex === "number"
@@ -1375,6 +1441,10 @@ export function findCrtTrackingStartIndex(input: {
   return index >= 0 ? index : Math.max(0, executionCandles.length - 1);
 }
 
+function confirmDurationMs(confirmTf: AnchorSpec["confirmTf"]): number {
+  return confirmTf === "1d" ? 24 * 60 * 60 * 1000 : confirmTf === "4h" ? 4 * 60 * 60 * 1000 : confirmTf === "1h" ? 60 * 60 * 1000 : 15 * 60 * 1000;
+}
+
 function m15StartIndex(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup): number {
   return findCrtTrackingStartIndex({
     executionCandles: context.timeframes.m15.length ? context.timeframes.m15 : context.timeframes.m5,
@@ -1384,7 +1454,8 @@ function m15StartIndex(context: MarketContext, anchor: AnchorCtx, setup: CrtSetu
     entrySource: setup.plan.entrySource,
     chochIndex: setup.choch?.candleIndex,
     retestIndex: setup.retestIndex,
-    manipulationIndex: setup.manipulation?.candleIndex
+    manipulationIndex: setup.manipulation?.candleIndex,
+    entryAtClose: setup.entryAtClose
   });
 }
 
@@ -1485,7 +1556,7 @@ function evidenceFor(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup)
         rangeAtr: setup.choch?.rangeAtr
       }
     },
-    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması bekleniyor (retest zorunlu, kapanış kovalanmaz).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time, price: setup.plan.entry },
+    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true } } : {}) },
     { id: "eq-management", label: "EQ / BE", status: "neutral", detail: `EQ ${formatPrice(setup.plan.targets[0])} ara adımı: fiyat buraya gelince stop break-even'a çekilir (EQ ara RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
     { id: "dol-target", label: "DOL / TP (çıkış)", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `Tam çıkış hedefi DOL ${formatPrice(setup.plan.targets[1])}, net RR ${formatR(setup.plan.rr)}; EQ'ya gelince stop BE'ye çekilir.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
   ];

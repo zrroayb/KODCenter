@@ -22,7 +22,9 @@ const SPEC_4H = { rangeTf: "4h", confirmTf: "15m" } as const;
 // "pre-sweep" ChoCH mode explicitly. Since 2026-11-14 the engine DEFAULT is
 // "post-sweep-first-break" (pre-registered rule on real data); its behaviour — fixed reference, fill
 // at the entry level, no drift — is pinned in crtChochVariants.test.ts.
-const TRUE_MSS = { chochReference: "pre-sweep" };
+// Audit tests pin the strict True MSS + touch fill they were written for; the 2026-11-28 default
+// (romeo + close) is pinned in crtEntryConfirm.test.ts.
+const TRUE_MSS = { chochReference: "pre-sweep", entryConfirm: "touch" };
 function scanShort(options: AuditScenarioOptions = {}) {
   const scenario = auditShortScenario(options);
   const signal = crtStrategy.scan({ context: scenario.context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...TRUE_MSS } })

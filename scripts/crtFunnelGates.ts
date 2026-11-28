@@ -176,3 +176,18 @@ export function decideChochDefault(stats: VariantStats[]): ChochDecision {
   if (passes("V2")) return { branch: "V2", reason: `${describe("V1")} eşiği geçmedi; ${describe("V2")} (≥ 5 READY ve ≥ 0R) → varsayılan chochWindow = wide.` };
   return { branch: "none", reason: `Hiçbir varyant eşiği geçmedi (≥ 5 READY ve ≥ 0R). ${describe("V1")}; ${describe("V2")}. Varsayılanlar değişmez.` };
 }
+
+// PRE-REGISTERED 2026-11-28 (before any V4/V5/V6 result was read): Romeo / CRT Secrets.
+// V6 = Romeo's own confirmation (Model #1 or True MSS, first break) + close confirmation,
+// V5 = True MSS only + close, V4 = current ChoCH + close. Faithfulness first, in that order: the
+// first variant that keeps the system trading (mean READY >= 5 and mean total R >= 0) becomes the
+// default; none → no change.
+export function decideEntryConfirm(stats: VariantStats[]): { branch: "V4" | "V5" | "V6" | "none"; reason: string } {
+  const item = (name: string) => stats.find((row) => row.variant === name);
+  const passes = (name: string) => { const row = item(name); return Boolean(row && row.readyMean >= 5 && row.rMean >= 0); };
+  const describe = (name: string) => { const row = item(name); return row ? `${name}: ortalama READY ${row.readyMean.toFixed(2)}, ortalama toplam ${row.rMean.toFixed(2)}R` : `${name}: ölçülmedi`; };
+  if (passes("V6")) return { branch: "V6", reason: `${describe("V6")} → varsayılan chochReference = romeo (Model #1 / True MSS) + entryConfirm = close.` };
+  if (passes("V5")) return { branch: "V5", reason: `${describe("V5")} → varsayılan chochReference = pre-sweep + entryConfirm = close (katı Romeo).` };
+  if (passes("V4")) return { branch: "V4", reason: `${describe("V5")} eşiği geçmedi; ${describe("V4")} → varsayılan entryConfirm = close.` };
+  return { branch: "none", reason: `Eşiği geçen yok (≥ 5 READY ve ≥ 0R). ${describe("V4")}; ${describe("V5")}; ${describe("V6")}. Varsayılan değişmez.` };
+}
