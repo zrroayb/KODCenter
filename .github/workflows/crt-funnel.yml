@@ -7,7 +7,8 @@ name: CRT funnel measurement
 #   V2 = HEAD, chochReference pre-sweep + chochWindow wide
 #   V3 = HEAD default
 #   V4 = HEAD + entryConfirm close (Romeo: no trade before the close)
-#   V5 = HEAD + chochReference pre-sweep + entryConfirm close (strict Romeo)
+#   V5 = HEAD + chochReference pre-sweep + entryConfirm close (True MSS only)
+#   V6 = HEAD + chochReference romeo (Model #1 or True MSS) + entryConfirm close (Romeo's set)
 # and applies the pre-registered decision rule (scripts/crt-funnel-summary.ts). READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
@@ -70,6 +71,7 @@ jobs:
             if [ "$s" = "0" ]; then extra="--archive-dir .funnel-archive"; fi
             run V4 "$s" --entry-confirm close $extra
             run V5 "$s" --choch-reference pre-sweep --entry-confirm close
+            run V6 "$s" --choch-reference romeo --entry-confirm close
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -91,7 +93,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V1-0.md out/V2-0.md out/V3-0.md out/V4-0.md out/V5-0.md; do
+            for f in out/V0-0.md out/V1-0.md out/V2-0.md out/V3-0.md out/V4-0.md out/V5-0.md out/V6-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

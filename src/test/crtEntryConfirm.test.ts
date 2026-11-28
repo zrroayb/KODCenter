@@ -49,3 +49,27 @@ describe("pre-registered Romeo close-confirmation rule", () => {
     expect(decideEntryConfirm([row("V4", 6, -0.1), row("V5", 2, 1)]).branch).toBe("none");
   });
 });
+
+import { crtChochOptions, detectCrtChoch } from "../lib/strategies/crt/crt.strategy";
+describe("chochReference romeo (Model #1 or True MSS)", () => {
+  const range = { high: 103, low: 97, midpoint: 100, source: "test" } as const;
+  const bar = (i: number, open: number, high: number, low: number, close: number) =>
+    ({ time: Date.UTC(2026, 6, 10) + i * 15 * 60 * 1000, open, high, low, close, volume: 1, closed: true });
+  // Short after a sweep of the high at index 8; the thick candle's body low is 101.0.
+  const candles = [
+    ...Array.from({ length: 8 }, (_, i) => bar(i, 100, 100.4, 99.6, 100)),
+    bar(8, 101.0, 103.5, 100.9, 102.8), // thick up candle that pierced the high (body low 101.0)
+    bar(9, 102.8, 102.9, 100.4, 100.5) // strong bearish close below 101.0 → Model #1
+  ];
+  candles[5] = bar(5, 100, 100.2, 99.0, 99.8); // pre-sweep swing low 99.0 (True MSS level)
+  const swings = [{ side: "low" as const, level: 99.0, candleIndex: 5, strength: "minor" as const }];
+  const read = (reference: "romeo" | "pre-sweep") => detectCrtChoch({ candles, swings, range, direction: "short", manipulationIndex: 8, buffer: 0.05, averageRange: 1, reference });
+
+  it("Model #1 confirms first; True MSS-only does not confirm yet", () => {
+    expect(read("romeo").confirmation?.level).toBe(101.0);
+    expect(read("pre-sweep").confirmation).toBeUndefined();
+  });
+  it("is selectable as a setting", () => {
+    expect(crtChochOptions({ chochReference: "romeo" }).reference).toBe("romeo");
+  });
+});

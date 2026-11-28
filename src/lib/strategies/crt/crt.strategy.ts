@@ -507,7 +507,10 @@ function internalShiftReference(
 //   or the pre-sweep swing fixes the reference (the newest post-sweep pivot it broke, else the
 //   pre-sweep swing). Later candles can never change it — unlike the removed "latest broken
 //   pivot" rule, which re-wrote filled trades (audit B3). No break yet → pre-sweep swing.
-export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break";
+// - "romeo": CRT Secrets' own confirmation set — Model #1 (a body close beyond the BODY of the
+//   confirm candle that pierced the extreme) or True MSS (the pre-sweep swing), whichever is
+//   broken FIRST by a directional body close. Post-sweep micro pivots do not count. Fixed once set.
+export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "romeo";
 // Sweep→break window and freshness (strategy setting `chochWindow`): standard 12/16, wide 24/32.
 export type CrtChochWindow = "standard" | "wide";
 
@@ -516,7 +519,7 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
     // READY and ≥ 0R; True MSS gave 1 READY in 45.5 days). "pre-sweep" stays selectable.
-    reference: settings.chochReference === "pre-sweep" ? "pre-sweep" : "post-sweep-first-break",
+    reference: settings.chochReference === "pre-sweep" || settings.chochReference === "romeo" ? settings.chochReference : "post-sweep-first-break",
     maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
     freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES
   };
@@ -567,6 +570,35 @@ function firstBreakReference(
   return preSweep;
 }
 
+// Model #1 level: the body edge of the confirm candle that pierced the extreme (the "thick
+// candle"), on the reversal side — its body low for a short, its body high for a long.
+function model1Reference(candles: Candle[], manipulationIndex: number, direction: TradeDirection): SwingPoint | undefined {
+  const thick = candles[manipulationIndex];
+  if (!thick) return undefined;
+  return direction === "short"
+    ? { side: "low", level: Math.min(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" }
+    : { side: "high", level: Math.max(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" };
+}
+
+// "romeo": whichever of Model #1 / True MSS a directional body close breaks first.
+function romeoReference(
+  candles: Candle[],
+  manipulationIndex: number,
+  direction: TradeDirection,
+  preSweep: SwingPoint | undefined,
+  preSweepWing: number,
+  minimumCloseThrough: number
+): { swing?: SwingPoint; wing: number } {
+  const model1 = model1Reference(candles, manipulationIndex, direction);
+  for (let index = manipulationIndex + 1; index < candles.length; index += 1) {
+    const candle = candles[index];
+    if (candle.closed === false) break;
+    if (preSweep && index >= preSweep.candleIndex + preSweepWing + 1 && directionalCloseThrough(candle, direction, preSweep.level, minimumCloseThrough)) return { swing: preSweep, wing: preSweepWing };
+    if (model1 && directionalCloseThrough(candle, direction, model1.level, minimumCloseThrough)) return { swing: model1, wing: 0 };
+  }
+  return preSweep ? { swing: preSweep, wing: preSweepWing } : { swing: model1, wing: 0 };
+}
+
 export function detectCrtChoch(input: {
   candles: Candle[];
   swings: SwingPoint[];
@@ -605,13 +637,16 @@ export function detectCrtChoch(input: {
   const preSweep = confirmedSwing ?? internalShiftReference(candles, manipulationIndex, swingSide, range, internalMargin);
   const preSweepWing = confirmedSwing ? CHOCH_SWING_WING : 1;
   const minimumCloseThrough = Math.max(buffer * 0.1, averageRange * 0.03);
-  const swing = input.reference === "post-sweep-first-break"
-    ? firstBreakReference(candles, manipulationIndex, direction, preSweep, preSweepWing, range, internalMargin, minimumCloseThrough)
-    : preSweep;
+  const romeo = input.reference === "romeo" ? romeoReference(candles, manipulationIndex, direction, preSweep, preSweepWing, minimumCloseThrough) : undefined;
+  const swing = romeo
+    ? romeo.swing
+    : input.reference === "post-sweep-first-break"
+      ? firstBreakReference(candles, manipulationIndex, direction, preSweep, preSweepWing, range, internalMargin, minimumCloseThrough)
+      : preSweep;
   if (!swing) return {};
 
   const reference = { level: swing.level, candleIndex: swing.candleIndex };
-  const referenceWing = swing === preSweep ? preSweepWing : 1;
+  const referenceWing = romeo ? romeo.wing : swing === preSweep ? preSweepWing : 1;
   const firstBreakIndex = Math.max(manipulationIndex + 1, swing.candleIndex + referenceWing + 1);
   // Sweep -> shift must be one delivery sequence: the break search ends CHOCH_MAX_DELAY_CANDLES
   // after the manipulation candle.
