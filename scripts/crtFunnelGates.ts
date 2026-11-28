@@ -191,3 +191,24 @@ export function decideEntryConfirm(stats: VariantStats[]): { branch: "V4" | "V5"
   if (passes("V4")) return { branch: "V4", reason: `${describe("V5")} eşiği geçmedi; ${describe("V4")} → varsayılan entryConfirm = close.` };
   return { branch: "none", reason: `Eşiği geçen yok (≥ 5 READY ve ≥ 0R). ${describe("V4")}; ${describe("V5")}; ${describe("V6")}. Varsayılan değişmez.` };
 }
+
+// PRE-REGISTERED 2026-11-28 (before any V8/V9 result): the last two Romeo deviations.
+// V9 = keyLevel "swing" (Romeo: key level = HTF swing high/low) → default if mean READY >= 5 and
+//      mean total R >= 0 (faithfulness threshold, as before).
+// V8 = htfDirection "trend" (Romeo: HTF trend direction; the owner's explicit rule is the D/W/M
+//      CRT) → default only if mean READY >= 5 AND mean total R >= the current default's (V3), so it
+//      never replaces the owner's rule with something worse. Evaluated independently.
+export function decideHtfAndKeyLevel(stats: VariantStats[]): { keyLevel: boolean; htfTrend: boolean; reason: string } {
+  const item = (name: string) => stats.find((row) => row.variant === name);
+  const v3 = item("V3");
+  const v8 = item("V8");
+  const v9 = item("V9");
+  const keyLevel = Boolean(v9 && v9.readyMean >= 5 && v9.rMean >= 0);
+  const htfTrend = Boolean(v8 && v3 && v8.readyMean >= 5 && v8.rMean >= v3.rMean);
+  const describe = (name: string, row?: VariantStats) => row ? `${name}: ortalama READY ${row.readyMean.toFixed(2)}, ortalama toplam ${row.rMean.toFixed(2)}R` : `${name}: ölçülmedi`;
+  return {
+    keyLevel,
+    htfTrend,
+    reason: `${describe("V9", v9)} → key level swing ${keyLevel ? "VARSAYILAN" : "değişmez"}; ${describe("V8", v8)} vs ${describe("V3", v3)} → HTF trend ${htfTrend ? "VARSAYILAN" : "değişmez"}.`
+  };
+}
