@@ -122,10 +122,10 @@ export function crtKeyLevels(
   return levels;
 }
 
-// Romeo key level variant (strategy setting keyLevel: "swing"): HTF swing highs/lows — a closed
+// Romeo key level (DEFAULT since 2026-11-28; keyLevel: "candles" turns it off): HTF swing highs/lows — a closed
 // D/W/M candle whose high (low) is above (below) the two candles on each side — among the 20
 // closed candles that ended before the higher candle containing C1. Added to crtKeyLevels' old
-// candle highs/lows; measured as a variant, not the default.
+// candle highs/lows.
 export function crtSwingKeyLevels(
   context: MarketContext,
   rangeTf: string,
@@ -148,7 +148,8 @@ export function crtSwingKeyLevels(
   return levels;
 }
 
-// Romeo HTF direction variant (strategy setting htfDirection: "trend"): the structural trend of
+// Romeo HTF trend direction (DEFAULT since 2026-11-28, funnel run 46201532933: V8 19.5 READY,
+// +9.42R mean, every shift positive; htfDirection: "dwm-crt" = the D/W/M-CRT-only rule): the structural trend of
 // the higher timeframes counts as direction too — no D/W/M CRT may point against the setup, and
 // either a D/W/M CRT or a higher-timeframe structural bias must point with it.
 export function htfTrendBiases(context: MarketContext, rangeTf: string): Array<{ timeframe: HtfCrtTimeframe; direction?: TradeDirection }> {

@@ -3,12 +3,12 @@ name: CRT funnel measurement
 # Measurement only. Fetches Yahoo/Binance data ONCE, then runs scripts/crt-funnel.ts on the same
 # candles for each variant at scan-grid shifts 0..3:
 #   V0 = engine before True MSS (611b6dc, baseline)
-#   V3 = HEAD default (Romeo: Model #1 / True MSS + close-confirmed entry, since 2026-11-28)
+#   V3 = HEAD default (Romeo: Model #1 / True MSS + close entry + HTF trend + swing key levels)
 #   V4 = HEAD + chochReference post-sweep-first-break (previous ChoCH) + close
 #   V7 = HEAD + entryModel ote
-#   V8 = HEAD + htfDirection trend (Romeo's HTF trend; owner rule = D/W/M CRT)
-#   V9 = HEAD + keyLevel swing (Romeo's HTF swing high/low)
-# and applies the pre-registered decision rule (scripts/crt-funnel-summary.ts). READY records of
+#   V8 = HEAD + htfDirection dwm-crt (owner's D/W/M-CRT-only direction, counterfactual)
+#   V9 = HEAD + keyLevel candles (old candle-extreme key levels only, counterfactual)
+# and prints the shift summary (scripts/crt-funnel-summary.ts); no decision rule is armed now. READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
 # branch; until then, push a new line to .github/funnel-trigger on the development branch.
@@ -66,8 +66,8 @@ jobs:
           for s in 0 1 2 3; do
             run V4 "$s" --choch-reference post-sweep-first-break
             run V7 "$s" --entry-model ote
-            run V8 "$s" --htf-direction trend
-            run V9 "$s" --key-level swing
+            run V8 "$s" --htf-direction dwm-crt
+            run V9 "$s" --key-level candles
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3

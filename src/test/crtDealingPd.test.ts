@@ -75,7 +75,9 @@ function shortSignal(
   }), htf, withKeyLevels ? 0 : 20);
   return crtStrategy.scan({
     context,
-    settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5, useExecutionCosts: false }
+    // Pins the D/W/M-CRT-only direction and candle key levels these tests were written for; the
+    // 2026-11-28 defaults (HTF trend + swing key levels) are pinned in crtRomeoHtf.test.ts.
+    settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5, useExecutionCosts: false, htfDirection: "dwm-crt", keyLevel: "candles" }
   }).signals.find((signal) => signal.crtAnchor?.rangeTf === "4h" && signal.direction === "short")!;
 }
 

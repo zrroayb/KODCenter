@@ -1134,7 +1134,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // correct higher-timeframe chain per anchor. The old crude M/W/D/4H vote count (htfNarrative)
   // and the separate two-sided directionalBias engine both re-answered the same "is HTF with
   // us?" question and were removed — one measure, not three.
-  const htfAlignment = evaluateCrtHtfAlignment(context, anchor.spec.rangeTf, direction, settings.htfDirection === "trend" ? "trend" : "dwm-crt");
+  const htfAlignment = evaluateCrtHtfAlignment(context, anchor.spec.rangeTf, direction, settings.htfDirection === "dwm-crt" ? "dwm-crt" : "trend");
   // STEP 2: premium/discount discipline. The CRT setup's OWN range PD (pdAligned, below) is the
   // hard gate — that is the range this setup actually trades. The GLOBAL dealing-range PD is a
   // separate, broader structure; when it disagrees it is a size-down note, not a second veto.
@@ -1162,7 +1162,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const nearSwept = (level: number) => Math.abs(level - sweptExtreme) <= buffer * 3;
   const keyLevels = [
     ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time),
-    ...(settings.keyLevel === "swing" ? crtSwingKeyLevels(context, anchor.spec.rangeTf, c1Time) : [])
+    // Default since 2026-11-28 (pre-registered rule, funnel run 46201532933): Romeo's HTF swing
+    // highs/lows are key levels too; keyLevel "candles" = old D/W/M candle extremes only.
+    ...(settings.keyLevel === "candles" ? [] : crtSwingKeyLevels(context, anchor.spec.rangeTf, c1Time))
   ].filter((item) => nearSwept(item.level));
   const weeklyLocation = keyLevels.some((item) => item.timeframe === "1w" || item.timeframe === "1M");
   const dailyLocation = keyLevels.some((item) => item.timeframe === "1d");
