@@ -254,6 +254,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 
 - 2026-11-17 — C1 bitişiklik şartı kalktı (sahibi: "illa tam önceki mum olacak diye bir şey yok"): D/W/M yön okuması ve grafik (`htfCrt.ts` `readCrtCycle`) artık C1'i son kapanmış mumdan (C2) en fazla 6 mum geriye arıyor; aradaki mumlar C1'in içinde kalmalı (C2 onu ilk alan mum), en eski uygun mum seçilir — motorun `detectAnchorRaid` aramasıyla aynı. Grafik ile motor artık iç mum varken de aynı C1'i gösteriyor (B6 tam kapandı). Gemini: crtKnowledge htf-bias-required. `REPLAY_ARCHIVE_VERSION` → `crt-2026-11-17-c1-lookback`. 292 test + 1 atlanan.
 
+- 2026-11-28 — Ham CRT kalite ölçümü (motor DEĞİŞMEDİ): `scripts/crt-quality.ts` + `.github/workflows/crt-quality.yml` (secret yok, mesaj göndermez; cumartesi cron yalnız main'de). 625 ham CRT'de C2 dönüşü/sweep/C1 boyu → C3 hedef/EQ/naiveR. Ön-kayıtlı "temiz CRT" filtresi GEÇMEDİ (hedef +8.3 puan < 10, naiveR farkı ≈ 0); ham CRT'nin kendi ortalaması ≈ 0R. Sweep ≥15% bu veride ayrışıyor → H2, yalnız `--since 2026-11-29` verisiyle sınanacak. Rapor `docs/CRT_KALITE_2026-11-28.md`. Kripto kaynağı Binance kaldı (Bybit erişimi doğrulanamıyor).
+
 ## graphify
 
 Kod bilgi grafiği (Graphify-Labs/graphify, PyPI `graphifyy`). `graphify-out/` üretilir ve git'e

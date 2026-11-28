@@ -4,6 +4,8 @@ name: CRT quality measurement
 # CRTs by C2 reclaim / sweep depth / C1 size and measures Candle 3. No secrets, sends nothing.
 # Trigger: workflow_dispatch (once on main) or a push to .github/quality-trigger on the branch.
 on:
+  schedule:
+    - cron: "41 7 * * 6" # Saturday, after the funnel; only runs once this file is on main
   workflow_dispatch:
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
@@ -28,12 +30,14 @@ jobs:
       - name: Quality report
         run: |
           npx tsx scripts/crt-quality.ts markets.json --out quality.md > /dev/null
-          cat quality.md | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx scripts/crt-quality.ts markets.json --since 2026-11-29 --out quality-h2.md > /dev/null
+          { cat quality.md; echo; echo "---"; echo; echo "# Yalnız 2026-11-29 sonrası C2'ler (H2 sınaması)"; cat quality-h2.md; } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: crt-quality
           path: |
             quality.md
+            quality-h2.md
             markets.json
           if-no-files-found: warn

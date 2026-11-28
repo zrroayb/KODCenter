@@ -29,6 +29,7 @@ import { closedHtfCandles, readCrtCycle } from "../src/lib/strategies/crt/htfCrt
 type Row = {
   symbol: string;
   tf: "4h" | "1d";
+  c2Time: number;
   direction: "long" | "short";
   reclaim: number;
   sweep: number;
@@ -88,6 +89,7 @@ function measure(market: DemoMarket): Row[] {
       rows.push({
         symbol: market.symbol,
         tf: spec.tf,
+        c2Time: c2.time,
         direction: read.direction,
         reclaim: short ? (c1.high - c2.close) / range : (c2.close - c1.low) / range,
         sweep: short ? (c2.high - c1.high) / range : (c1.low - c2.low) / range,
@@ -134,8 +136,10 @@ function bucket(rows: Row[], feature: "reclaim" | "sweep" | "c1Atr", edges: numb
 
 const [input] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 const outIndex = process.argv.indexOf("--out");
+const sinceIndex = process.argv.indexOf("--since");
+const since = sinceIndex > 0 ? Date.parse(process.argv[sinceIndex + 1]) : 0;
 const markets = JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
-const all = markets.flatMap(measure);
+const all = markets.flatMap(measure).filter((row) => row.c2Time >= since);
 const clean = all.filter(isClean);
 const weak = all.filter((row) => !isClean(row));
 const c = stats(clean);
@@ -147,6 +151,13 @@ lines.push("# CRT kalite ölçümü (ham CRT tanımı, C3 davranışı)", "");
 lines.push(`Semboller: ${markets.map((market) => market.symbol).join(", ")}. Toplam ham CRT: ${all.length}.`, "");
 lines.push("## Ön-kayıtlı karar", "", HEADER, line("temiz (dönüş ≥25%, sweep ≥5%, C1 ≥0.6 ATR)", clean), line("zayıf", weak), "");
 lines.push(`Fark: hedef ${((c.target - w.target) * 100).toFixed(1)} puan, ort. naiveR ${(c.meanR - w.meanR).toFixed(3)}.`);
+const deep = all.filter((row) => row.sweep >= 0.15);
+const shallow = all.filter((row) => row.sweep < 0.15);
+const d = stats(deep);
+const sh = stats(shallow);
+const h2 = d.n >= 100 && sh.n >= 100 && d.meanR - sh.meanR >= 0.1;
+lines.push("", "### H2 (2026-11-28'de, ilk sonuçtan SONRA yazıldı; yalnız `--since 2026-11-29` verisiyle sınanır)", "", HEADER, line("sweep ≥15%", deep), line("sweep <15%", shallow), "");
+lines.push(`H2 eşiği (n ≥ 100 her grupta, ort. naiveR farkı ≥ 0.10): ${h2 ? "GEÇTİ" : "geçmedi"}${since ? "" : " — bu koşu --since vermedi, H2 için geçerli DEĞİL (aynı veriyle bulundu)"}.`, "");
 lines.push(`**Karar: ${passes ? "GEÇTİ → filtre haftalık ölçüme varyant olarak eklenir (varsayılan değil)" : "GEÇMEDİ → değişiklik yok"}.**`, "");
 for (const tf of ["4h", "1d"] as const) {
   const part = all.filter((row) => row.tf === tf);
