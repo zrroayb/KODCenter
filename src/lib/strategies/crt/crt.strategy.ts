@@ -822,7 +822,19 @@ function executionCostStress(settings: StrategyInput["settings"]): ExecutionCost
   return settings.slippageStress === "high" ? "high" : "normal";
 }
 
-function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch: CrtSetup["choch"], poi: CrtPoi | undefined): number {
+// Romeo Entry B alternative (strategy setting entryModel: "ote"): the 62% retracement of the
+// shift leg — from the sweep extreme to the leg's far end at the ChoCH close — when it sits deeper
+// (closer to the stop) than the FVG/ChoCH entry. Measured as a variant; not the default.
+function oteEntryLevel(anchor: AnchorCtx, direction: TradeDirection, choch: NonNullable<CrtSetup["choch"]>, manipulationIndex: number | undefined): number | undefined {
+  if (typeof manipulationIndex !== "number" || choch.candleIndex <= manipulationIndex) return undefined;
+  const leg = anchor.confirmCandles.slice(manipulationIndex, choch.candleIndex + 1);
+  if (leg.length < 2) return undefined;
+  const extreme = direction === "short" ? Math.max(...leg.map((candle) => candle.high)) : Math.min(...leg.map((candle) => candle.low));
+  const far = direction === "short" ? Math.min(...leg.map((candle) => candle.low)) : Math.max(...leg.map((candle) => candle.high));
+  return far + (extreme - far) * 0.62;
+}
+
+function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch: CrtSetup["choch"], poi: CrtPoi | undefined, ote?: { manipulationIndex?: number }): number {
   const latest = anchor.confirmCandles[anchor.confirmCandles.length - 1];
   const insideRange = (level: number) => level <= anchor.range.high && level >= anchor.range.low;
   if (!choch) return poi?.midpoint ?? latest.close;
@@ -833,9 +845,11 @@ function entryLevelForAnchor(anchor: AnchorCtx, direction: TradeDirection, choch
   const poiEntry = poi && isGapPoi(poi)
     ? direction === "long" ? poi.high : poi.low
     : poi?.midpoint;
-  return poi && typeof poiEntry === "number" && insideRange(poiEntry) && (direction === "short" ? poiEntry > choch.level : poiEntry < choch.level)
+  const base = poi && typeof poiEntry === "number" && insideRange(poiEntry) && (direction === "short" ? poiEntry > choch.level : poiEntry < choch.level)
     ? poiEntry
     : choch.level;
+  const oteLevel = ote ? oteEntryLevel(anchor, direction, choch, ote.manipulationIndex) : undefined;
+  return typeof oteLevel === "number" && insideRange(oteLevel) && (direction === "short" ? oteLevel > base : oteLevel < base) ? oteLevel : base;
 }
 
 export function selectCrtEntry(input: {
@@ -875,9 +889,9 @@ export function selectCrtEntry(input: {
   };
 }
 
-function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: TradeDirection, turtleSoup: TurtleSoupPattern | undefined, manipulation: CrtSetup["manipulation"], choch: CrtSetup["choch"], poi: CrtPoi | undefined, retestIndex: number | undefined, minimumRR: number, buffer: number, stress: ExecutionCostStress, fillClose?: number): TradePlan {
+function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: TradeDirection, turtleSoup: TurtleSoupPattern | undefined, manipulation: CrtSetup["manipulation"], choch: CrtSetup["choch"], poi: CrtPoi | undefined, retestIndex: number | undefined, minimumRR: number, buffer: number, stress: ExecutionCostStress, fillClose?: number, plannedEntry?: number): TradePlan {
   const candles = anchor.confirmCandles;
-  const plannedRetestEntry = fillClose ?? entryLevelForAnchor(anchor, direction, choch, poi);
+  const plannedRetestEntry = fillClose ?? plannedEntry ?? entryLevelForAnchor(anchor, direction, choch, poi);
   const confirmationClose = choch ? candles[choch.candleIndex]?.close : undefined;
   const entryDecision = selectCrtEntry({ choch, poi, plannedRetestEntry, retestIndex, confirmationClose });
   const { entry, entrySource, entryStatus } = entryDecision;
@@ -1054,7 +1068,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // A strong closed internal break is the confirmation. A linked FVG may validate a weaker
   // break, but absence of an FVG must never erase an otherwise valid ChoCH.
   const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
-  const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi);
+  const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
+  const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
   const entryAtClose = settings.entryConfirm === "close";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
@@ -1079,7 +1094,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const lateCandle3Entry = Boolean(c3 && typeof retestIndex === "number"
     && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
   const fillClose = entryAtClose && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
-  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose);
+  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, plannedEntry);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, manipulation?.candleIndex, retestIndex);
   const bias = anchorBias(anchor);

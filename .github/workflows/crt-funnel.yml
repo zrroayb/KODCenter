@@ -9,6 +9,7 @@ name: CRT funnel measurement
 #   V4 = HEAD + entryConfirm close (Romeo: no trade before the close)
 #   V5 = HEAD + chochReference pre-sweep + entryConfirm close (True MSS only)
 #   V6 = HEAD + chochReference romeo (Model #1 or True MSS) + entryConfirm close (Romeo's set)
+#   V7 = V6 + entryModel ote (62% of the shift leg when deeper) — information only, not in the rule
 # and applies the pre-registered decision rule (scripts/crt-funnel-summary.ts). READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
@@ -72,6 +73,7 @@ jobs:
             run V4 "$s" --entry-confirm close $extra
             run V5 "$s" --choch-reference pre-sweep --entry-confirm close
             run V6 "$s" --choch-reference romeo --entry-confirm close
+            run V7 "$s" --choch-reference romeo --entry-confirm close --entry-model ote
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3

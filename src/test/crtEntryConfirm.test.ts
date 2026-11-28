@@ -73,3 +73,12 @@ describe("chochReference romeo (Model #1 or True MSS)", () => {
     expect(crtChochOptions({ chochReference: "romeo" }).reference).toBe("romeo");
   });
 });
+
+describe("entryModel ote (Romeo Entry B alternative)", () => {
+  it("never makes a short entry shallower than the FVG/ChoCH entry", () => {
+    const base = scan({ retestHigh: 100.35, retestClose: 99.8 });
+    const ote = scan({ retestHigh: 100.35, retestClose: 99.8 }, { entryModel: "ote" });
+    expect(ote.plan.entry).toBeGreaterThanOrEqual(base.plan.entry - 1e-12);
+    expect(ote.plan.stopLoss).toBeCloseTo(base.plan.stopLoss, 9);
+  });
+});

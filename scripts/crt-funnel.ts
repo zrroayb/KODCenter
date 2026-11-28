@@ -43,7 +43,8 @@ const settings: Record<string, string | number | boolean> = {
   ...crtStrategy.defaultSettings,
   ...(option("choch-reference") ? { chochReference: option("choch-reference")! } : {}),
   ...(option("choch-window") ? { chochWindow: option("choch-window")! } : {}),
-  ...(option("entry-confirm") ? { entryConfirm: option("entry-confirm")! } : {})
+  ...(option("entry-confirm") ? { entryConfirm: option("entry-confirm")! } : {}),
+  ...(option("entry-model") ? { entryModel: option("entry-model")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
 const shift = Math.max(0, Number(option("shift") ?? 0));
