@@ -260,6 +260,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 
 - 2026-11-28 — Romeo'nun kalan iki kuralı varsayılan (huni koşusu 46201532933, aynı 47 günlük veri, kayma 0..3 ort.): **HTF trend yönü** (`htfDirection: "trend"`) — V3 6.75 READY / +1.46R → V8 19.50 / +9.42R (her kayma pozitif, +3.12 – +12.99R); **HTF swing key level** (`keyLevel: "swing"`, varsayılan, `"candles"` kapatır) — V9 7.75 / +1.46R. Önceden yazılmış kural (V9: ≥ 5 READY ve ≥ 0R; V8: ≥ 5 READY ve R ≥ V3 — sahibinin D/W/M CRT kuralı ters CRT vetosu olarak duruyor) → ikisi de geçti. İkisi birlikte AYRICA ölçülmedi (bir sonraki koşuda V3 = birleşik). Örnek < 30. Gemini: crtKnowledge htf-bias-required + key-level-required, CRT sistem talimatı, mentor prompt'u. `crt_secrets_rules.md`. `REPLAY_ARCHIVE_VERSION` → `crt-2026-11-28-romeo-htf`. Eski semantiği test eden dosyalar (`crtAudit`, `crtDealingPd`) `htfDirection: "dwm-crt"` + `keyLevel: "candles"` sabitler. 304 test + 1 atlanan.
 
+- 2026-11-28 — Birleşik Romeo varsayılanı ölçüldü (huni koşusu 46202606284, aynı veri, kayma 0..3 ort.): 19.75 READY / +11.12R (+6.92 – +13.99, her kayma pozitif); yalnız D/W/M CRT yönüyle 7.75 / +1.46R, OTE ile 20.00 / +9.11R (varsayılan değil). Kontrol geçti, motor değişmedi. Birikimli arşiv 19 işlem, 30'a 11 kaldı. Rapor `docs/CRT_ROMEO_2026-11-28.md`.
+
 ## graphify
 
 Kod bilgi grafiği (Graphify-Labs/graphify, PyPI `graphifyy`). `graphify-out/` üretilir ve git'e
