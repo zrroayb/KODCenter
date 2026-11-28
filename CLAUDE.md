@@ -43,7 +43,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 301 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 304 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -101,10 +101,10 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   `eq-partial-be`) yalnız `settings.exitModel` ile opt-in ve karşı-olgu varyantı olarak ölçülür.
   Boyutlandırma (sizing) DOL'a göre.
 - **Kaynak kuralları (CRT Secrets, `knowledge/strategies/crt_secrets_rules.md`)**: key level
-  ve HTF yönü **zorunlu blocker**; karşı-HTF istisnası yok. **HTF yönü = D/W/M CRT**
+  ve HTF yönü **zorunlu blocker**; karşı-HTF istisnası yok. **HTF yönü = D/W/M CRT ya da HTF trendi** (2026-11-28 varsayılan `htfDirection: "trend"`: aynı yönde D/W/M CRT yoksa D/W/M yapısal trend de yön verir; ters D/W/M CRT her zaman veto; `"dwm-crt"` = yalnız CRT)
   (`htfCrt.ts`): setup'ın üstündeki günlük/haftalık/aylık'tan (4H → D/W/M, 1D → W/M, 1W → M, 1M en
   üst) en az biri C3'te aynı yönde, hiçbiri ters değil (C1 tam önceki mum olmak zorunda değil: son kapanmış mum C2, ondan en fazla 6 mum önceki ve aradaki mumların içinde kaldığı mum C1 olabilir — motorla aynı arama); üstte aktif CRT yoksa yön yok (READY yok); oluşan C3'ü hedefi almış ya da C2 ucunu aşmış üst CRT yön vermez.
-  **Key level** = üst TF'deki eski D/W/M high/low (C1'in kendisi, DRH/DRL sayılmaz) veya HTF FVG.
+  **Key level** = üst TF'deki eski D/W/M high/low, HTF swing high/low (2026-11-28 varsayılan; `keyLevel: "candles"` kapatır) (C1'in kendisi, DRH/DRL sayılmaz) veya HTF FVG.
   Kaynakla çelişen eski kural varsa kaynak kazanır.
 - **ChoCH (alt TF onayı) + giriş = Romeo (CRT Secrets)** (2026-11-28, gerçek veride önceden yazılmış kuralla): varsayılan `chochReference: "romeo"` — Model #1 (sweep yapan onay-TF mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (sweep öncesi iç swing), hangisi önce gövde kapanışıyla kırılırsa; referans sabit, sweep sonrası mikro pivot sayılmaz. Varsayılan `entryConfirm: "close"` — giriş seviyesine retest eden mum işlem yönünde KAPANMALI, giriş o kapanıştan, işlem sonraki mumla başlar ("kapanış gelmeden işlem yok"). Seçilebilir eskiler: `chochReference` `"post-sweep-first-break"` / `"pre-sweep"`, `entryConfirm: "touch"`, `entryModel: "ote"` (yalnız ölçüm); pencere `chochWindow` (`standard` 12/16, `wide` 24/32). Hiçbiri UI'da yok.
 - **Anchor aileleri**: yalnız gerçek ANCHORS (1M→1D/1W→4H/1D→1H/4H→15m). 1H→5m 2026-10-10'da silindi. Deneysel FVG-origin / Active CRT aileleri 2026-10-02'de silindi. CRT kuralı: **dip sweep'i otomatik long yapmaz**,
@@ -257,6 +257,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 - 2026-11-28 — Ham CRT kalite ölçümü (motor DEĞİŞMEDİ): `scripts/crt-quality.ts` + `.github/workflows/crt-quality.yml` (secret yok, mesaj göndermez; cumartesi cron yalnız main'de). 625 ham CRT'de C2 dönüşü/sweep/C1 boyu → C3 hedef/EQ/naiveR. Ön-kayıtlı "temiz CRT" filtresi GEÇMEDİ (hedef +8.3 puan < 10, naiveR farkı ≈ 0); ham CRT'nin kendi ortalaması ≈ 0R. Sweep ≥15% bu veride ayrışıyor → H2, yalnız `--since 2026-11-29` verisiyle sınanacak. Rapor `docs/CRT_KALITE_2026-11-28.md`. Kripto kaynağı Binance kaldı (Bybit erişimi doğrulanamıyor).
 
 - 2026-11-28 — Motor Romeo'nun kurallarına döndü (sahibi: "amacımız Romeo'nun stratejisini vurgulamak"): üç ayar eklendi — `entryConfirm` (`touch`|`close`), `chochReference: "romeo"` (Model #1 ya da True MSS, ilk kırılan), `entryModel: "ote"` (%62, yalnız ölçüm). Huni koşusu 46199531205 (47 gün, 12 sembol, kayma 0..3 ort.): V3 eski varsayılan 10.50 READY / +1.00R, V4 (+kapanış) 5.75 / +2.57R, V5 (True MSS + kapanış) 1.00 / 0R, V6 (Romeo seti + kapanış) 6.75 / +1.46R, V7 (V6 + OTE) 6.75 / +2.96R. Önceden yazılmış kural (Romeo'ya en sadık olan önce: V6 > V5 > V4, ≥ 5 READY ve ≥ 0R) → **V6 varsayılan**. Örnek < 30: avantaj kanıtı değil. Gemini: crtKnowledge mss-choch + confirmation-models, CRT sistem talimatı, mentor SOP'u. `crt_secrets_rules.md` satırı "kaynağa döndü". `REPLAY_ARCHIVE_VERSION` → `crt-2026-11-28-romeo`. Audit testleri eski semantiği (`pre-sweep` + `touch`) sabitler. Rapor `docs/CRT_ROMEO_2026-11-28.md`. 301 test + 1 atlanan.
+
+- 2026-11-28 — Romeo'nun kalan iki kuralı varsayılan (huni koşusu 46201532933, aynı 47 günlük veri, kayma 0..3 ort.): **HTF trend yönü** (`htfDirection: "trend"`) — V3 6.75 READY / +1.46R → V8 19.50 / +9.42R (her kayma pozitif, +3.12 – +12.99R); **HTF swing key level** (`keyLevel: "swing"`, varsayılan, `"candles"` kapatır) — V9 7.75 / +1.46R. Önceden yazılmış kural (V9: ≥ 5 READY ve ≥ 0R; V8: ≥ 5 READY ve R ≥ V3 — sahibinin D/W/M CRT kuralı ters CRT vetosu olarak duruyor) → ikisi de geçti. İkisi birlikte AYRICA ölçülmedi (bir sonraki koşuda V3 = birleşik). Örnek < 30. Gemini: crtKnowledge htf-bias-required + key-level-required, CRT sistem talimatı, mentor prompt'u. `crt_secrets_rules.md`. `REPLAY_ARCHIVE_VERSION` → `crt-2026-11-28-romeo-htf`. Eski semantiği test eden dosyalar (`crtAudit`, `crtDealingPd`) `htfDirection: "dwm-crt"` + `keyLevel: "candles"` sabitler. 304 test + 1 atlanan.
 
 ## graphify
 

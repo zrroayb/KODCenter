@@ -121,3 +121,40 @@ export function crtKeyLevels(
   }
   return levels;
 }
+
+// Romeo key level (DEFAULT since 2026-11-28; keyLevel: "candles" turns it off): HTF swing highs/lows — a closed
+// D/W/M candle whose high (low) is above (below) the two candles on each side — among the 20
+// closed candles that ended before the higher candle containing C1. Added to crtKeyLevels' old
+// candle highs/lows.
+export function crtSwingKeyLevels(
+  context: MarketContext,
+  rangeTf: string,
+  c1Time: number
+): Array<{ level: number; timeframe: HtfCrtTimeframe }> {
+  const levels: Array<{ level: number; timeframe: HtfCrtTimeframe }> = [];
+  const timeframes = higherCrtTimeframes(rangeTf);
+  for (const timeframe of timeframes.length ? timeframes : (["1M"] as HtfCrtTimeframe[])) {
+    const all = htfCandles(context, timeframe);
+    const container = [...all].reverse().find((candle) => candle.time <= c1Time);
+    const before = timeframes.length && container ? container.time : c1Time;
+    const older = closedHtfCandles(all).filter((candle) => candle.time < before).slice(-20);
+    for (let index = 2; index < older.length - 2; index += 1) {
+      const here = older[index];
+      const side = older.slice(index - 2, index + 3).filter((_, k) => k !== 2);
+      if (side.every((candle) => here.high > candle.high)) levels.push({ level: here.high, timeframe });
+      if (side.every((candle) => here.low < candle.low)) levels.push({ level: here.low, timeframe });
+    }
+  }
+  return levels;
+}
+
+// Romeo HTF trend direction (DEFAULT since 2026-11-28, funnel run 46201532933: V8 19.5 READY,
+// +9.42R mean, every shift positive; htfDirection: "dwm-crt" = the D/W/M-CRT-only rule): the structural trend of
+// the higher timeframes counts as direction too — no D/W/M CRT may point against the setup, and
+// either a D/W/M CRT or a higher-timeframe structural bias must point with it.
+export function htfTrendBiases(context: MarketContext, rangeTf: string): Array<{ timeframe: HtfCrtTimeframe; direction?: TradeDirection }> {
+  return higherCrtTimeframes(rangeTf).map((timeframe) => {
+    const bias = timeframe === "1d" ? context.bias.daily : timeframe === "1w" ? context.bias.weekly : context.bias.monthly;
+    return { timeframe, direction: bias === "bullish" ? "long" : bias === "bearish" ? "short" : undefined };
+  });
+}

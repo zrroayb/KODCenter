@@ -15,7 +15,7 @@ import { detectFairValueGaps, detectOrderBlocks, detectSwingPoints } from "../..
 import type { BacktestInput, StrategyInput, StrategyModule, StrategyResult } from "../types";
 import { detectLatestTurtleSoup, type TurtleSoupPattern } from "./turtleSoup";
 import { evaluateReferenceCandle, type ReferenceCandleScore } from "./referenceCandle";
-import { crtKeyLevels, readHigherCrts, type HtfCrtRead, type HtfCrtTimeframe } from "./htfCrt";
+import { crtKeyLevels, crtSwingKeyLevels, htfTrendBiases, readHigherCrts, type HtfCrtRead, type HtfCrtTimeframe } from "./htfCrt";
 
 const CRT_STRATEGY_ID = "crt";
 // Exit model is DOL-target with break-even at EQ: the whole position runs to DOL/TP2, and when
@@ -147,7 +147,8 @@ function htfReadText(read: HtfCrtRead): string {
 export function evaluateCrtHtfAlignment(
   context: MarketContext,
   rangeTf: AnchorSpec["rangeTf"],
-  direction: TradeDirection
+  direction: TradeDirection,
+  mode: "dwm-crt" | "trend" = "dwm-crt"
 ): CrtHtfAlignment {
   const reads = readHigherCrts(context, rangeTf);
   const required = reads.map((read) => read.timeframe);
@@ -165,7 +166,10 @@ export function evaluateCrtHtfAlignment(
   const matching = reads.filter((read) => read.direction === direction).map((read) => read.timeframe);
   const opposing = reads.filter((read) => read.direction && read.direction !== direction).map((read) => read.timeframe);
   const neutral = reads.filter((read) => !read.direction).map((read) => read.timeframe);
-  const aligned = matching.length > 0 && opposing.length === 0;
+  const trendMatching = mode === "trend"
+    ? htfTrendBiases(context, rangeTf).filter((item) => item.direction === direction).map((item) => item.timeframe)
+    : [];
+  const aligned = (matching.length > 0 || trendMatching.length > 0) && opposing.length === 0;
   const fullyAligned = aligned && matching.length === required.length;
   const text = reads.map(htfReadText).join(" · ");
   return {
@@ -177,6 +181,8 @@ export function evaluateCrtHtfAlignment(
     neutral,
     summary: opposing.length > 0
       ? `${text}; üst CRT ${direction.toUpperCase()} yönüne ters — READY yok.`
+      : matching.length === 0 && trendMatching.length > 0
+      ? `${text}; aktif D/W/M CRT yok ama ${trendMatching.map((timeframe) => HTF_LABEL[timeframe]).join("/")} trend yapısı ${direction.toUpperCase()} — HTF trend yönü uyumlu.`
       : matching.length === 0
       ? `${text}; üstte ${direction.toUpperCase()} yönünü veren aktif D/W/M CRT yok — yön yok, READY yok.`
       : fullyAligned
@@ -1128,7 +1134,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // correct higher-timeframe chain per anchor. The old crude M/W/D/4H vote count (htfNarrative)
   // and the separate two-sided directionalBias engine both re-answered the same "is HTF with
   // us?" question and were removed — one measure, not three.
-  const htfAlignment = evaluateCrtHtfAlignment(context, anchor.spec.rangeTf, direction);
+  const htfAlignment = evaluateCrtHtfAlignment(context, anchor.spec.rangeTf, direction, settings.htfDirection === "dwm-crt" ? "dwm-crt" : "trend");
   // STEP 2: premium/discount discipline. The CRT setup's OWN range PD (pdAligned, below) is the
   // hard gate — that is the range this setup actually trades. The GLOBAL dealing-range PD is a
   // separate, broader structure; when it disagrees it is a size-down note, not a second veto.
@@ -1154,7 +1160,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // (htfCrt.ts: never C1's own high/low, never a computed dealing-range edge) or an HTF FVG.
   // Weekly/monthly beats daily beats HTF-FVG.
   const nearSwept = (level: number) => Math.abs(level - sweptExtreme) <= buffer * 3;
-  const keyLevels = crtKeyLevels(context, anchor.spec.rangeTf, c1Time).filter((item) => nearSwept(item.level));
+  const keyLevels = [
+    ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time),
+    // Default since 2026-11-28 (pre-registered rule, funnel run 46201532933): Romeo's HTF swing
+    // highs/lows are key levels too; keyLevel "candles" = old D/W/M candle extremes only.
+    ...(settings.keyLevel === "candles" ? [] : crtSwingKeyLevels(context, anchor.spec.rangeTf, c1Time))
+  ].filter((item) => nearSwept(item.level));
   const weeklyLocation = keyLevels.some((item) => item.timeframe === "1w" || item.timeframe === "1M");
   const dailyLocation = keyLevels.some((item) => item.timeframe === "1d");
   const fvgConfluence = anchor.htfFvgs.some((gap) => sweptExtreme >= gap.low - buffer && sweptExtreme <= gap.high + buffer);
