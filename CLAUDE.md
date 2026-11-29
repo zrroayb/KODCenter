@@ -24,8 +24,7 @@ katman/soyutlama eklemeden önce mevcut olanı sadeleştirmeyi düşün. Şüphe
   `server/gemini.ts`, Telegram `server/telegram.ts`;
   `vite.config.ts` yalnız build ayarı). **Ayrı bir Node server süreci yoktur**; `server/alertGate.ts`
   (alert auth + dedupe) ve `server/publicGuard.ts` (aynı-site + istek sınırı) yardımcı modüller.
-- **Tek alert motoru:** GitHub Actions `background-scan.yml` → `scripts/cloud-scan.ts` (güncel
-  motor) → Render `/api/telegram/ready-alert` (`SCAN_TOKEN` Bearer, fail-closed) → Telegram.
+- **Tek alert motoru:** Render sunucusunun kendi tarama döngüsü (`server/scanLoop.ts`, 5 dk'da bir `scripts/cloud-scan.ts` alt süreci, kendi public URL'ine POST → instance uyumaz; `SERVER_SCAN=off` kapatır) + yedek GitHub Actions `background-scan.yml` (aynı script; GitHub cron'u pratikte günde ~4 kez koşuyor) → Render `/api/telegram/ready-alert` (`SCAN_TOKEN` Bearer, fail-closed) → Telegram.
   Dedupe iki katmanlı: tarayıcı-dışı tarama kendi gönderilen-anahtar kaydını `actions/cache` ile
   tutar (`.alert-state/sent.json`, `sentAlertState.ts`) + sunucuda `.data/alert-log.json`. Render
   free planda disk kalıcı değil ve 15 dk boşta uyur → sunucu kaydı tek başına güvenilmez. Geçmiş `/api/live-alerts`. Tarayıcı alert
@@ -261,6 +260,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 - 2026-11-28 — Romeo'nun kalan iki kuralı varsayılan (huni koşusu 46201532933, aynı 47 günlük veri, kayma 0..3 ort.): **HTF trend yönü** (`htfDirection: "trend"`) — V3 6.75 READY / +1.46R → V8 19.50 / +9.42R (her kayma pozitif, +3.12 – +12.99R); **HTF swing key level** (`keyLevel: "swing"`, varsayılan, `"candles"` kapatır) — V9 7.75 / +1.46R. Önceden yazılmış kural (V9: ≥ 5 READY ve ≥ 0R; V8: ≥ 5 READY ve R ≥ V3 — sahibinin D/W/M CRT kuralı ters CRT vetosu olarak duruyor) → ikisi de geçti. İkisi birlikte AYRICA ölçülmedi (bir sonraki koşuda V3 = birleşik). Örnek < 30. Gemini: crtKnowledge htf-bias-required + key-level-required, CRT sistem talimatı, mentor prompt'u. `crt_secrets_rules.md`. `REPLAY_ARCHIVE_VERSION` → `crt-2026-11-28-romeo-htf`. Eski semantiği test eden dosyalar (`crtAudit`, `crtDealingPd`) `htfDirection: "dwm-crt"` + `keyLevel: "candles"` sabitler. 304 test + 1 atlanan.
 
 - 2026-11-28 — Birleşik Romeo varsayılanı ölçüldü (huni koşusu 46202606284, aynı veri, kayma 0..3 ort.): 19.75 READY / +11.12R (+6.92 – +13.99, her kayma pozitif); yalnız D/W/M CRT yönüyle 7.75 / +1.46R, OTE ile 20.00 / +9.11R (varsayılan değil). Kontrol geçti, motor değişmedi. Birikimli arşiv 19 işlem, 30'a 11 kaldı. Rapor `docs/CRT_ROMEO_2026-11-28.md`.
+
+- 2026-11-29 — Alarm gelmiyordu: GitHub `*/5` cron'u pratikte günde ~4 kez koştu (02:12, 10:34, 18:28, 23:56), 4H setup'ın C3 penceresi (4 saat) iki tarama arasında açılıp kapanıyordu. Render sunucusu artık taramayı kendisi 5 dk'da bir çalıştırıyor (`server/scanLoop.ts` → `scripts/cloud-scan.ts` alt süreci, `RENDER_EXTERNAL_URL`'e POST: aynı SCAN_TOKEN kapısı, aynı dedupe, instance'ı uyanık tutar). Yeniden başlatma sonrası eski READY tekrar gitmesin diye sunucu döngüsü yalnız son 90 dk'da dolan READY'leri gönderir (`ALERT_MAX_AGE_MIN`). `tsx` dependencies'e taşındı (Render'da çalışma zamanı gerekli). GitHub taraması yedek olarak duruyor. Lokal duman testi: döngü başlıyor, alt süreç koşuyor (bu ortamdan Yahoo'ya erişim yok → beklenen fetch hatası). Motor kuralı değişmedi.
 
 ## graphify
 

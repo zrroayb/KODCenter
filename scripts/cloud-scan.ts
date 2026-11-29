@@ -90,7 +90,13 @@ async function run() {
   // Default rules: the live site has no server-side rules store. Change defaultRules to change
   // what the scanner alerts on.
   const result = scanContexts(contexts, "crt", defaultRules);
-  const readySignals = alertableReadySignals(result);
+  // In-server loop (server/scanLoop.ts): only fresh fills, so a restart does not resend old READYs.
+  const maxAgeMin = Number(process.env.ALERT_MAX_AGE_MIN ?? 0);
+  const readySignals = alertableReadySignals(result).filter((signal) => {
+    if (!maxAgeMin) return true;
+    const filledAt = signal.evidence.find((item) => item.id === "entry")?.time;
+    return typeof filledAt !== "number" || Date.now() - filledAt <= maxAgeMin * 60 * 1000;
+  });
   const alerts = [];
   for (const signal of readySignals) alerts.push(await postAlert(signal));
   // Open trades whose DOL target was cancelled (opposing SMT + opposing MSS): one exit warning each.

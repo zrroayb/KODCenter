@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
+    "tsx": "^4.23.1",
     "@vitejs/plugin-react": "^4.3.4",
     "lightweight-charts": "^4.2.3",
     "lucide-react": "^0.468.0",
@@ -33,7 +34,6 @@
     "@types/node": "^22.20.0",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.2",
-    "tsx": "^4.23.1",
     "vitest": "^3.2.6"
   }
 }
