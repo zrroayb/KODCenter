@@ -9,6 +9,7 @@ import type { CalendarEvent } from "../src/data/eventCalendar";
 import { type YahooProxyRequest, type YahooProxyResponse, type TelegramEnv, type JsonRequest, SERVER_STARTED_AT, jsonResponse } from "./http";
 import { handleGeminiCrtAnalysis, handleGeminiTradeCommentary, handleGeminiMarketPick, handleGeminiReplayReview } from "./gemini";
 import { handleTelegramReadyAlert, handleLiveAlerts } from "./telegram";
+import { startServerScanLoop } from "./scanLoop";
 
 const yahooUserAgent = "Mozilla/5.0";
 
@@ -118,6 +119,8 @@ export function yahooFinanceProxy(env: TelegramEnv): Plugin {
     },
     configurePreviewServer(server) {
       registerRoutes(server, env);
+      // Production (npm start = vite preview on Render): READY alerts every 5 minutes.
+      startServerScanLoop(env, server.config.preview.port);
     }
   };
 }
