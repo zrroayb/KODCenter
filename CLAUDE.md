@@ -263,6 +263,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 
 - 2026-11-29 — Alarm gelmiyordu: GitHub `*/5` cron'u pratikte günde ~4 kez koştu (02:12, 10:34, 18:28, 23:56), 4H setup'ın C3 penceresi (4 saat) iki tarama arasında açılıp kapanıyordu. Render sunucusu artık taramayı kendisi 5 dk'da bir çalıştırıyor (`server/scanLoop.ts` → `scripts/cloud-scan.ts` alt süreci, `RENDER_EXTERNAL_URL`'e POST: aynı SCAN_TOKEN kapısı, aynı dedupe, instance'ı uyanık tutar). Yeniden başlatma sonrası eski READY tekrar gitmesin diye sunucu döngüsü yalnız son 90 dk'da dolan READY'leri gönderir (`ALERT_MAX_AGE_MIN`). `tsx` dependencies'e taşındı (Render'da çalışma zamanı gerekli). GitHub taraması yedek olarak duruyor. Lokal duman testi: döngü başlıyor, alt süreç koşuyor (bu ortamdan Yahoo'ya erişim yok → beklenen fetch hatası). Motor kuralı değişmedi.
 
+- 2026-12-01 — Sunucu yine uyuyordu (sahibi `/api/health` → `uptimeSec: 9`): kendi public URL'ine istek atmak free instance'ı uyanık tutmadı. `/api/health` artık `scan` alanında tarama döngüsünün son koşusunu gösteriyor (`lastRunAt`, `lastExit`, `lastResult`); Render logu olmadan doğrulama. Uyanık tutmak için dış ping şart: cron-job.org'dan `https://kodcenter.onrender.com/api/health`'e 5 dk'da bir GET (token yok).
+
 ## graphify
 
 Kod bilgi grafiği (Graphify-Labs/graphify, PyPI `graphifyy`). `graphify-out/` üretilir ve git'e

@@ -9,7 +9,7 @@ import type { CalendarEvent } from "../src/data/eventCalendar";
 import { type YahooProxyRequest, type YahooProxyResponse, type TelegramEnv, type JsonRequest, SERVER_STARTED_AT, jsonResponse } from "./http";
 import { handleGeminiCrtAnalysis, handleGeminiTradeCommentary, handleGeminiMarketPick, handleGeminiReplayReview } from "./gemini";
 import { handleTelegramReadyAlert, handleLiveAlerts } from "./telegram";
-import { startServerScanLoop } from "./scanLoop";
+import { scanLoopStatus, startServerScanLoop } from "./scanLoop";
 
 const yahooUserAgent = "Mozilla/5.0";
 
@@ -99,7 +99,7 @@ function registerRoutes(server: { middlewares: { use: (path: string, handler: (r
   });
   // Cheap liveness probe: Render health check + keep-alive pings (free plan sleeps after 15 idle min).
   server.middlewares.use("/api/health", (_request, response) => {
-    jsonResponse(response, 200, { status: "ok", startedAt: SERVER_STARTED_AT, uptimeSec: Math.round(process.uptime()) });
+    jsonResponse(response, 200, { status: "ok", startedAt: SERVER_STARTED_AT, uptimeSec: Math.round(process.uptime()), scan: scanLoopStatus });
   });
   server.middlewares.use("/api/calendar", guarded("yahoo", (request, response) => handleCalendar(request, response)));
   server.middlewares.use("/api/live-alerts", (request, response) => {
