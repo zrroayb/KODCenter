@@ -10,10 +10,13 @@ import process from "node:process";
 const INTERVAL_MS = 5 * 60 * 1000;
 let started = false;
 let running = false;
+// Shown by /api/health so the owner can see the loop is alive without Render logs.
+export const scanLoopStatus: { lastRunAt?: string; lastExit?: number | null; lastResult?: string; intervalMin: number; enabled: boolean } = { intervalMin: 5, enabled: false };
 
 export function startServerScanLoop(env: { SCAN_TOKEN?: string }, port?: number) {
   if (started || !env.SCAN_TOKEN || process.env.SERVER_SCAN === "off") return;
   started = true;
+  scanLoopStatus.enabled = true;
   const baseUrl = process.env.RENDER_EXTERNAL_URL ?? `http://127.0.0.1:${port ?? process.env.PORT ?? 4173}`;
   const tick = () => {
     if (running) return;
@@ -37,6 +40,10 @@ export function startServerScanLoop(env: { SCAN_TOKEN?: string }, port?: number)
     child.on("close", (code) => {
       clearTimeout(timer);
       running = false;
+      const lines = out.trim().split("\n");
+      scanLoopStatus.lastRunAt = new Date().toISOString();
+      scanLoopStatus.lastExit = code;
+      scanLoopStatus.lastResult = ((code === 0 ? lines.at(-1) : lines[0]) ?? "").slice(0, 300);
       console.log(`[scan-loop] exit ${code} ${(code === 0 ? out.trim().split("\n").at(-1) : out.trim().split("\n")[0])?.slice(0, 400) ?? ""}`);
     });
   };
