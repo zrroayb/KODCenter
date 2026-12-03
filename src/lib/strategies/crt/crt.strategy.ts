@@ -520,8 +520,8 @@ export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "ro
 // Sweep→break window and freshness (strategy setting `chochWindow`): standard 12/16, wide 24/32.
 export type CrtChochWindow = "standard" | "wide";
 // What "True MSS" means (strategy setting `mssReference`, measured 2026-12-03):
-// - "last-swing" (default): the last internal confirm-TF swing on the far side before the sweep.
-// - "sequence": CRT Secrets' full definition. Short: High -> Low -> Higher High (the sweep) -> the
+// - "last-swing": the last internal confirm-TF swing on the far side before the sweep.
+// - "sequence" (DEFAULT since 2026-12-03): CRT Secrets' full definition. Short: High -> Low -> Higher High (the sweep) -> the
 //   Low breaks. High = the highest price in the 24 confirm candles before the sweep (the liquidity
 //   the sweep took); the reference is the LOWEST low between that High and the sweep candle (the
 //   low that built the higher high). Long mirrors it: Low -> High -> Lower Low
@@ -538,7 +538,9 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
     reference: settings.chochReference === "pre-sweep" || settings.chochReference === "post-sweep-first-break" ? settings.chochReference : "romeo",
     maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
     freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES,
-    mss: settings.mssReference === "sequence" ? "sequence" : "last-swing"
+    // Default = "sequence" since 2026-12-03 (pre-registered rule, funnel run 47213203075: V10 21.25
+    // READY, +9.80R mean over shifts 0..3). "last-swing" stays selectable.
+    mss: settings.mssReference === "last-swing" ? "last-swing" : "sequence"
   };
 }
 
@@ -1257,7 +1259,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // ChoCH var" karışıklığı biter — o küçük LTF kırılımı bu anchor'ı onaylamaz (2026-07-28).
     !choch
       ? (crtChochOptions(settings).reference === "romeo"
-          ? `${anchor.spec.confirmTf} ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (sweep öncesi ${direction === "short" ? "swing low" : "swing high"}) kırılmadı${chochRead.reference ? ` — ilk kırılması gereken ${formatPrice(chochRead.reference.level)}` : ""}.`
+          ? `${anchor.spec.confirmTf} ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → ${direction === "short" ? "Higher High → Low" : "Lower Low → High"} kırılımı) kırılmadı${chochRead.reference ? ` — ilk kırılması gereken ${formatPrice(chochRead.reference.level)}` : ""}.`
           : chochRead.reference
           ? `${anchor.spec.confirmTf} kapanışı bu ${anchor.spec.rangeTf.toUpperCase()} setup'ın gerektirdiği ${direction === "short" ? "swing low" : "swing high"} ${formatPrice(chochRead.reference.level)}'i kırmadı (küçük LTF ChoCH bu setup'ı onaylamaz).`
           : `${anchor.spec.confirmTf} ChoCH/shift mum kapanışı yok.`)

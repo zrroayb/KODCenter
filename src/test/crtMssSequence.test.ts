@@ -57,8 +57,9 @@ describe("True MSS: full sequence", () => {
     expect(ref).toMatchObject({ level: 104.0, candleIndex: 5 });
   });
 
-  it("is opt-in: default stays last-swing", () => {
-    expect(crtChochOptions({}).mss).toBe("last-swing");
+  it("is the default; last-swing stays selectable", () => {
+    expect(crtChochOptions({}).mss).toBe("sequence");
+    expect(crtChochOptions({ mssReference: "last-swing" }).mss).toBe("last-swing");
     expect(crtChochOptions({ mssReference: "sequence" }).mss).toBe("sequence");
   });
 });

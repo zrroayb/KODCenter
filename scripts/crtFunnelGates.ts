@@ -213,7 +213,7 @@ export function decideHtfAndKeyLevel(stats: VariantStats[]): { keyLevel: boolean
   };
 }
 
-// PRE-REGISTERED 2026-12-03 (before any V10 result was read): True MSS, full CRT Secrets sequence.
+// APPLIED 2026-12-03 (run 47213203075: V10 21.25 READY / +9.80R → default). PRE-REGISTERED 2026-12-03 (before any V10 result was read): True MSS, full CRT Secrets sequence.
 // V10 = HEAD + mssReference "sequence" (Romeo's confirmation set keeps Model #1; only the True MSS
 // leg uses High -> Low -> Higher High -> Low break). Faithfulness threshold as for V6/V9: default if
 // mean READY >= 5 and mean total R >= 0. V11 (pre-sweep + sequence, True MSS alone) is information
