@@ -267,6 +267,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 
 - 2026-12-03 — Canlıda `scan.enabled:false` görüldü; `/api/health` artık nedenini (`scan.disabledReason`) ve hangi ayarın sunucuya ulaştığını (`config`: scanToken/telegramBot/telegramChat/gemini/externalUrl, yalnız var/yok, değer yok) gösteriyor.
 
+- 2026-12-03 — Telegram test mesajı: sunucu `alertKind: "test"` kabul eder (SCAN_TOKEN zorunlu; dedupe/geçmiş yok, düz "TEST … çalışıyor" mesajı). `.github/workflows/telegram-test.yml` (workflow_dispatch) GitHub secret'larıyla (`CLOUD_SCAN_URL`, `SCAN_TOKEN`) bunu tetikler — GitHub → Render → Telegram yolunu uçtan uca sınar.
+
 ## graphify
 
 Kod bilgi grafiği (Graphify-Labs/graphify, PyPI `graphifyy`). `graphify-out/` üretilir ve git'e

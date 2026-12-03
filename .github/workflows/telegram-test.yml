@@ -1,0 +1,23 @@
+name: Telegram test message
+
+# Owner-triggered: asks the live server to send one TEST message to Telegram (no trade signal,
+# no alert history). Uses the same CLOUD_SCAN_URL + SCAN_TOKEN secrets as the background scan.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send test message
+        env:
+          CLOUD_SCAN_URL: ${{ secrets.CLOUD_SCAN_URL }}
+          SCAN_TOKEN: ${{ secrets.SCAN_TOKEN }}
+        run: |
+          curl -sS --max-time 90 -X POST "${CLOUD_SCAN_URL%/}/api/telegram/ready-alert" \
+            -H "authorization: Bearer ${SCAN_TOKEN}" -H "content-type: application/json" \
+            -d '{"alertKind":"test"}' -w '\nHTTP %{http_code}\n'
