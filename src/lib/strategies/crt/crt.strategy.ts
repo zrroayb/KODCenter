@@ -519,8 +519,16 @@ function internalShiftReference(
 export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "romeo";
 // Sweep→break window and freshness (strategy setting `chochWindow`): standard 12/16, wide 24/32.
 export type CrtChochWindow = "standard" | "wide";
+// What "True MSS" means (strategy setting `mssReference`, measured 2026-12-03):
+// - "last-swing" (default): the last internal confirm-TF swing on the far side before the sweep.
+// - "sequence": CRT Secrets' full definition. Short: High -> Low -> Higher High (the sweep) -> the
+//   Low breaks. High = the highest price in the 24 confirm candles before the sweep (the liquidity
+//   the sweep took); the reference is the LOWEST low between that High and the sweep candle (the
+//   low that built the higher high). Long mirrors it: Low -> High -> Lower Low
+//   -> the High breaks. No prior swing the sweep exceeded, or a reference on the DOL side -> no MSS.
+export type CrtMssReference = "last-swing" | "sequence";
 
-export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number } {
+export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number; mss: CrtMssReference } {
   const wide = settings.chochWindow === "wide";
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
@@ -529,7 +537,8 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
     // +1.46R mean over shifts 0..3). "pre-sweep" and "post-sweep-first-break" stay selectable.
     reference: settings.chochReference === "pre-sweep" || settings.chochReference === "post-sweep-first-break" ? settings.chochReference : "romeo",
     maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
-    freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES
+    freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES,
+    mss: settings.mssReference === "sequence" ? "sequence" : "last-swing"
   };
 }
 
@@ -578,6 +587,42 @@ function firstBreakReference(
   return preSweep;
 }
 
+// "sequence" True MSS reference (see CrtMssReference).
+export function sequenceMssReference(
+  candles: Candle[],
+  manipulationIndex: number,
+  direction: TradeDirection,
+  range: DealingRange,
+  internalMargin: number
+): SwingPoint | undefined {
+  const sweep = candles[manipulationIndex];
+  if (!sweep) return undefined;
+  const short = direction === "short";
+  const sweepExtreme = short ? sweep.high : sweep.low;
+  const firstIndex = Math.max(1, manipulationIndex - CHOCH_REFERENCE_LOOKBACK);
+  // The High of the sequence is the liquidity the sweep took: the most extreme price on the sweep
+  // side in the lookback before the sweep (a "most recent pivot" picked 2-candle micro pivots).
+  let swept = -1;
+  for (let index = firstIndex; index <= manipulationIndex - 2; index += 1) {
+    if (swept < 0 || (short ? candles[index].high > candles[swept].high : candles[index].low < candles[swept].low)) swept = index;
+  }
+  if (swept < 0) return undefined;
+  if (short ? candles[swept].high >= sweepExtreme : candles[swept].low <= sweepExtreme) return undefined;
+  let pick: SwingPoint | undefined;
+  for (let between = swept + 1; between < manipulationIndex; between += 1) {
+    const level = short ? candles[between].low : candles[between].high;
+    if (!pick || (short ? level < pick.level : level > pick.level)) {
+      pick = { side: short ? "low" : "high", level, candleIndex: between, strength: "minor" };
+    }
+  }
+  if (!pick) return undefined;
+  // The Low must be a real pullback: beyond the far end of the High's own candle (a straight
+  // staircase into the sweep has no Low to break).
+  if (short ? pick.level >= candles[swept].low : pick.level <= candles[swept].high) return undefined;
+  const internal = short ? pick.level > range.low + internalMargin : pick.level < range.high - internalMargin;
+  return internal ? pick : undefined;
+}
+
 // Model #1 level: the body edge of the confirm candle that pierced the extreme (the "thick
 // candle"), on the reversal side — its body low for a short, its body high for a long.
 function model1Reference(candles: Candle[], manipulationIndex: number, direction: TradeDirection): SwingPoint | undefined {
@@ -618,6 +663,7 @@ export function detectCrtChoch(input: {
   reference?: CrtChochReferenceMode;
   maxDelay?: number;
   freshness?: number;
+  mss?: CrtMssReference;
 }): CrtChochRead {
   const { candles, swings, range, direction, manipulationIndex, buffer, averageRange } = input;
   const maxDelay = input.maxDelay ?? CHOCH_MAX_DELAY_CANDLES;
@@ -642,8 +688,10 @@ export function detectCrtChoch(input: {
   // the reference is fixed by the sweep candle, it cannot move on later scans: a post-sweep
   // micro-pivot used to take its place every time price made a new one, which re-wrote the entry
   // of filled trades and turned open trades into WATCH (audit B3/B4, 2026-11-14).
-  const preSweep = confirmedSwing ?? internalShiftReference(candles, manipulationIndex, swingSide, range, internalMargin);
-  const preSweepWing = confirmedSwing ? CHOCH_SWING_WING : 1;
+  const preSweep = input.mss === "sequence"
+    ? sequenceMssReference(candles, manipulationIndex, direction, range, internalMargin)
+    : confirmedSwing ?? internalShiftReference(candles, manipulationIndex, swingSide, range, internalMargin);
+  const preSweepWing = input.mss === "sequence" ? 1 : confirmedSwing ? CHOCH_SWING_WING : 1;
   const minimumCloseThrough = Math.max(buffer * 0.1, averageRange * 0.03);
   const romeo = input.reference === "romeo" ? romeoReference(candles, manipulationIndex, direction, preSweep, preSweepWing, minimumCloseThrough) : undefined;
   const swing = romeo
@@ -704,6 +752,7 @@ function chochForAnchor(anchor: AnchorCtx, direction: TradeDirection, manipulati
     reference: options.reference,
     maxDelay: options.maxDelay,
     freshness: options.freshness,
+    mss: options.mss,
     candles: anchor.confirmCandles,
     swings: anchor.swings,
     range: anchor.range,

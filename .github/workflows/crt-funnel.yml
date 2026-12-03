@@ -8,7 +8,9 @@ name: CRT funnel measurement
 #   V7 = HEAD + entryModel ote
 #   V8 = HEAD + htfDirection dwm-crt (owner's D/W/M-CRT-only direction, counterfactual)
 #   V9 = HEAD + keyLevel candles (old candle-extreme key levels only, counterfactual)
-# and prints the shift summary (scripts/crt-funnel-summary.ts); no decision rule is armed now. READY records of
+#   V10 = HEAD + mssReference sequence (True MSS: High -> Low -> Higher High -> Low break)
+#   V11 = V10 + chochReference pre-sweep (the full-sequence True MSS alone, information only)
+# and prints the shift summary (scripts/crt-funnel-summary.ts) with the pre-registered V10 rule. READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
 # branch; until then, push a new line to .github/funnel-trigger on the development branch.
@@ -59,7 +61,7 @@ jobs:
           npx tsx scripts/crt-funnel.ts --yahoo --days 55 --save markets.json --variant V3 --shift 0 \
             --out out/V3-0.md --summary out/V3-0.summary.json --archive-dir .funnel-archive
 
-      - name: V3 / V4 / V7 / V8 / V9 on the same candles, shifts 0..3
+      - name: V3 / V4 / V7 / V8 / V9 / V10 / V11 on the same candles, shifts 0..3
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input markets.json --days 55 --variant "$1" --shift "$2" --out "out/$1-$2.md" --summary "out/$1-$2.summary.json" "${@:3}"; }
           for s in 1 2 3; do run V3 "$s"; done
@@ -68,6 +70,8 @@ jobs:
             run V7 "$s" --entry-model ote
             run V8 "$s" --htf-direction dwm-crt
             run V9 "$s" --key-level candles
+            run V10 "$s" --mss sequence
+            run V11 "$s" --mss sequence --choch-reference pre-sweep
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -89,7 +93,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md; do
+            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

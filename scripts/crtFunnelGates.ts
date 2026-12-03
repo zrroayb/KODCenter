@@ -212,3 +212,15 @@ export function decideHtfAndKeyLevel(stats: VariantStats[]): { keyLevel: boolean
     reason: `${describe("V9", v9)} → key level swing ${keyLevel ? "VARSAYILAN" : "değişmez"}; ${describe("V8", v8)} vs ${describe("V3", v3)} → HTF trend ${htfTrend ? "VARSAYILAN" : "değişmez"}.`
   };
 }
+
+// PRE-REGISTERED 2026-12-03 (before any V10 result was read): True MSS, full CRT Secrets sequence.
+// V10 = HEAD + mssReference "sequence" (Romeo's confirmation set keeps Model #1; only the True MSS
+// leg uses High -> Low -> Higher High -> Low break). Faithfulness threshold as for V6/V9: default if
+// mean READY >= 5 and mean total R >= 0. V11 (pre-sweep + sequence, True MSS alone) is information
+// only.
+export function decideMssSequence(stats: VariantStats[]): { adopt: boolean; reason: string } {
+  const v10 = stats.find((row) => row.variant === "V10");
+  const adopt = Boolean(v10 && v10.readyMean >= 5 && v10.rMean >= 0);
+  const text = v10 ? `V10: ortalama READY ${v10.readyMean.toFixed(2)}, ortalama toplam ${v10.rMean.toFixed(2)}R` : "V10: ölçülmedi";
+  return { adopt, reason: `${text} → mssReference = sequence ${adopt ? "VARSAYILAN" : "değişmez"} (≥ 5 READY ve ≥ 0R).` };
+}

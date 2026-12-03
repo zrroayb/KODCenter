@@ -284,3 +284,5 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+- 2026-12-03 — True MSS'in tam tanımı ölçülebilir (varsayılan DEĞİŞMEDİ): `mssReference: "sequence"` (UI'da yok) — short: High → Low → Higher High (sweep) → Low kırılımı; High = sweep öncesi 24 onay mumundaki en yüksek fiyat (sweep'in aldığı likidite), referans = o High ile sweep arasındaki en düşük low (gerçek geri çekilme olmalı: High mumunun low'unun altında; düz merdivende MSS yok). Long aynası. Varsayılan `"last-swing"` (sweep öncesi son iç swing). `sequenceMssReference`, `crtMssSequence.test.ts`. Huni: `--mss sequence`, V10 (Romeo seti + tam sıra) / V11 (yalnız tam sıra True MSS, bilgi). Ön-kayıtlı kural (`decideMssSequence`, sonuçtan önce): V10 ort. ≥ 5 READY ve ≥ 0R → varsayılan. 309 test + 1 atlanan.

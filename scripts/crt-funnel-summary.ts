@@ -3,7 +3,7 @@
 // Usage: npx tsx scripts/crt-funnel-summary.ts <dir with *.summary.json> [--out file.md]
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { variantStats, type FunnelSummary } from "./crtFunnelGates";
+import { decideMssSequence, variantStats, type FunnelSummary } from "./crtFunnelGates";
 
 const dir = process.argv[2] ?? ".";
 const outIndex = process.argv.indexOf("--out");
@@ -18,7 +18,9 @@ const lines = [
   "|---|---|---|---|---|",
   ...stats.map((item) => `| ${item.variant} | ${item.runs} | ${item.readyMean.toFixed(2)} (${item.readyMin}–${item.readyMax}) | ${item.rMean.toFixed(2)} (${item.rMin.toFixed(2)}–${item.rMax.toFixed(2)}) | ${item.chochMean.toFixed(1)} |`),
   "",
-  "Karar kuralı yok (2026-11-28 sonrası): varsayılan = V3; V4/V7/V8/V9 karşı-olgu. Sonraki karar 30 sonuçlanmış V3 işleminde.",
+  "Varsayılan = V3; V4/V7/V8/V9/V11 karşı-olgu.",
+  "",
+  `**Ön-kayıtlı karar (2026-12-03, True MSS tam sıra):** ${decideMssSequence(stats).reason}`,
   "",
   "> Örnek 30'un altındaysa bu bir \"sistemi sinyal üretir halde tutma\" kararıdır, avantaj kanıtı değildir."
 ];
