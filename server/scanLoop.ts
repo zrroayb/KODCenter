@@ -11,10 +11,13 @@ const INTERVAL_MS = 5 * 60 * 1000;
 let started = false;
 let running = false;
 // Shown by /api/health so the owner can see the loop is alive without Render logs.
-export const scanLoopStatus: { lastRunAt?: string; lastExit?: number | null; lastResult?: string; intervalMin: number; enabled: boolean } = { intervalMin: 5, enabled: false };
+export const scanLoopStatus: { lastRunAt?: string; lastExit?: number | null; lastResult?: string; intervalMin: number; enabled: boolean; disabledReason?: string } = { intervalMin: 5, enabled: false, disabledReason: "loop not started (preview server hook not reached)" };
 
 export function startServerScanLoop(env: { SCAN_TOKEN?: string }, port?: number) {
-  if (started || !env.SCAN_TOKEN || process.env.SERVER_SCAN === "off") return;
+  if (started) return;
+  if (!env.SCAN_TOKEN) { scanLoopStatus.disabledReason = "SCAN_TOKEN missing on the server"; return; }
+  if (process.env.SERVER_SCAN === "off") { scanLoopStatus.disabledReason = "SERVER_SCAN=off"; return; }
+  scanLoopStatus.disabledReason = undefined;
   started = true;
   scanLoopStatus.enabled = true;
   const baseUrl = process.env.RENDER_EXTERNAL_URL ?? `http://127.0.0.1:${port ?? process.env.PORT ?? 4173}`;
