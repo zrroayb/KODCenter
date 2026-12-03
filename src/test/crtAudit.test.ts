@@ -24,7 +24,7 @@ const SPEC_4H = { rangeTf: "4h", confirmTf: "15m" } as const;
 // at the entry level, no drift — is pinned in crtChochVariants.test.ts.
 // Audit tests pin the strict True MSS + touch fill they were written for; the 2026-11-28 default
 // (romeo + close) is pinned in crtEntryConfirm.test.ts.
-const TRUE_MSS = { chochReference: "pre-sweep", entryConfirm: "touch", htfDirection: "dwm-crt", keyLevel: "candles" };
+const TRUE_MSS = { chochReference: "pre-sweep", entryConfirm: "touch", htfDirection: "dwm-crt", keyLevel: "candles", mssReference: "last-swing" };
 function scanShort(options: AuditScenarioOptions = {}) {
   const scenario = auditShortScenario(options);
   const signal = crtStrategy.scan({ context: scenario.context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...TRUE_MSS } })
