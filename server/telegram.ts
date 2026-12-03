@@ -129,6 +129,23 @@ export async function sendTelegramChartPhotos(payload: ReadyTelegramPayload, tok
   }
 }
 
+export async function sendTelegramTestMessage(env: TelegramEnv) {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  const chatId = env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return { status: "disabled" as const, reason: "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing" };
+  const text = [
+    "<b>TEST</b> KOD CRT alarm hattı çalışıyor ✅",
+    `Sunucu: ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`,
+    "Bu bir test mesajıdır; işlem sinyali değildir. READY setup'lar bu kanala gelecek."
+  ].join("\n");
+  const upstream = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" })
+  });
+  return upstream.ok ? { status: "sent" as const } : { status: "error" as const, error: (await upstream.text()).slice(0, 300) };
+}
+
 export let alertStore: AlertStore | undefined;
 
 export function alertStoreFor(env: TelegramEnv): AlertStore {
@@ -155,6 +172,12 @@ export async function handleTelegramReadyAlert(request: JsonRequest, response: Y
   let dedupeKey: string | undefined;
   try {
     const payload = await readJsonBody(request) as ReadyTelegramPayload & { dedupeKey?: string; record?: unknown };
+    // Owner-triggered connectivity test (.github/workflows/telegram-test.yml): plain message, no
+    // dedupe, no history.
+    if ((payload.alertKind as string | undefined) === "test") {
+      jsonResponse(response, 200, await sendTelegramTestMessage(env));
+      return;
+    }
     if (payload.stage !== "ready" && payload.alertKind !== "exit") {
       jsonResponse(response, 400, { status: "error", error: "Only READY and exit-warning alerts are accepted" });
       return;
