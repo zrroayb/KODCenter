@@ -265,6 +265,8 @@ Günlük, değişikliğin kendi commit'iyle birlikte gönderilir.
 
 - 2026-12-01 — Sunucu yine uyuyordu (sahibi `/api/health` → `uptimeSec: 9`): kendi public URL'ine istek atmak free instance'ı uyanık tutmadı. `/api/health` artık `scan` alanında tarama döngüsünün son koşusunu gösteriyor (`lastRunAt`, `lastExit`, `lastResult`); Render logu olmadan doğrulama. Uyanık tutmak için dış ping şart: cron-job.org'dan `https://kodcenter.onrender.com/api/health`'e 5 dk'da bir GET (token yok).
 
+- 2026-12-03 — Canlıda `scan.enabled:false` görüldü; `/api/health` artık nedenini (`scan.disabledReason`) ve hangi ayarın sunucuya ulaştığını (`config`: scanToken/telegramBot/telegramChat/gemini/externalUrl, yalnız var/yok, değer yok) gösteriyor.
+
 ## graphify
 
 Kod bilgi grafiği (Graphify-Labs/graphify, PyPI `graphifyy`). `graphify-out/` üretilir ve git'e
