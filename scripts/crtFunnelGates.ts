@@ -119,7 +119,7 @@ export type ArchivedReady = {
   rangeTf: string;
   direction: string;
   firstSeen: number;
-  status: "tp2" | "breakeven" | "stopped" | "open" | "not-filled";
+  status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled";
   r: number;
   tags: Record<string, string>;
 };
@@ -139,8 +139,8 @@ export function mergeReadyArchive(existing: ArchivedReady[], incoming: ArchivedR
 
 // Pre-registered decision rule (owner decision, written BEFORE the measurement, 2026-11-14).
 // Measure = live rule from the fill, averaged over scan-grid shifts 0..3.
-export type FunnelSummary = { variant: string; shift: number; setups: number; choch: number; ready: number; filled: number; totalR: number };
-export type VariantStats = { variant: string; runs: number; readyMean: number; readyMin: number; readyMax: number; rMean: number; rMin: number; rMax: number; chochMean: number };
+export type FunnelSummary = { variant: string; shift: number; setups: number; choch: number; ready: number; filled: number; totalR: number; totalREqPartial?: number; totalREqFull?: number };
+export type VariantStats = { variant: string; runs: number; readyMean: number; readyMin: number; readyMax: number; rMean: number; rMin: number; rMax: number; chochMean: number; eqPartialMean?: number; eqFullMean?: number };
 
 export function variantStats(rows: FunnelSummary[]): VariantStats[] {
   const variants = Array.from(new Set(rows.map((row) => row.variant)));
@@ -156,7 +156,8 @@ export function variantStats(rows: FunnelSummary[]): VariantStats[] {
       rMean: mean(runs.map((row) => row.totalR)),
       rMin: Math.min(...runs.map((row) => row.totalR)),
       rMax: Math.max(...runs.map((row) => row.totalR)),
-      chochMean: mean(runs.map((row) => row.choch))
+      chochMean: mean(runs.map((row) => row.choch)),
+      ...(runs.every((row) => typeof row.totalREqPartial === "number") ? { eqPartialMean: mean(runs.map((row) => row.totalREqPartial!)), eqFullMean: mean(runs.map((row) => row.totalREqFull ?? 0)) } : {})
     };
   });
 }
@@ -223,4 +224,30 @@ export function decideMssSequence(stats: VariantStats[]): { adopt: boolean; reas
   const adopt = Boolean(v10 && v10.readyMean >= 5 && v10.rMean >= 0);
   const text = v10 ? `V10: ortalama READY ${v10.readyMean.toFixed(2)}, ortalama toplam ${v10.rMean.toFixed(2)}R` : "V10: ölçülmedi";
   return { adopt, reason: `${text} → mssReference = sequence ${adopt ? "VARSAYILAN" : "değişmez"} (≥ 5 READY ve ≥ 0R).` };
+}
+
+// APPLIED 2026-12-06 (run 47697619843: Entry A default; half at EQ 0/4 shifts → no change). PRE-REGISTERED 2026-12-06 (before any V12 or exit-comparison result was read): Romeo's last two
+// rules. (1) Entry A — V12 = HEAD + entryModel "model1-close" (a Model #1 confirmation closing
+// inside Candle 3 is the entry, no retest). Source rule, same faithfulness threshold as V6/V9/V10:
+// default if mean READY >= 5 and mean total R >= 0. (2) T1 at EQ — both "BE only" (live) and "half
+// at EQ + BE, rest to DOL" are readings of the source ("take profit and/or stop to BE"), so the data
+// picks between them on the entry chosen in (1): eq-partial becomes the default only if its mean
+// total R beats dol-be AND it beats dol-be in at least 3 of the 4 scan shifts. EQ-full is shown,
+// never adopted (the source's T2 is the opposite extreme).
+export function decideRomeoEntryAndExit(rows: FunnelSummary[]): { entryA: boolean; eqPartial: boolean; reason: string } {
+  const stats = variantStats(rows);
+  const v12 = stats.find((row) => row.variant === "V12");
+  const entryA = Boolean(v12 && v12.readyMean >= 5 && v12.rMean >= 0);
+  const base = entryA ? "V12" : "V3";
+  const runs = rows.filter((row) => row.variant === base && typeof row.totalREqPartial === "number");
+  const wins = runs.filter((row) => row.totalREqPartial! > row.totalR).length;
+  const meanBe = runs.reduce((sum, row) => sum + row.totalR, 0) / Math.max(runs.length, 1);
+  const meanPartial = runs.reduce((sum, row) => sum + row.totalREqPartial!, 0) / Math.max(runs.length, 1);
+  const eqPartial = runs.length === 4 && meanPartial > meanBe && wins >= 3;
+  const entryText = v12 ? `V12 (Giriş A): ortalama READY ${v12.readyMean.toFixed(2)}, ortalama toplam ${v12.rMean.toFixed(2)}R → Giriş A ${entryA ? "VARSAYILAN" : "değişmez"}` : "V12 ölçülmedi";
+  return {
+    entryA,
+    eqPartial,
+    reason: `${entryText}. Çıkış (${base} girişleriyle): DOL+BE ort. ${meanBe.toFixed(2)}R, EQ'da yarım + BE ort. ${meanPartial.toFixed(2)}R, yarım ${wins}/${runs.length} kaymada önde → EQ'da yarım kâr ${eqPartial ? "VARSAYILAN" : "değişmez"}.`
+  };
 }
