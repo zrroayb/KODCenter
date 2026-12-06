@@ -71,6 +71,14 @@ function priceBucket(value: number | undefined): string {
 }
 
 export function readyTelegramDedupeKey(signal: TradingSignal): string {
+  // One READY alert per CRT cycle (2026-12-06): only Candle 3 of a given Candle 1 is traded, so the
+  // C1 (range TF + its high/low) IS the setup. The old key mixed in evidence candle INDEXES, which
+  // slide every new candle, and the stop/entry, which move a few ticks between scans — one SOL
+  // setup went out four times in 80 minutes.
+  const anchor = signal.crtAnchor;
+  if (anchor) {
+    return ["ready-alert-v5", signal.strategyId, signal.symbol, signal.direction, anchor.rangeTf, priceBucket(anchor.rangeHigh), priceBucket(anchor.rangeLow)].join("|");
+  }
   const anchors = ["crt-range", "manipulation", "choch", "entry", "dol-target"].map((id) => {
     const evidence = signal.evidence.find((item) => item.id === id);
     return `${id}:${evidence?.time ?? evidence?.candleIndex ?? "na"}:${priceBucket(evidence?.price)}`;

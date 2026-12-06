@@ -128,7 +128,7 @@ export async function loadBinanceMarket(
       monthly: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(daily, "1M"), 24), symbol),
       weekly: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(daily, "1w"), 80), symbol),
       daily: enrichWithSyntheticBidAsk(trimCandles(daily, 180), symbol),
-      h4: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(h1, "4h"), 180), symbol),
+      h4: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(h1, "4h", { utc: true }), 180), symbol),
       h1: enrichWithSyntheticBidAsk(trimCandles(h1, 780), symbol),
       m15: enrichWithSyntheticBidAsk(trimCandles(m15, 3_000), symbol),
       m5: enrichWithSyntheticBidAsk(trimCandles(m5, 160), symbol)

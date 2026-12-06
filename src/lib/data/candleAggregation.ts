@@ -40,6 +40,10 @@ export type AggregationOptions = {
   // session, not the old week's last (2026-09-26). Crypto (Binance) weeks run Monday–Sunday UTC,
   // so it keeps the default.
   sundayOpensWeek?: boolean;
+  // Crypto (2026-12-06): 4H and daily candles on plain UTC buckets (00/04/08… UTC), as Binance and
+  // TradingView draw them. The New York-close anchor is an FX/futures convention; on crypto it gave
+  // 22/02/06… UTC 4H candles that exist on nobody's chart and did not even nest in the UTC daily.
+  utc?: boolean;
 };
 
 function bucketStart(time: number, targetTimeframe: Timeframe, options: AggregationOptions = {}): number {
@@ -59,6 +63,10 @@ function bucketStart(time: number, targetTimeframe: Timeframe, options: Aggregat
   if (targetTimeframe === "1M") {
     const date = new Date(time + 12 * HOUR_MS);
     return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+  }
+  if (options.utc && (targetTimeframe === "1d" || targetTimeframe === "4h")) {
+    const bucketSize = timeframeToMs(targetTimeframe);
+    return Math.floor(time / bucketSize) * bucketSize;
   }
   if (targetTimeframe === "1d") {
     // FX / futures daily = New York-close day (TradingView's FX daily): 17:00 NY -> 17:00 NY.

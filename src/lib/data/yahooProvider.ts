@@ -245,7 +245,7 @@ export async function loadYahooMarket(
       monthly: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(nyDaily, "1M"), 24), item.symbol),
       weekly: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(nyDaily, "1w", { sundayOpensWeek: !isCryptoSymbol(item.symbol) }), 80), item.symbol),
       daily: enrichWithSyntheticBidAsk(trimCandles(nyDaily, 180), item.symbol),
-      h4: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(h1, "4h"), 180), item.symbol),
+      h4: enrichWithSyntheticBidAsk(trimCandles(aggregateCandles(h1, "4h", { utc: isCryptoSymbol(item.symbol) }), 180), item.symbol),
       h1: enrichWithSyntheticBidAsk(trimCandles(h1, 780), item.symbol),
       m15: enrichWithSyntheticBidAsk(trimCandles(m15.length ? m15 : aggregateCandles(m5, "15m"), 3_000), item.symbol),
       m5: enrichWithSyntheticBidAsk(trimCandles(m5, 160), item.symbol)
