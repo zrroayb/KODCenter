@@ -13,7 +13,7 @@ name: CRT funnel measurement
 #   V12 = HEAD + entryModel retest (Entry B only — counterfactual since Entry A became the default 2026-12-06)
 #   V13 = HEAD + model1Candle thick (Model #1 only from a thick sweep candle; pre-registered 2026-12-06)
 # Every variant also reports three exits on the same fills (DOL+BE live, half at EQ + BE, all at EQ).
-# and prints the shift summary (scripts/crt-funnel-summary.ts)  with the pre-registered 2026-12-06 thick-candle Model #1 rule. READY records of
+# and prints the shift summary (scripts/crt-funnel-summary.ts) ; no decision rule is armed now (thick-candle Model #1 rejected 2026-12-06). READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
 # branch; until then, push a new line to .github/funnel-trigger on the development branch.

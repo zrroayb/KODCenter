@@ -252,7 +252,7 @@ export function decideRomeoEntryAndExit(rows: FunnelSummary[]): { entryA: boolea
   };
 }
 
-// PRE-REGISTERED 2026-12-06 (before any V13 result was read): Romeo's Model #1 needs a THICK candle
+// APPLIED 2026-12-06 (run 47701833206: V13 11.25 READY / −4.81R → rejected). PRE-REGISTERED 2026-12-06 (before any V13 result was read): Romeo's Model #1 needs a THICK candle
 // (the XRP short of 2026-12-06 was "confirmed" by a 1-pip close below a doji's body). V13 = HEAD +
 // model1Candle "thick" (sweep candle drives into the level, body >= 50% of range, range >= average).
 // Source rule → same faithfulness threshold: default if mean READY >= 5 and mean total R >= 0.
