@@ -18,7 +18,7 @@ const lines = [
   "|---|---|---|---|---|---|---|",
   ...stats.map((item) => `| ${item.variant} | ${item.runs} | ${item.readyMean.toFixed(2)} (${item.readyMin}–${item.readyMax}) | ${item.rMean.toFixed(2)} (${item.rMin.toFixed(2)}–${item.rMax.toFixed(2)}) | ${item.eqPartialMean?.toFixed(2) ?? "—"} | ${item.eqFullMean?.toFixed(2) ?? "—"} | ${item.chochMean.toFixed(1)} |`),
   "",
-  "Karar kuralı yok (2026-12-06 sonrası): varsayılan = V3 (Giriş A dahil); V4/V7/V8/V9/V10/V11/V12 karşı-olgu. Çıkış sütunları her varyantta aynı dolumlarla ölçülür.",
+  "Karar kuralı yok: varsayılan = V3 (Giriş A dahil); V4/V7/V8/V9/V10/V11/V12/V13 karşı-olgu. Çıkış sütunları her varyantta aynı dolumlarla ölçülür.",
   "",
   "> Örnek 30'un altındaysa bu bir \"sistemi sinyal üretir halde tutma\" kararıdır, avantaj kanıtı değildir."
 ];
