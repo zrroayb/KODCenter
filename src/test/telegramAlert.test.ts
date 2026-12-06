@@ -119,6 +119,19 @@ describe("Telegram READY alert payload", () => {
     expect(readyTelegramDedupeKey(signal)).not.toBe(signal.id);
   });
 
+  it("one alert per CRT cycle: a later scan with a moved stop/entry and shifted evidence keeps the key", () => {
+    const signal = readySignal();
+    expect(signal.crtAnchor).toBeDefined();
+    const later = {
+      ...signal,
+      plan: { ...signal.plan, entry: signal.plan.entry * 1.001, stopLoss: signal.plan.stopLoss * 1.001 },
+      evidence: signal.evidence.map((item) => ({ ...item, candleIndex: (item.candleIndex ?? 0) + 3, time: undefined }))
+    };
+    expect(readyTelegramDedupeKey(later)).toBe(readyTelegramDedupeKey(signal));
+    const otherCycle = { ...signal, crtAnchor: { ...signal.crtAnchor!, rangeHigh: signal.crtAnchor!.rangeHigh + 1 } };
+    expect(readyTelegramDedupeKey(otherCycle)).not.toBe(readyTelegramDedupeKey(signal));
+  });
+
 });
 
 describe("Telegram alert visibility parity", () => {
