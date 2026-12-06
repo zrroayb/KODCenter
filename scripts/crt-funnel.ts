@@ -107,7 +107,9 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
     if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: exit === "eq-partial" ? 0.5 * eqR + 0.5 * dolR : dolR };
     if (short ? candle.low <= targets[0] : candle.high >= targets[0]) be = true;
   }
-  const last = candles.at(-1)!;
+  const last = candles.at(-1);
+  // Filled on the very last candle of the data: nothing after it yet.
+  if (!last) return { status: "open", r: 0 };
   return { status: "open", r: banked() + runner * Math.max(-1, (short ? entry - last.close : last.close - entry) / riskDistance) };
 }
 
