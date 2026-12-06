@@ -1,0 +1,121 @@
+// Alert inspection (2026-12-06). Measurement only: sends nothing, changes no rule.
+// 1) Prints the live alert history (`${CLOUD_SCAN_URL}/api/live-alerts`, public, may be empty after a
+//    Render restart). 2) Replays the CURRENT engine every 15 minutes over the last --days days for
+//    --symbols and prints the anatomy of every READY it finds: the range-TF candles around C1/C2/C3,
+//    the sweep, the confirmation and the plan — so a questioned alert can be checked candle by candle.
+//   npx tsx scripts/inspect-alerts.ts --symbols SOLUSD --days 4 [--out report.md]
+import { writeFileSync } from "node:fs";
+import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
+import { loadYahooMarketBatch, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
+import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types";
+import { buildMarketContext } from "../src/lib/intelligence/marketContext";
+import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
+import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
+
+const args = process.argv.slice(2);
+const option = (name: string) => { const index = args.indexOf(`--${name}`); return index >= 0 ? args[index + 1] : undefined; };
+const wanted = (option("symbols") ?? "SOLUSD").split(",").map((item) => item.trim().toUpperCase());
+const days = Number(option("days") ?? 4);
+const M15 = 15 * 60 * 1000;
+const iso = (time: number) => new Date(time).toISOString().slice(0, 16).replace("T", " ");
+const px = (value: number) => (Math.abs(value) >= 100 ? value.toFixed(2) : Math.abs(value) >= 1 ? value.toFixed(4) : value.toFixed(5));
+const lines: string[] = [];
+const out = (...text: string[]) => lines.push(...text);
+
+function rangeCandles(context: MarketContext, rangeTf: string): Candle[] {
+  if (rangeTf === "4h") return context.timeframes.h4;
+  if (rangeTf === "1d") return context.timeframes.daily;
+  if (rangeTf === "1w") return context.timeframes.weekly;
+  return context.timeframes.monthly;
+}
+function confirmCandles(context: MarketContext, confirmTf: string): Candle[] {
+  if (confirmTf === "15m") return context.timeframes.m15;
+  if (confirmTf === "1h") return context.timeframes.h1;
+  if (confirmTf === "4h") return context.timeframes.h4;
+  return context.timeframes.daily;
+}
+
+function anatomy(signal: TradingSignal, context: MarketContext, scanTime: number) {
+  const anchor = signal.crtAnchor!;
+  const htf = rangeCandles(context, anchor.rangeTf);
+  const c1 = htf.map((candle, index) => ({ candle, index }))
+    .filter(({ candle }) => Math.abs(candle.high - anchor.rangeHigh) < 1e-9 && Math.abs(candle.low - anchor.rangeLow) < 1e-9).at(-1)?.index ?? -1;
+  out(`### ${signal.symbol} ${signal.direction.toUpperCase()} · ${anchor.rangeTf} → ${anchor.confirmTf} · READY ${iso(scanTime)} UTC · grade ${signal.grade}`, "");
+  out(`Range (C1): high ${px(anchor.rangeHigh)} / low ${px(anchor.rangeLow)} · EQ ${px((anchor.rangeHigh + anchor.rangeLow) / 2)} · raidClosed ${anchor.raidClosed}`, "");
+  out(`Plan: giriş ${px(signal.plan.entry)} · stop ${px(signal.plan.stopLoss)} · hedefler ${signal.plan.targets.map(px).join(" / ")} · RR ${signal.plan.rr.toFixed(2)}`, "");
+  out("", `${anchor.rangeTf} mumları (C1 işaretli; ✓ = kapanmış):`, "", "| # | Açılış UTC | O | H | L | C | Not |", "|---|---|---|---|---|---|---|");
+  const from = Math.max(0, (c1 >= 0 ? c1 : htf.length - 6) - 3);
+  htf.slice(from).forEach((candle, offset) => {
+    const index = from + offset;
+    const notes: string[] = [];
+    if (index === c1) notes.push("**C1**");
+    if (c1 >= 0 && index > c1) {
+      if (candle.high > anchor.rangeHigh) notes.push(`High aldı (+${px(candle.high - anchor.rangeHigh)})`);
+      if (candle.low < anchor.rangeLow) notes.push(`Low aldı (−${px(anchor.rangeLow - candle.low)})`);
+      if (candle.close > anchor.rangeHigh || candle.close < anchor.rangeLow) notes.push("DIŞARIDA kapandı");
+    }
+    const body = Math.abs(candle.close - candle.open) / Math.max(candle.high - candle.low, 1e-12);
+    notes.push(`gövde ${Math.round(body * 100)}%`);
+    out(`| ${index - (c1 >= 0 ? c1 : 0)} | ${iso(candle.time)} ${candle.closed === false ? "(oluşuyor)" : "✓"} | ${px(candle.open)} | ${px(candle.high)} | ${px(candle.low)} | ${px(candle.close)} | ${notes.join(", ")} |`);
+  });
+  if (c1 < 0) out("", "**C1 bulunamadı: range high/low hiçbir mumla eşleşmiyor.**");
+  const ltf = confirmCandles(context, anchor.confirmTf).slice(-24);
+  out("", `Son 24 ${anchor.confirmTf} mumu:`, "", "| Açılış UTC | O | H | L | C |", "|---|---|---|---|---|");
+  ltf.forEach((candle) => out(`| ${iso(candle.time)} | ${px(candle.open)} | ${px(candle.high)} | ${px(candle.low)} | ${px(candle.close)} |`));
+  out("", "Motorun kanıtı:", "");
+  for (const item of signal.evidence) out(`- [${item.status}] ${item.label}: ${item.detail}${item.time ? ` (${item.timeframe ?? ""} ${iso(item.time)})` : ""}`);
+  for (const warning of signal.governance.warnings) out(`- uyarı: ${warning}`);
+  out("");
+}
+
+async function main() {
+  const base = process.env.CLOUD_SCAN_URL?.replace(/\/+$/, "");
+  out("# Alarm incelemesi", "");
+  if (base) {
+    try {
+      const response = await fetch(`${base}/api/live-alerts`);
+      const body = await response.json() as { alerts?: Array<Record<string, unknown>> };
+      const alerts = (body.alerts ?? []).slice(-15);
+      out(`## Sitenin alarm geçmişi (${alerts.length} kayıt; Render yeniden başlayınca sıfırlanır)`, "", "| Gönderim UTC | Sembol | Yön | Tür | TF | Giriş | Stop | Hedefler | RR |", "|---|---|---|---|---|---|---|---|---|");
+      for (const alert of alerts) {
+        const targets = (alert.targets as number[] | undefined) ?? [];
+        out(`| ${iso(Number(alert.sentAt))} | ${alert.symbol} | ${alert.direction} | ${alert.alertKind} | ${alert.rangeTf ?? "-"}→${alert.confirmTf ?? "-"} | ${px(Number(alert.entry))} | ${px(Number(alert.stopLoss))} | ${targets.map(px).join(" / ")} | ${Number(alert.rr).toFixed(2)} |`);
+      }
+      out("");
+    } catch (error) {
+      out(`Alarm geçmişi okunamadı: ${error instanceof Error ? error.message : String(error)}`, "");
+    }
+  }
+  const symbols = YAHOO_SYMBOLS.map((item) => item.symbol);
+  const markets = [];
+  for (let index = 0; index < symbols.length; index += 4) {
+    const batch = await loadYahooMarketBatch(symbols.slice(index, index + 4), { baseUrl: "https://query2.finance.yahoo.com", fetcher: fetch, retryAttempts: 3 });
+    markets.push(...batch.markets);
+    if (batch.errors.length) out(`Veri hatası: ${batch.errors.join(" | ")}`, "");
+  }
+  const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
+  const settings = { ...crtStrategy.defaultSettings };
+  const seen = new Set<string>();
+  out(`## Motor tekrar oynatması: ${wanted.join(", ")} · son ${days} gün · her 15 dk`, "");
+  for (let time = end - days * 24 * 60 * 60 * 1000; time <= end; time += M15) {
+    const contexts = attachSmtDivergences(markets
+      .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, time) }))
+      .filter(({ timeframes }) => timeframes.m15.length >= 80 && timeframes.h1.length >= 30 && timeframes.h4.length >= 12 && timeframes.daily.length >= 20 && timeframes.weekly.length >= 3)
+      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)));
+    for (const context of contexts.filter((item) => wanted.includes(item.symbol))) {
+      for (const signal of crtStrategy.scan({ context, settings }).signals) {
+        if (signal.stage !== "ready" || !signal.crtAnchor) continue;
+        const key = `${signal.symbol}|${signal.crtAnchor.rangeTf}|${signal.direction}|${signal.crtAnchor.rangeHigh}|${signal.crtAnchor.rangeLow}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        anatomy(signal, context, time);
+      }
+    }
+  }
+  if (!seen.size) out("Bu pencerede READY yok.");
+  const report = lines.join("\n");
+  console.log(report);
+  if (option("out")) writeFileSync(option("out")!, report);
+}
+
+void main();

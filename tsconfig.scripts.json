@@ -20,6 +20,7 @@
     "scripts/cloud-scan.ts",
     "scripts/crt-funnel.ts",
     "scripts/crt-funnel-summary.ts",
-    "scripts/crt-quality.ts"
+    "scripts/crt-quality.ts",
+    "scripts/inspect-alerts.ts"
   ]
 }

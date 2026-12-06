@@ -1,0 +1,37 @@
+name: Alert inspection
+
+# Measurement only: reads the public alert history and replays the current engine over the last days
+# for the given symbols, printing each READY candle by candle (scripts/inspect-alerts.ts). Sends
+# nothing. Triggers: workflow_dispatch (once on main) or a push to .github/alert-inspect-trigger on
+# the development branch; the trigger file's last line may be "SYMBOLS DAYS" (e.g. "SOLUSD 4").
+on:
+  workflow_dispatch:
+    inputs:
+      symbols: { description: "Semboller (virgülle)", default: "SOLUSD" }
+      days: { description: "Gün", default: "4" }
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/alert-inspect-trigger]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Inspect
+        env:
+          CLOUD_SCAN_URL: ${{ secrets.CLOUD_SCAN_URL }}
+          IN_SYMBOLS: ${{ inputs.symbols }}
+          IN_DAYS: ${{ inputs.days }}
+        run: |
+          last=$(tail -n 1 .github/alert-inspect-trigger 2>/dev/null || true)
+          symbols="${IN_SYMBOLS:-$(echo "$last" | awk '{print $1}')}"; days="${IN_DAYS:-$(echo "$last" | awk '{print $2}')}"
+          npx tsx scripts/inspect-alerts.ts --symbols "${symbols:-SOLUSD}" --days "${days:-4}" --out report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
