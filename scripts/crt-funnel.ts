@@ -48,7 +48,8 @@ const settings: Record<string, string | number | boolean> = {
   ...(option("entry-model") ? { entryModel: option("entry-model")! } : {}),
   ...(option("htf-direction") ? { htfDirection: option("htf-direction")! } : {}),
   ...(option("key-level") ? { keyLevel: option("key-level")! } : {}),
-  ...(option("mss") ? { mssReference: option("mss")! } : {})
+  ...(option("mss") ? { mssReference: option("mss")! } : {}),
+  ...(option("model1-candle") ? { model1Candle: option("model1-candle")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
 const shift = Math.max(0, Number(option("shift") ?? 0));
@@ -212,7 +213,7 @@ async function main() {
   const all = [...setups.values()];
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
-  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
+  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
   lines.push(`Veri: ${option("input") ? option("input") : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;

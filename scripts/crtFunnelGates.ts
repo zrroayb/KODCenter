@@ -251,3 +251,14 @@ export function decideRomeoEntryAndExit(rows: FunnelSummary[]): { entryA: boolea
     reason: `${entryText}. Çıkış (${base} girişleriyle): DOL+BE ort. ${meanBe.toFixed(2)}R, EQ'da yarım + BE ort. ${meanPartial.toFixed(2)}R, yarım ${wins}/${runs.length} kaymada önde → EQ'da yarım kâr ${eqPartial ? "VARSAYILAN" : "değişmez"}.`
   };
 }
+
+// PRE-REGISTERED 2026-12-06 (before any V13 result was read): Romeo's Model #1 needs a THICK candle
+// (the XRP short of 2026-12-06 was "confirmed" by a 1-pip close below a doji's body). V13 = HEAD +
+// model1Candle "thick" (sweep candle drives into the level, body >= 50% of range, range >= average).
+// Source rule → same faithfulness threshold: default if mean READY >= 5 and mean total R >= 0.
+export function decideModel1Thick(stats: VariantStats[]): { adopt: boolean; reason: string } {
+  const v13 = stats.find((row) => row.variant === "V13");
+  const adopt = Boolean(v13 && v13.readyMean >= 5 && v13.rMean >= 0);
+  const text = v13 ? `V13 (kalın mumlu Model #1): ortalama READY ${v13.readyMean.toFixed(2)}, ortalama toplam ${v13.rMean.toFixed(2)}R` : "V13 ölçülmedi";
+  return { adopt, reason: `${text} → model1Candle = thick ${adopt ? "VARSAYILAN" : "değişmez"} (≥ 5 READY ve ≥ 0R).` };
+}

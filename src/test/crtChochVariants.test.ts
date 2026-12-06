@@ -65,9 +65,9 @@ describe("ChoCH reference variant: post-sweep-first-break (V1)", () => {
 
   it("settings map to options; anything else falls back to the default", () => {
     // Default = romeo since 2026-11-28 (pre-registered rule on real data, funnel run 46199531205).
-    expect(crtChochOptions({})).toEqual({ reference: "romeo", maxDelay: 12, freshness: 16, mss: "sequence" });
+    expect(crtChochOptions({})).toEqual({ reference: "romeo", maxDelay: 12, freshness: 16, mss: "sequence", model1Candle: "any" });
     expect(crtChochOptions({ chochReference: "post-sweep-first-break" }).reference).toBe("post-sweep-first-break");
-    expect(crtChochOptions({ chochReference: "pre-sweep", chochWindow: "wide" })).toEqual({ reference: "pre-sweep", maxDelay: 24, freshness: 32, mss: "sequence" });
+    expect(crtChochOptions({ chochReference: "pre-sweep", chochWindow: "wide" })).toEqual({ reference: "pre-sweep", maxDelay: 24, freshness: 32, mss: "sequence", model1Candle: "any" });
     expect(crtChochOptions({ chochReference: "bogus" }).reference).toBe("romeo");
   });
 });

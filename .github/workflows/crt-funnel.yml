@@ -11,8 +11,9 @@ name: CRT funnel measurement
 #   V10 = HEAD + mssReference last-swing (pre-2026-12-03 True MSS, counterfactual)
 #   V11 = HEAD + chochReference pre-sweep (the full-sequence True MSS alone, information only)
 #   V12 = HEAD + entryModel retest (Entry B only — counterfactual since Entry A became the default 2026-12-06)
+#   V13 = HEAD + model1Candle thick (Model #1 only from a thick sweep candle; pre-registered 2026-12-06)
 # Every variant also reports three exits on the same fills (DOL+BE live, half at EQ + BE, all at EQ).
-# and prints the shift summary (scripts/crt-funnel-summary.ts) ; no decision rule is armed now (the 2026-12-06 Entry A + T1 rule was applied). READY records of
+# and prints the shift summary (scripts/crt-funnel-summary.ts)  with the pre-registered 2026-12-06 thick-candle Model #1 rule. READY records of
 # V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
 # branch; until then, push a new line to .github/funnel-trigger on the development branch.
@@ -75,6 +76,7 @@ jobs:
             run V10 "$s" --mss last-swing
             run V11 "$s" --choch-reference pre-sweep
             run V12 "$s" --entry-model retest
+            run V13 "$s" --model1-candle thick
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -96,7 +98,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md; do
+            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

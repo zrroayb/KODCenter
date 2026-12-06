@@ -530,7 +530,14 @@ export type CrtChochWindow = "standard" | "wide";
 //   -> the High breaks. No prior swing the sweep exceeded, or a reference on the DOL side -> no MSS.
 export type CrtMssReference = "last-swing" | "sequence";
 
-export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number; mss: CrtMssReference } {
+// Model #1 needs Romeo's "thick candle" (strategy setting `model1Candle`, measured 2026-12-06):
+// "any" = the confirm candle that pierced the extreme, whatever its shape (a doji's body edge made a
+// 1-pip close "Model #1" — XRP short, 2026-12-06); "thick" = that candle must drive INTO the level
+// (bullish for a high sweep, bearish for a low sweep) with body >= 50% of its range and range >= the
+// average confirm-TF range. No thick candle → no Model #1; only True MSS can confirm.
+export type CrtModel1Candle = "any" | "thick";
+
+export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number; mss: CrtMssReference; model1Candle: CrtModel1Candle } {
   const wide = settings.chochWindow === "wide";
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
@@ -542,7 +549,8 @@ export function crtChochOptions(settings: Record<string, unknown>): { reference:
     freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES,
     // Default = "sequence" since 2026-12-03 (pre-registered rule, funnel run 47213203075: V10 21.25
     // READY, +9.80R mean over shifts 0..3). "last-swing" stays selectable.
-    mss: settings.mssReference === "last-swing" ? "last-swing" : "sequence"
+    mss: settings.mssReference === "last-swing" ? "last-swing" : "sequence",
+    model1Candle: settings.model1Candle === "thick" ? "thick" : "any"
   };
 }
 
@@ -629,9 +637,15 @@ export function sequenceMssReference(
 
 // Model #1 level: the body edge of the confirm candle that pierced the extreme (the "thick
 // candle"), on the reversal side — its body low for a short, its body high for a long.
-function model1Reference(candles: Candle[], manipulationIndex: number, direction: TradeDirection): SwingPoint | undefined {
+function model1Reference(candles: Candle[], manipulationIndex: number, direction: TradeDirection, requireThick = false, averageRange = 0): SwingPoint | undefined {
   const thick = candles[manipulationIndex];
   if (!thick) return undefined;
+  if (requireThick) {
+    const range = thick.high - thick.low;
+    const body = Math.abs(thick.close - thick.open);
+    const intoLevel = direction === "short" ? thick.close > thick.open : thick.close < thick.open;
+    if (!intoLevel || range <= 0 || body < range * 0.5 || range < averageRange) return undefined;
+  }
   return direction === "short"
     ? { side: "low", level: Math.min(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" }
     : { side: "high", level: Math.max(thick.open, thick.close), candleIndex: manipulationIndex, strength: "minor" };
@@ -644,9 +658,11 @@ function romeoReference(
   direction: TradeDirection,
   preSweep: SwingPoint | undefined,
   preSweepWing: number,
-  minimumCloseThrough: number
+  minimumCloseThrough: number,
+  requireThick = false,
+  averageRange = 0
 ): { swing?: SwingPoint; wing: number; kind?: "model1" | "mss" } {
-  const model1 = model1Reference(candles, manipulationIndex, direction);
+  const model1 = model1Reference(candles, manipulationIndex, direction, requireThick, averageRange);
   for (let index = manipulationIndex + 1; index < candles.length; index += 1) {
     const candle = candles[index];
     if (candle.closed === false) break;
@@ -668,6 +684,7 @@ export function detectCrtChoch(input: {
   maxDelay?: number;
   freshness?: number;
   mss?: CrtMssReference;
+  model1Candle?: CrtModel1Candle;
 }): CrtChochRead {
   const { candles, swings, range, direction, manipulationIndex, buffer, averageRange } = input;
   const maxDelay = input.maxDelay ?? CHOCH_MAX_DELAY_CANDLES;
@@ -697,7 +714,7 @@ export function detectCrtChoch(input: {
     : confirmedSwing ?? internalShiftReference(candles, manipulationIndex, swingSide, range, internalMargin);
   const preSweepWing = input.mss === "sequence" ? 1 : confirmedSwing ? CHOCH_SWING_WING : 1;
   const minimumCloseThrough = Math.max(buffer * 0.1, averageRange * 0.03);
-  const romeo = input.reference === "romeo" ? romeoReference(candles, manipulationIndex, direction, preSweep, preSweepWing, minimumCloseThrough) : undefined;
+  const romeo = input.reference === "romeo" ? romeoReference(candles, manipulationIndex, direction, preSweep, preSweepWing, minimumCloseThrough, input.model1Candle === "thick", averageRange) : undefined;
   const swing = romeo
     ? romeo.swing
     : input.reference === "post-sweep-first-break"
@@ -760,6 +777,7 @@ function chochForAnchor(anchor: AnchorCtx, direction: TradeDirection, manipulati
     maxDelay: options.maxDelay,
     freshness: options.freshness,
     mss: options.mss,
+    model1Candle: options.model1Candle,
     candles: anchor.confirmCandles,
     swings: anchor.swings,
     range: anchor.range,

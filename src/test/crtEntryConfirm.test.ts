@@ -94,3 +94,29 @@ describe("entryModel ote (Romeo Entry B alternative)", () => {
     expect(ote.plan.stopLoss).toBeCloseTo(base.plan.stopLoss, 9);
   });
 });
+
+describe("Model #1 needs a thick candle (model1Candle thick, 2026-12-06)", () => {
+  const range = { high: 103, low: 97, midpoint: 100, source: "test" } as const;
+  const bar = (i: number, open: number, high: number, low: number, close: number) =>
+    ({ time: Date.UTC(2026, 6, 10) + i * 15 * 60 * 1000, open, high, low, close, volume: 1, closed: true });
+  const base = Array.from({ length: 8 }, (_, i) => bar(i, 100, 100.4, 99.6, 100));
+  const read = (sweep: ReturnType<typeof bar>, model1Candle: "any" | "thick", next = bar(9, sweep.close, sweep.close + 0.1, sweep.close - 1.2, sweep.close - 1.0)) => detectCrtChoch({
+    candles: [...base, sweep, next],
+    swings: [], range, direction: "short", manipulationIndex: 8, buffer: 0.05, averageRange: 1, reference: "romeo", model1Candle
+  });
+  it("a doji that pierced the high is no Model #1 when thick is required", () => {
+    const doji = bar(8, 102.9, 103.4, 102.5, 102.88); // XRP-like: body 0.02, nothing thick
+    expect(read(doji, "any").confirmation?.kind).toBe("model1");
+    expect(read(doji, "thick").confirmation).toBeUndefined();
+  });
+  it("a thick up candle into the high still gives Model #1", () => {
+    const thick = bar(8, 101.0, 103.5, 100.9, 103.2); // body 2.2 of range 2.6, range > average
+    const drop = bar(9, 103.2, 103.3, 100.2, 100.4); // strong close below the thick body low 101.0
+    expect(read(thick, "thick", drop).confirmation?.kind).toBe("model1");
+    expect(read(thick, "thick", drop).confirmation?.level).toBe(101.0);
+  });
+  it("default stays any until measured", () => {
+    expect(crtChochOptions({}).model1Candle).toBe("any");
+    expect(crtChochOptions({ model1Candle: "thick" }).model1Candle).toBe("thick");
+  });
+});
