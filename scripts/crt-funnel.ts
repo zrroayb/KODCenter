@@ -78,10 +78,14 @@ function cycleOf(context: MarketContext, signal: TradingSignal) {
   return { adjacent: c2 === c1 + 1, c3Open: candles[c2 + 1]?.time };
 }
 
-type Outcome = { status: "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
+type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
 
 // Live rule from the fill: EQ arms BE, DOL = full exit, stop first on a shared candle.
-function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number): Outcome {
+// Exit models measured on the SAME fills (2026-12-06): "dol-be" = live rule (all to DOL, stop to
+// entry once EQ printed); "eq-partial" = Romeo T1 (half closed at EQ, stop to entry, rest to DOL);
+// "eq-full" = everything closed at EQ.
+type ExitModel = "dol-be" | "eq-partial" | "eq-full";
+function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "dol-be"): Outcome {
   const { entry, stopLoss, targets, riskDistance } = signal.plan;
   const short = signal.direction === "short";
   const candles = m15.filter((candle) => candle.time >= fillTime).slice(0, maxCandles);
@@ -90,14 +94,20 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   const start = atClose ? 0 : candles.findIndex((candle) => candle.low <= entry && candle.high >= entry);
   if (start < 0) return { status: "not-filled", r: 0 };
   let be = false;
+  const eqR = Math.abs(targets[0] - entry) / riskDistance;
+  const dolR = Math.abs(targets[1] - entry) / riskDistance;
+  // eq-partial: half is banked at EQ, so a later scratch/DOL only moves the other half.
+  const banked = () => (exit === "eq-partial" && be ? 0.5 * eqR : 0);
+  const runner = exit === "eq-partial" && be ? 0.5 : 1;
   for (const candle of candles.slice(start)) {
     const stop = be ? entry : stopLoss;
-    if (short ? candle.high >= stop : candle.low <= stop) return be ? { status: "breakeven", r: 0 } : { status: "stopped", r: -1 };
-    if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: Math.abs(targets[1] - entry) / riskDistance };
+    if (short ? candle.high >= stop : candle.low <= stop) return be ? { status: "breakeven", r: banked() } : { status: "stopped", r: -1 };
+    if (exit === "eq-full" && (short ? candle.low <= targets[0] : candle.high >= targets[0])) return { status: "tp1", r: eqR };
+    if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: exit === "eq-partial" ? 0.5 * eqR + 0.5 * dolR : dolR };
     if (short ? candle.low <= targets[0] : candle.high >= targets[0]) be = true;
   }
   const last = candles.at(-1)!;
-  return { status: "open", r: Math.max(-1, (short ? entry - last.close : last.close - entry) / riskDistance) };
+  return { status: "open", r: banked() + runner * Math.max(-1, (short ? entry - last.close : last.close - entry) / riskDistance) };
 }
 
 // Furthest the trade went in its favour (in R) before the ORIGINAL stop or the DOL was hit — tells
@@ -235,7 +245,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; eqPartial: Outcome; eqFull: Outcome };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -254,6 +264,8 @@ async function main() {
     const fillDate = new Date(fillTime);
     readyRows.push({
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
+      eqPartial: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial"),
+      eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
       mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
       tags: {
         "Varlık sınıfı": cluster,
@@ -292,6 +304,12 @@ async function main() {
         lines.push(`- ${value}: ${summarize(readyRows.filter((row) => row.tags[tag] === value).map((row) => row.fill))}`);
       }
     }
+    const exitTotal = (pick: (row: ReadyRow) => Outcome) => readyRows.reduce((sum, row) => sum + pick(row).r, 0);
+    const exitLosing = (pick: (row: ReadyRow) => Outcome) => readyRows.filter((row) => pick(row).r < 0).length;
+    lines.push("", "### Çıkış modeli (aynı girişler)", "", "| Model | Toplam R | Ortalama R | Zararlı işlem |", "|---|---|---|---|",
+      `| DOL + EQ'da BE (canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
+      `| EQ'da yarım + BE, kalan DOL (Romeo T1) | ${exitTotal((row) => row.eqPartial).toFixed(2)} | ${(exitTotal((row) => row.eqPartial) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqPartial)} |`,
+      `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`);
     lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {
       const plan = row.signal.plan;
@@ -326,7 +344,9 @@ async function main() {
     choch: all.filter((record) => record.bestDepth > DEPTH_GATES.indexOf("choch")).length,
     ready: readyRows.length,
     filled: filled.length,
-    totalR: Number(filled.reduce((sum, row) => sum + row.fill.r, 0).toFixed(2))
+    totalR: Number(filled.reduce((sum, row) => sum + row.fill.r, 0).toFixed(2)),
+    totalREqPartial: Number(filled.reduce((sum, row) => sum + row.eqPartial.r, 0).toFixed(2)),
+    totalREqFull: Number(filled.reduce((sum, row) => sum + row.eqFull.r, 0).toFixed(2))
   };
   const archiveDir = option("archive-dir");
   if (archiveDir) {

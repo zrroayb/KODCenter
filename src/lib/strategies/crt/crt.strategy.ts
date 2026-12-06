@@ -96,12 +96,14 @@ type CrtSetup = {
   lifecycleState: CrtLifecycleState;
   manipulation?: { side: "buy-side" | "sell-side"; level: number; candleIndex: number; reclaimed: boolean };
   chochReference?: { level: number; candleIndex: number };
-  choch?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number };
+  choch?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number; kind?: "model1" | "mss" };
   poi?: CrtPoi;
   retestIndex?: number;
   // Romeo / CRT Secrets "kapanış gelmeden işlem yok" (setting entryConfirm: "close"): the entry
   // is the close of the confirm candle that traded the entry level and closed on the trade side.
   entryAtClose?: boolean;
+  // Romeo Entry A: the entry is the Model #1 confirmation close inside Candle 3 (no retest).
+  entryModel1?: boolean;
   turtleSoup?: TurtleSoupPattern;
   plan: TradePlan;
   warnings: string[];
@@ -477,8 +479,8 @@ function manipulationForAnchor(anchor: AnchorCtx, direction: TradeDirection): Cr
 
 export type CrtChochRead = {
   reference?: { level: number; candleIndex: number };
-  structuralBreak?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number };
-  confirmation?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number };
+  structuralBreak?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number; kind?: "model1" | "mss" };
+  confirmation?: { level: number; candleIndex: number; referenceCandleIndex: number; bodyRatio: number; rangeAtr: number; kind?: "model1" | "mss" };
 };
 
 function internalShiftReference(
@@ -643,15 +645,15 @@ function romeoReference(
   preSweep: SwingPoint | undefined,
   preSweepWing: number,
   minimumCloseThrough: number
-): { swing?: SwingPoint; wing: number } {
+): { swing?: SwingPoint; wing: number; kind?: "model1" | "mss" } {
   const model1 = model1Reference(candles, manipulationIndex, direction);
   for (let index = manipulationIndex + 1; index < candles.length; index += 1) {
     const candle = candles[index];
     if (candle.closed === false) break;
-    if (preSweep && index >= preSweep.candleIndex + preSweepWing + 1 && directionalCloseThrough(candle, direction, preSweep.level, minimumCloseThrough)) return { swing: preSweep, wing: preSweepWing };
-    if (model1 && directionalCloseThrough(candle, direction, model1.level, minimumCloseThrough)) return { swing: model1, wing: 0 };
+    if (preSweep && index >= preSweep.candleIndex + preSweepWing + 1 && directionalCloseThrough(candle, direction, preSweep.level, minimumCloseThrough)) return { swing: preSweep, wing: preSweepWing, kind: "mss" };
+    if (model1 && directionalCloseThrough(candle, direction, model1.level, minimumCloseThrough)) return { swing: model1, wing: 0, kind: "model1" };
   }
-  return preSweep ? { swing: preSweep, wing: preSweepWing } : { swing: model1, wing: 0 };
+  return preSweep ? { swing: preSweep, wing: preSweepWing, kind: "mss" } : { swing: model1, wing: 0, kind: "model1" };
 }
 
 export function detectCrtChoch(input: {
@@ -705,6 +707,7 @@ export function detectCrtChoch(input: {
 
   const reference = { level: swing.level, candleIndex: swing.candleIndex };
   const referenceWing = romeo ? romeo.wing : swing === preSweep ? preSweepWing : 1;
+  const kind = romeo?.kind;
   const firstBreakIndex = Math.max(manipulationIndex + 1, swing.candleIndex + referenceWing + 1);
   // Sweep -> shift must be one delivery sequence: the break search ends CHOCH_MAX_DELAY_CANDLES
   // after the manipulation candle.
@@ -728,7 +731,8 @@ export function detectCrtChoch(input: {
       candleIndex: index,
       referenceCandleIndex: swing.candleIndex,
       bodyRatio,
-      rangeAtr
+      rangeAtr,
+      ...(kind ? { kind } : {})
     };
     // A strong displacement close confirms by itself. A weaker structural close can only be
     // promoted later when that same shift leg leaves a directional FVG.
@@ -741,7 +745,8 @@ export function detectCrtChoch(input: {
         candleIndex: index,
         referenceCandleIndex: swing.candleIndex,
         bodyRatio,
-        rangeAtr
+        rangeAtr,
+        ...(kind ? { kind } : {})
       }
     };
   }
@@ -1143,9 +1148,16 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // although the entry (the ChoCH level) was never traded (audit B2, 2026-11-14).
     ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex, undefined, entryAtClose ? direction : undefined)
     : undefined;
-  const retestIndex = typeof retestFound === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFound].time) === "after"
+  // Romeo Entry A (strategy setting entryModel: "model1-close", measured 2026-12-06): when the
+  // confirmation is Model #1 and its closing candle sits inside Candle 3, the entry is that close
+  // itself — no retest. A Model #1 close during C2 is no entry (only C3 is traded): Entry B applies.
+  const chochCandle = choch ? anchor.confirmCandles[choch.candleIndex] : undefined;
+  const model1Entry = settings.entryModel === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
+    && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside";
+  const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
+  const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
     ? undefined
-    : retestFound;
+    : retestFoundOrA;
   const latestConfirm = anchor.liveConfirmCandles.at(-1) ?? anchor.confirmCandles.at(-1);
   // C3 is over and no entry filled inside it: the CRT is done (no C4+ trades).
   const candle3Expired = Boolean(c3 && typeof retestIndex !== "number" && latestConfirm && inCandle3(c3, latestConfirm.time) === "after");
@@ -1153,8 +1165,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // C3's second half leaves little of the distribution candle — quality note, not a gate.
   const lateCandle3Entry = Boolean(c3 && typeof retestIndex === "number"
     && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
-  const fillClose = entryAtClose && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
-  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, plannedEntry);
+  const fillClose = (entryAtClose || model1Entry) && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
+  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, manipulation?.candleIndex, retestIndex);
   const bias = anchorBias(anchor);
@@ -1387,7 +1399,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     choch,
     poi,
     retestIndex,
-    entryAtClose: entryAtClose && typeof retestIndex === "number" ? true : undefined,
+    entryAtClose: (entryAtClose || model1Entry) && typeof retestIndex === "number" ? true : undefined,
+    entryModel1: model1Entry && typeof retestIndex === "number" ? true : undefined,
     turtleSoup,
     plan: { ...plan, planWarnings: Array.from(new Set(warnings)) },
     warnings,
@@ -1618,7 +1631,7 @@ function evidenceFor(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup)
         rangeAtr: setup.choch?.rangeAtr
       }
     },
-    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true } } : {}) },
+    { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryModel1 ? `Giriş A: Model #1 mumu C3 içinde gövdeyle kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)} (retest beklenmedi).` : setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true } } : {}) },
     { id: "eq-management", label: "EQ / BE", status: "neutral", detail: `EQ ${formatPrice(setup.plan.targets[0])} ara adımı: fiyat buraya gelince stop break-even'a çekilir (EQ ara RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
     { id: "dol-target", label: "DOL / TP (çıkış)", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `Tam çıkış hedefi DOL ${formatPrice(setup.plan.targets[1])}, net RR ${formatR(setup.plan.rr)}; EQ'ya gelince stop BE'ye çekilir.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
   ];
