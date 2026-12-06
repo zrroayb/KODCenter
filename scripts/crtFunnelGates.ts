@@ -226,7 +226,7 @@ export function decideMssSequence(stats: VariantStats[]): { adopt: boolean; reas
   return { adopt, reason: `${text} → mssReference = sequence ${adopt ? "VARSAYILAN" : "değişmez"} (≥ 5 READY ve ≥ 0R).` };
 }
 
-// PRE-REGISTERED 2026-12-06 (before any V12 or exit-comparison result was read): Romeo's last two
+// APPLIED 2026-12-06 (run 47697619843: Entry A default; half at EQ 0/4 shifts → no change). PRE-REGISTERED 2026-12-06 (before any V12 or exit-comparison result was read): Romeo's last two
 // rules. (1) Entry A — V12 = HEAD + entryModel "model1-close" (a Model #1 confirmation closing
 // inside Candle 3 is the entry, no retest). Source rule, same faithfulness threshold as V6/V9/V10:
 // default if mean READY >= 5 and mean total R >= 0. (2) T1 at EQ — both "BE only" (live) and "half

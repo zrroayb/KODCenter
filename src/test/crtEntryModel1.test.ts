@@ -4,18 +4,19 @@ import { crtStrategy } from "../lib/strategies/crt/crt.strategy";
 import { auditShortScenario, type AuditScenarioOptions } from "./crtAuditScenario";
 import { decideRomeoEntryAndExit, type FunnelSummary } from "../../scripts/crtFunnelGates";
 
-// Romeo Entry A (entryModel "model1-close", 2026-12-06): a Model #1 confirmation that closes
-// inside Candle 3 is the entry itself; no retest.
+// Romeo Entry A (entryModel "model1-close", DEFAULT since 2026-12-06): a Model #1 confirmation that
+// closes inside Candle 3 is the entry itself; no retest. entryModel "retest" = Entry B only.
 function scan(options: AuditScenarioOptions, settings: Record<string, string> = {}) {
   const { context } = auditShortScenario(options);
   return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...settings } })
     .signals.find((item) => item.crtAnchor?.rangeTf === "4h" && item.direction === "short") as TradingSignal;
 }
 const ENTRY_A = { entryModel: "model1-close" };
+const ENTRY_B = { entryModel: "retest" };
 
 describe("Romeo Entry A: Model #1 close inside Candle 3", () => {
   it("Model #1 inside C3 fills at its close without a retest", () => {
-    const entryB = scan({ chochInC3: true });
+    const entryB = scan({ chochInC3: true }, ENTRY_B);
     const entryA = scan({ chochInC3: true }, ENTRY_A);
     expect(entryB.plan.entryStatus).toBe("pending");
     expect(entryA.plan.entryStatus).toBe("confirmed");
@@ -27,15 +28,16 @@ describe("Romeo Entry A: Model #1 close inside Candle 3", () => {
   });
 
   it("Model #1 inside C2 is no entry: Entry B (retest + close) still decides", () => {
-    const entryB = scan({});
+    const entryB = scan({}, ENTRY_B);
     const entryA = scan({}, ENTRY_A);
     expect(entryA.plan.entryStatus).toBe(entryB.plan.entryStatus);
     expect(entryA.plan.entry).toBe(entryB.plan.entry);
     expect(entryA.stage).toBe(entryB.stage);
   });
 
-  it("is opt-in", () => {
-    expect(crtStrategy.defaultSettings.entryModel).not.toBe("model1-close");
+  it("is the default (no setting = Entry A)", () => {
+    expect(scan({ chochInC3: true }).plan.entry).toBeCloseTo(scan({ chochInC3: true }, ENTRY_A).plan.entry, 9);
+    expect(scan({ chochInC3: true }).stage).toBe("ready");
   });
 });
 

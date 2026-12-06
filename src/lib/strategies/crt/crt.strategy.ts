@@ -1148,11 +1148,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // although the entry (the ChoCH level) was never traded (audit B2, 2026-11-14).
     ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex, undefined, entryAtClose ? direction : undefined)
     : undefined;
-  // Romeo Entry A (strategy setting entryModel: "model1-close", measured 2026-12-06): when the
+  // Romeo Entry A (strategy setting entryModel: "model1-close", DEFAULT since 2026-12-06): when the
   // confirmation is Model #1 and its closing candle sits inside Candle 3, the entry is that close
   // itself — no retest. A Model #1 close during C2 is no entry (only C3 is traded): Entry B applies.
   const chochCandle = choch ? anchor.confirmCandles[choch.candleIndex] : undefined;
-  const model1Entry = settings.entryModel === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
+  // Default since 2026-12-06 (pre-registered rule, funnel run 47697619843: V12 22.50 READY, +3.37R
+  // mean over shifts 0..3). entryModel "retest" (or "ote") = Entry B only.
+  const model1Entry = (settings.entryModel ?? "model1-close") === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
     && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside";
   const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
   const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
