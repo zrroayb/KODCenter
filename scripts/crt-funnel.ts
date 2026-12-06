@@ -24,6 +24,7 @@ import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types"
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
+import { symbolSpec } from "../src/lib/ict/symbolSpec";
 import { CHOCH_FAILURE_LABEL, chochFailureReason, mergeReadyArchive, type ArchivedReady, DEPTH_GATES, depth, GATE_LABEL, gateFlags, type ChochFailure, type Gate } from "./crtFunnelGates";
 
 const args = process.argv.slice(2);
@@ -97,6 +98,20 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   }
   const last = candles.at(-1)!;
   return { status: "open", r: Math.max(-1, (short ? entry - last.close : last.close - entry) / riskDistance) };
+}
+
+// Furthest the trade went in its favour (in R) before the ORIGINAL stop or the DOL was hit — tells
+// whether a closer exit would have paid where DOL+BE scratched or lost (measurement only).
+function mfeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number): number {
+  const { entry, stopLoss, targets, riskDistance } = signal.plan;
+  const short = signal.direction === "short";
+  let best = 0;
+  for (const candle of m15.filter((item) => item.time >= fillTime).slice(0, maxCandles)) {
+    best = Math.max(best, (short ? entry - candle.low : candle.high - entry) / riskDistance);
+    if (short ? candle.high >= stopLoss : candle.low <= stopLoss) break;
+    if (short ? candle.low <= targets[1] : candle.high >= targets[1]) break;
+  }
+  return best;
 }
 
 type SetupRecord = {
@@ -220,7 +235,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string> };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -235,9 +250,18 @@ async function main() {
     const fillCandle = m15.find((candle) => candle.time >= fillTime);
     const priceTraded = fillCandle ? fillCandle.low <= signal.plan.entry && fillCandle.high >= signal.plan.entry : false;
     const reaction = fillCandle ? (signal.direction === "short" ? fillCandle.close < signal.plan.entry : fillCandle.close > signal.plan.entry) : false;
+    const cluster = symbolSpec(record.symbol)?.cluster ?? "bilinmiyor";
+    const fillDate = new Date(fillTime);
     readyRows.push({
-      record, fill, replay: replay.status, replayR: replay.rMultiple,
+      record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
+      mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
       tags: {
+        "Varlık sınıfı": cluster,
+        "Sembol": record.symbol,
+        "Yön": signal.direction,
+        "Ay (dolum, UTC)": fillDate.toISOString().slice(0, 7),
+        "Gün (dolum, UTC)": ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"][fillDate.getUTCDay()],
+        "Plan RR": signal.plan.rr < 1.5 ? "1.0–1.5" : signal.plan.rr < 2.5 ? "1.5–2.5" : "2.5+",
         "ChoCH zamanı": !cycle?.c3Open || typeof choch?.time !== "number" ? "bilinmiyor" : choch.time < cycle.c3Open ? "C2 içinde" : "C3 içinde",
         "C1-C2": cycle ? (cycle.adjacent ? "bitişik" : "bitişik değil") : "bilinmiyor",
         "ChoCH gücü": strong ? "güçlü kapanış" : "FVG ile terfi",
@@ -268,6 +292,13 @@ async function main() {
         lines.push(`- ${value}: ${summarize(readyRows.filter((row) => row.tags[tag] === value).map((row) => row.fill))}`);
       }
     }
+    lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {
+      const plan = row.signal.plan;
+      lines.push(`| ${new Date(row.fillTime).toISOString().slice(0, 16).replace("T", " ")} | ${row.record.symbol} | ${row.record.rangeTf}→${row.signal.crtAnchor?.confirmTf ?? "?"} | ${row.signal.direction} | ${row.signal.grade} | ${plan.entry} | ${plan.stopLoss} | ${plan.targets[0]} | ${plan.targets[1]} | ${plan.rr.toFixed(2)} | ${row.fill.status} | ${row.fill.r.toFixed(2)} | ${row.mfe.toFixed(2)} |`);
+    }
+    const reachedOne = readyRows.filter((row) => row.mfe >= 1).length;
+    lines.push("", `MFE: ${readyRows.length} işlemin ${reachedOne}'i en az +1R gördü; ${readyRows.filter((row) => row.fill.status === "stopped" && row.mfe >= 0.5).length} stop olan işlem önce en az +0.5R gördü.`);
     if (readyRows.length < 30) lines.push("", `> Örnek küçük (${readyRows.length} READY < 30): bu kırılımlar karar için yeterli DEĞİL.`);
   }
   const counterfactual = all.filter((record) => record.counterfactual && !record.firstReady);
