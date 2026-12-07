@@ -10,8 +10,14 @@
 //   CLOUD_SCAN_URL=https://… npx tsx scripts/alert-ledger.ts --dir ledger
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadYahooMarketBatch } from "../src/lib/data/yahooProvider";
-import type { Candle } from "../src/lib/ict/types";
+import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
+import { loadYahooMarketBatch, YAHOO_SMT_SYMBOLS, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
+import type { Candle, TradingSignal } from "../src/lib/ict/types";
+import { buildMarketContext } from "../src/lib/intelligence/marketContext";
+import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
+import { ALERT_DISABLED_RANGE_TFS } from "../src/lib/runtime/scanRuntime";
+import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
+import { readyTelegramDedupeKey } from "../src/lib/telegram/alertPayload";
 
 type AlertRecord = {
   dedupeKey: string;
@@ -108,7 +114,64 @@ function scanResultText(raw: string): string {
   }
 }
 
-function report(entries: LedgerEntry[], health?: ServerHealth): string {
+// Missed-alert check (2026-12-07, after the NAS100 weekly READY was never sent): replay the CURRENT
+// engine over the last days like the live scan does, keep every READY Telegram should have received
+// (range TFs not in ALERT_DISABLED_RANGE_TFS) and list the ones whose dedupe key is not in the ledger.
+// READYs first seen in the last 30 minutes are skipped (the live loop may not have sent them yet).
+export type MissedAlert = { key: string; symbol: string; direction: string; rangeTf: string; firstReady: number; entry: number };
+
+export function missedAlerts(readys: Array<{ signal: TradingSignal; time: number }>, sentKeys: Set<string>, now: number): MissedAlert[] {
+  const byKey = new Map<string, MissedAlert>();
+  for (const { signal, time } of readys) {
+    const rangeTf = signal.crtAnchor?.rangeTf ?? "";
+    if (signal.stage !== "ready" || ALERT_DISABLED_RANGE_TFS.includes(rangeTf)) continue;
+    const key = readyTelegramDedupeKey(signal);
+    if (sentKeys.has(key) || byKey.has(key) || now - time < 30 * 60 * 1000) continue;
+    byKey.set(key, { key, symbol: signal.symbol, direction: signal.direction, rangeTf, firstReady: time, entry: signal.plan.entry });
+  }
+  return [...byKey.values()].sort((a, b) => a.firstReady - b.firstReady);
+}
+
+async function replayReadys(days: number): Promise<Array<{ signal: TradingSignal; time: number }>> {
+  const options = { baseUrl: "https://query2.finance.yahoo.com", fetcher: fetch, retryAttempts: 3 };
+  const symbols = YAHOO_SYMBOLS.map((item) => item.symbol);
+  const markets = [];
+  for (let index = 0; index < symbols.length; index += 4) markets.push(...(await loadYahooMarketBatch(symbols.slice(index, index + 4), options)).markets);
+  const smtMarkets = (await loadYahooMarketBatch(YAHOO_SMT_SYMBOLS.map((item) => item.symbol), options)).markets;
+  const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
+  const settings = { ...crtStrategy.defaultSettings };
+  const found: Array<{ signal: TradingSignal; time: number }> = [];
+  for (let time = end - days * 24 * 60 * 60 * 1000; time <= end; time += M15) {
+    const contexts = attachSmtDivergences(markets
+      .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, time) }))
+      .filter(({ timeframes }) => timeframes.m15.length >= 80 && timeframes.h1.length >= 30 && timeframes.h4.length >= 12 && timeframes.daily.length >= 20 && timeframes.weekly.length >= 3)
+      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
+    smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
+    for (const context of contexts) {
+      for (const signal of crtStrategy.scan({ context, settings }).signals) {
+        if (signal.stage === "ready" && signal.crtAnchor && !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor.rangeTf)) found.push({ signal, time });
+      }
+    }
+  }
+  return found;
+}
+
+function missedSection(missed: MissedAlert[] | undefined): string[] {
+  if (!missed) return ["**Kaçan alarm kontrolü:** çalışmadı (veri okunamadı).", ""];
+  if (!missed.length) return ["**Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓", ""];
+  return [
+    `## ⚠ KAÇAN ALARM: ${missed.length}`,
+    "",
+    "Motor (bugünkü kurallar) bu READY'leri verdi ama Telegram'a gitmedi (deftere yok):",
+    "",
+    "| İlk READY UTC | Sembol | Yön | TF | Giriş |",
+    "|---|---|---|---|---|",
+    ...missed.map((item) => `| ${new Date(item.firstReady).toISOString().slice(0, 16).replace("T", " ")} | ${item.symbol} | ${item.direction} | ${item.rangeTf} | ${item.entry} |`),
+    ""
+  ];
+}
+
+function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAlert[]): string {
   const ready = entries.filter((entry) => (entry.alertKind ?? "ready") === "ready");
   const closed = ready.filter((entry) => entry.result && entry.result.status !== "open");
   const total = closed.reduce((sum, entry) => sum + (entry.result?.r ?? 0), 0);
@@ -123,6 +186,7 @@ function report(entries: LedgerEntry[], health?: ServerHealth): string {
     "",
     healthLine(health, Date.now()),
     "",
+    ...missedSection(missed),
     `**READY: ${ready.length} · sonuçlanan ${closed.length} · DOL ${count("tp2")} / T1+BE ${count("tp1")} / BE ${count("breakeven")} / stop ${count("stopped")} · toplam ${total >= 0 ? "+" : ""}${total.toFixed(2)}R · ortalama ${closed.length ? (total / closed.length).toFixed(2) : "—"}R**`,
     closed.length < 30 ? `\n> ${30 - closed.length} sonuçlanmış işlem daha gerekiyor (karar eşiği 30).` : "",
     "",
@@ -161,7 +225,11 @@ async function main() {
     if (batch.errors.length) console.error(`Veri hatası: ${batch.errors.join(" | ")}`);
   }
   writeFileSync(file, `${JSON.stringify(entries.sort((a, b) => a.sentAt - b.sentAt), null, 1)}\n`);
-  writeFileSync(join(dir, "README.md"), `${report(entries, health)}\n`);
+  const missed = await replayReadys(3)
+    .then((readys) => missedAlerts(readys, new Set(entries.map((entry) => entry.dedupeKey)), Date.now()))
+    .catch((error) => { console.error(`Kaçan alarm kontrolü çalışmadı: ${error instanceof Error ? error.message : String(error)}`); return undefined; });
+  writeFileSync(join(dir, "missed.json"), `${JSON.stringify(missed ?? null, null, 1)}\n`);
+  writeFileSync(join(dir, "README.md"), `${report(entries, health, missed)}\n`);
   console.log(`Defter: ${entries.length} kayıt (${added} yeni), ${pending.length} sonuç güncellendi.`);
 }
 

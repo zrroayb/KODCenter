@@ -45,7 +45,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 353 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 354 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -350,4 +350,6 @@ Rules:
 - 2026-12-07 — Sahibinin kararları (kaynakta yoktu, soruldu): (1) **sweep mumu = en uç noktayı yapan mum** (`crtSweepExtremeIndex`/`crtNextExtremeIndex`, `buildAnchorSetup` döngüsü; `sweepCandle: "first-pierce"` eskisi, huni V18); (2) **C3 girişten önce C2'nin kendi ucunu aşarsa CRT geçersiz, stop C2 ucunda** (Romeo #7; `AnchorRaid.c2Level`, `crtC3BeyondC2Index`, `detectAnchorRaid` kapanmış/oluşan C3'te çifti atlar; yeni stage `invalidated`; `c3BeyondC2: "allow"` eskisi, huni V19); (3) çıkış %50 + BE ve (4) net RR ≥ 1 kalıyor, ölçmeye devam. Gemini: crtKnowledge (three-candle-cycle, confirmation-models, mss-choch), CRT sistem talimatı, mentor SOP'u. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-07-c2-stop`. `crt_secrets_rules.md` kararlar + tablo. Demo USDJPY 4H CRT'sinin C3'ü C2 dibini aştığı için artık geçersiz (bağlam testi eski ayara sabitlendi).
 
 - 2026-12-07 — **NAS100 haftalık CRT neden gelmedi** (sahibi sordu): READY 7 Aralık 02:00'de doldu (1W→4H short, giriş 26887). O saatte canlı motor eskiydi (12/16 mum penceresi, onay 30 Kasım'da kaldığı için reddetti); yeni motor ~16:20'de deploy olunca READY oldu ama sunucu döngüsü yeniden başlamadan sonra yalnız son 90 dk'da dolan READY'leri gönderiyordu; GitHub yedek taraması 16:13'ten sonra koşmadı (cron günde ~4). Hiçbir yol göndermedi. Düzeltme: sunucu döngüsü her taramada herkese açık alarm defterinden gönderilmiş anahtarları okur (`seedSentStateFromLedger`, `ALERT_LEDGER_URL`); okunduysa yaş sınırı yok, geç görülen READY "GEÇ ALARM: giriş … UTC'de doldu (X sa önce) — fiyatı kontrol et, kovalama" satırıyla gider (`lateLine`, payload `filledAt`). Defter okunamazsa eski 90 dk sınırı. 353 test + 1 atlanan.
+
+- 2026-12-07 — **Kaçan alarm kontrolü** (sahibinin onayıyla, NAS100 dersi): `alert-ledger` her koşuda güncel motoru son 3 günde 15 dk adımla canlı tarama gibi oynatır (`replayReadys`), Telegram'a gitmesi gereken her READY'yi (`ALERT_DISABLED_RANGE_TFS` dışı) defterdeki dedupe anahtarlarıyla karşılaştırır (`missedAlerts`; son 30 dk'da ilk görülenler hariç) ve gönderilmemişleri README'nin başına "⚠ KAÇAN ALARM" tablosu olarak yazar (`missed.json`). Böyle bir kaçırmayı artık sistem söyler. 354 test + 1 atlanan.
 
