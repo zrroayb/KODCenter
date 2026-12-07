@@ -1,10 +1,11 @@
 # KOD CRT alarm defteri
 
-Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). Sonuç canlı kuralla
-15m mumlardan: EQ öncesi stop −1R, EQ sonrası girişe dönüş 0R (BE), DOL = tam DOL R. Aynı mumda
-stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı sistemle aynı (Yahoo / Binance).
+Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). Sonuç, alarmın gönderildiği
+çıkış kuralıyla 15m mumlardan. 2026-12-07'den itibaren (Romeo T1): EQ öncesi stop −1R; EQ'da %50 kâr,
+kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,
+tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**READY: 1 · sonuçlanan 1 · DOL 0 / BE 0 / stop 1 · toplam -1.00R · ortalama -1.00R**
+**READY: 1 · sonuçlanan 1 · DOL 0 / T1+BE 0 / BE 0 / stop 1 · toplam -1.00R · ortalama -1.00R**
 
 > 29 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
