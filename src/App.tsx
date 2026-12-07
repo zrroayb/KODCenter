@@ -316,8 +316,8 @@ export function FinanceDashboard({
         <aside className="dashboard-brief">
           <article className="metric-card calm-card">
             <span>Sinyal</span>
-            <strong>{ready} / {watch}</strong>
-            <small>ready / watch</small>
+            <strong>{ready} READY · {watch} WATCH</strong>
+            <small>{hiddenSignals.length ? `+${hiddenSignals.length} erken aday (radarda)` : "erken aday yok"}</small>
           </article>
           <article className="metric-card calm-card">
             <span>Veri</span>
@@ -326,8 +326,9 @@ export function FinanceDashboard({
           </article>
           <article className="metric-card calm-card">
             <span>Replay</span>
-            <strong>{backtestResult.profitFactor.toFixed(2)} PF</strong>
-            <small>{backtestResult.totalTrades} işlem</small>
+            {/* Under 30 trades a profit factor is noise (3 trades once read "PF 2.85"). */}
+            <strong>{backtestResult.totalTrades >= 30 ? `${backtestResult.profitFactor.toFixed(2)} PF` : `${backtestResult.totalTrades} işlem`}</strong>
+            <small>{backtestResult.totalTrades >= 30 ? `${backtestResult.totalTrades} işlem` : "30'dan az · karar için yetersiz"}</small>
           </article>
           <article className="metric-card calm-card">
             <span>Not</span>
@@ -356,7 +357,7 @@ function JournalView({ entries, signals, onSelectSignal, onDelete }: { entries: 
         <div>
           <span className="eyebrow">Notlar</span>
           <h2>{entries.length ? `${entries.length} işlem notu` : "Henüz işlem notu yok."}</h2>
-          <p>Karar, uygulama ve sonucu aynı yerde tut.</p>
+          <p>Romeo'nun günlük yasası (CRT Secrets #7): kazandın → yaz, tekrarla · kaybettin → yaz, kaçın · kaçırdın → yaz, bir dahakine yakala.</p>
         </div>
       </article>
       {entries.length > 0 && (

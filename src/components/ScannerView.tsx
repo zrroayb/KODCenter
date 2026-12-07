@@ -274,7 +274,7 @@ export function ScannerView({
       : latestInactive?.stage === "invalidated"
         ? "Son görünen setup stop/invalidation gördü; yeni setup bekleniyor."
         : latestInactive?.stage === "missed"
-          ? signalDecisionReason(latestInactive)
+          ? `Son setup ${latestInactive.symbol} ${latestInactive.crtAnchor?.rangeTf?.toUpperCase() ?? ""}: ${signalDecisionReason(latestInactive)}`
         : "Kurallara göre güvenli aday yok. Bekle, zorlamıyoruz.";
   const bestRequirements = best ? waitingRequirementsForMinimumRR(best, minimumRR) : [];
   const bestAudit = best ? buildStructureAudit(best) : null;
@@ -438,7 +438,7 @@ export function ScannerView({
               ) : (
                 <>
                   <b>Kalite {signal.grade}/{signal.score}</b>
-                  <small>{signalDecisionLabel(signal)} · {signal.stage.toUpperCase()} · Entry {formatPrice(signal.plan.entry)} · Net RR {formatR(signal.plan.rr)}</small>
+                  <small>{signalDecisionLabel(signal)} · {signal.stage.toUpperCase()} · Entry {formatPrice(signal.plan.entry)} · DOL RR {formatR(signal.plan.rr)}</small>
                   {signal.stage !== "ready" && (
                     <em>Ne olmalı? {waitingRequirementsForMinimumRR(signal, minimumRR).slice(0, 2).join(" · ") || "Daha temiz confirmation bekleniyor."}</em>
                   )}
@@ -447,7 +447,7 @@ export function ScannerView({
               )}
             </button>
           ))}
-          {!reversalSignals.length && <p className="muted-note">Mevcut runtime kurallarına uyan görünür reversal sinyali yok.</p>}
+          {!reversalSignals.length && <p className="muted-note">Şu an READY ya da WATCH aşamasında CRT setup'ı yok.</p>}
         </div>
       </article>
       <details className="scanner-more">
@@ -483,7 +483,7 @@ export function ScannerView({
               <span className={`status-dot ${signal.stage}`} />
               <strong>{signal.symbol} {signal.direction.toUpperCase()} <span className={`playbook-tag ${signal.strategyId}`}>{playbookShortLabel(signal.strategyId)}</span></strong>
               <b>Kalite {signal.grade}/{signal.score}</b>
-              <small>Erken aday · {signalDecisionLabel(signal)} · Net RR {formatR(signal.plan.rr)}</small>
+              <small>Erken aday · {signalDecisionLabel(signal)} · DOL RR {formatR(signal.plan.rr)}</small>
               <em>{signalDecisionReason(signal)}</em>
             </button>
           ))}

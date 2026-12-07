@@ -8,6 +8,7 @@ import type { Candle, MarketContext, TradingSignal } from "../lib/ict/types";
 import { formatPrice } from "../lib/ict/format";
 import type { JournalEntry } from "../lib/journal/types";
 import { CrtLiteChart } from "./CrtLiteChart";
+import { weeklyProfileNote } from "../lib/session/weeklyProfile";
 import { SignalDetailsPanel } from "./SignalDetailsPanel";
 
 type ChartTab = "m15" | "h1" | "h4" | "daily" | "weekly" | "monthly";
@@ -67,7 +68,6 @@ function captionFor(item: { id: ChartTab; caption: string }, signal: TradingSign
 }
 
 function MarketContextPanel({ context, signals }: { context: MarketContext; signals: TradingSignal[] }) {
-  const activeKillzone = context.killzones.find((zone) => zone.active)?.name ?? "Outside";
   const ready = signals.filter((signal) => signal.stage === "ready").length;
   const smt = context.smtDivergences[0];
   return (
@@ -84,20 +84,17 @@ function MarketContextPanel({ context, signals }: { context: MarketContext; sign
         <div><span>Weekly</span><strong>{context.bias.weekly}</strong></div>
         <div><span>Daily</span><strong>{context.bias.daily}</strong></div>
         <div><span>H4</span><strong>{context.bias.h4}</strong></div>
-        <div><span>DOL</span><strong>{formatPrice(context.crt.selectedBias.drawLevel)}</strong></div>
-        <div><span>PD Zone</span><strong>{context.premiumDiscount.zone}</strong></div>
-        <div><span>Killzone</span><strong>{activeKillzone}</strong></div>
+        {/* Removed 2026-12-07: generic DOL, dealing-range PD, killzone and regime tiles came from the
+            old context engine, not the CRT motor (a SHORT setup read "PD discount"); killzone is no
+            rule in the source. */}
         <div><span>SMT</span><strong>{smt ? `${smt.direction} vs ${smt.partner}` : "yok"}</strong></div>
         <div><span>Sinyal</span><strong>{signals.length} sinyal · {ready} READY</strong></div>
-        <div><span>Rejim</span><strong>{context.regime.type}</strong></div>
-        <div><span>Event</span><strong>{context.eventRisk.level}</strong></div>
+        <div><span>Haber</span><strong>{context.eventRisk.level}</strong></div>
         <div><span>Veri güveni</span><strong>{context.dataConfidence.grade} · {context.dataConfidence.score}</strong></div>
       </div>
       <section className="details-section">
-        <h3>4H CRT range (genel bağlam)</h3>
-        <p>High {formatPrice(context.crt.activeRange.high)} · EQ {formatPrice(context.crt.activeRange.midpoint)} · Low {formatPrice(context.crt.activeRange.low)}</p>
-        <p>{context.crt.selectedBias.summary}</p>
-        <p>{context.regime.summary}</p>
+        <h3>Haftalık profil</h3>
+        <p>{weeklyProfileNote(Date.now())}</p>
         <p>{context.eventRisk.summary}</p>
       </section>
     </aside>

@@ -127,6 +127,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Model #1'de "kalın" ölçüsü yok (her mum) | Bilmiyorum | Kaynak kalın diyor, ölçü vermiyor; bizim ölçümüz reddedildi (−4.81R) |
 | True MSS'te kırılan seviye = sweep öncesi **son** swing (LL'yi yapan son tepe) | Kaynak (#5) + Tahmin | 2026-12-07 kaynağa döndü (`last-swing`); 24 mum geriye bakış bizim |
 | Onayın mum sayısı sınırı yok; tek zaman sınırı C3 | Kaynak (#3, #7) | 2026-12-07: 12/16 mum (bizim) kaldırıldı |
+| Kırılım sweep'in en uç noktasından SONRA gelmeli; kırılımdan sonra ve girişten önce yeni uç → kırılım geçersiz, sıra yeni uçtan başlar | Çıkarım (#5) | 2026-12-07, gerçek veride NAS100 1W→4H: onay Pazartesi, haftanın gerçek tepesi Çarşamba. Kaynaktaki sıra (Low → High → LL → kırılım); girişten sonra yeni uç yalnız stop'u ilgilendirir. `sweepRestart: "off"` eskisi |
 | Kırılım = işlem yönünde gövde kapanışı, güç şartı yok | Kaynak (#1, #5) | 2026-12-07: eski gövde ≥ %50 / boy ≥ 0.8× şartı kaldırıldı |
 | Giriş A: Model #1 kapanışı (C3 içinde) | Kaynak (#1) | |
 | Giriş B: kırılan seviyeye / FVG kenarına retest + işlem yönünde kapanış | Kaynak + Tahmin | Breaker/OTE geri çekilmesi (#3, #7), "kapanış tetik" (#1); seviyenin seçimi bizim |
@@ -139,7 +140,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | SMT kalite puanı | Kaynak + Eski sistem | Olasılık artırır (#6); ağırlıklar bizim |
 | SMT çiftleri: EURUSD–DXY (ters), EURUSD–GBPUSD, NAS100–ES–YM, BTC–ETH, altın–gümüş | Kaynak (#6, #8, #9) | 2026-12-07: DXY/gümüş/ES/YM yalnız SMT verisi olarak eklendi; kaynakta olmayan çiftler (AUD, JPY–CHF, NAS–BTC, altcoin–BTC) çıkarıldı |
 | Skor / grade / "Puan X/10" | Eski sistem + sahibinin isteği | Kaynakta yok; READY'yi etkilemez |
-| Haftalık profil | **Eksik** | Mekanik tanımı yok; gün kırılımıyla ölçülüyor |
+| Haftalık profil | Kaynak (#1), yalnız bilgi | Mekanik tanımı yok → kural değil; 2026-12-07'den beri grafik ekranında günün notu (NY günü), huni gün kırılımıyla ölçüyor |
 | Kiss of Death TS girişi | **Eksik** | Mekanik tanımı yok |
 | 2 mumlu CRT | Kaynakta var, işlenmiyor | Kaynak da başlangıçta yalnız C3 diyor |
 | Killzone, haber | Kaynakta kural yok | Motor kullanmıyor (haber yalnız uyarı) |
