@@ -93,7 +93,7 @@ async function run() {
   const calendarEvents = await refreshLiveCalendar(fetch, FF_CALENDAR_URL);
   const contexts = attachSmtDivergences(
     markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now())),
-    smtBatch.markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now()))
+    smtBatch.markets
   );
   // Default rules: the live site has no server-side rules store. Change defaultRules to change
   // what the scanner alerts on.

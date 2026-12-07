@@ -1549,7 +1549,7 @@ export function runMonthlyRuntimeReplay({
         .filter(({ timeframes }) => enoughWarmupTimeframes(timeframes))
         .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes))
         .filter(enoughWarmup),
-      smtMarkets.map((market) => buildMarketContext(market.symbol, timeframesAt(market, time)))
+      smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: timeframesAt(market, time) }))
     );
     scannedWindows += contexts.length;
 

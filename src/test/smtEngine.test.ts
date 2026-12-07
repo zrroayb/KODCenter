@@ -60,7 +60,7 @@ describe("SMT engine", () => {
     const eur = ctx("EURUSD", candlesWithLatest({ low: 98.8, close: 99.9 }));
     const dxyNoHigh = ctx("DXY", candlesWithLatest({ high: 100.35, close: 100.1 }));
     const dxyHigh = ctx("DXY", candlesWithLatest({ high: 101.3, close: 101 }));
-    const withSmt = attachSmtDivergences([eur], [dxyNoHigh]);
+    const withSmt = attachSmtDivergences([eur], [{ symbol: "DXY", timeframes: dxyNoHigh.timeframes }]);
     expect(withSmt).toHaveLength(1);
     expect(withSmt[0].smtDivergences[0]).toMatchObject({ partner: "DXY", direction: "long", side: "sell-side" });
     expect(withSmt[0].smtDivergences[0].note).toContain("DXY high teyit etmedi");

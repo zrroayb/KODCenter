@@ -1,7 +1,11 @@
-import type { Candle, MarketContext, SmtDivergence, TradeDirection } from "../ict/types";
+import type { Candle, MarketContext, MarketSymbol, SmtDivergence, TradeDirection } from "../ict/types";
 import { SYMBOL_SPEC } from "../ict/symbolSpec";
 
-function executionCandles(context: MarketContext): Candle[] {
+// What SMT reads from a partner: its symbol and execution candles. A MarketContext is one; the
+// SMT-only data (DXY, silver, ES, YM) is passed as plain series — no full market read needed.
+export type SmtSeries = { symbol: MarketSymbol; timeframes: { m15: Candle[]; m5: Candle[] } };
+
+function executionCandles(context: SmtSeries): Candle[] {
   return context.timeframes.m15.length ? context.timeframes.m15 : context.timeframes.m5;
 }
 
@@ -36,7 +40,7 @@ function latestAlignedIndex(primary: Candle[], partner: Candle[]): number {
 
 function divergenceForSide(input: {
   context: MarketContext;
-  partner: MarketContext;
+  partner: SmtSeries;
   primaryCandles: Candle[];
   partnerCandles: Candle[];
   primaryIndex: number;
@@ -88,7 +92,7 @@ function divergenceForSide(input: {
   };
 }
 
-export function detectSmtDivergences(context: MarketContext, allContexts: MarketContext[], lookback = 20): SmtDivergence[] {
+export function detectSmtDivergences(context: MarketContext, allContexts: SmtSeries[], lookback = 20): SmtDivergence[] {
   const partners = SYMBOL_SPEC[context.symbol]?.smtPartners ?? [];
   const ownInverse = SYMBOL_SPEC[context.symbol]?.usdInverse;
   const primaryCandles = executionCandles(context);
@@ -121,9 +125,9 @@ export function detectSmtDivergences(context: MarketContext, allContexts: Market
   return divergences;
 }
 
-// `partners` = SMT-only data contexts (DXY, silver, ES, YM): looked up as partners, never returned.
-export function attachSmtDivergences(contexts: MarketContext[], partners: MarketContext[] = []): MarketContext[] {
-  const pool = partners.length ? [...contexts, ...partners] : contexts;
+// `partners` = SMT-only data (DXY, silver, ES, YM): looked up as partners, never returned.
+export function attachSmtDivergences(contexts: MarketContext[], partners: SmtSeries[] = []): MarketContext[] {
+  const pool: SmtSeries[] = partners.length ? [...contexts, ...partners] : contexts;
   return contexts.map((context) => ({
     ...context,
     smtDivergences: detectSmtDivergences(context, pool)

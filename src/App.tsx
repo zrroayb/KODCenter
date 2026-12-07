@@ -437,7 +437,7 @@ export default function App() {
   const contexts = useMemo(
     () => attachSmtDivergences(
       markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now())),
-      smtMarkets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now()))
+      smtMarkets
     ),
     [markets, smtMarkets]
   );

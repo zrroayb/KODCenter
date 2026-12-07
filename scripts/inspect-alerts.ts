@@ -103,7 +103,7 @@ async function main() {
       .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, time) }))
       .filter(({ timeframes }) => timeframes.m15.length >= 80 && timeframes.h1.length >= 30 && timeframes.h4.length >= 12 && timeframes.daily.length >= 20 && timeframes.weekly.length >= 3)
       .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
-    smtMarkets.map((market) => buildMarketContext(market.symbol, __runtimeReplayInternals.timeframesAt(market, time))));
+    smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
     for (const context of contexts.filter((item) => wanted.includes(item.symbol))) {
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
         if (signal.stage !== "ready" || !signal.crtAnchor) continue;
