@@ -64,3 +64,48 @@ hizalanır. Kaynakla çelişen eski kural varsa **bu dosya kazanır**.
 | Hedefe giderken ters SMT + ters MSS → hedef iptal | ✅ uyarı (`targetInvalidation.ts`, Telegram ÇIKIŞ UYARISI; otomatik kapatma yok) |
 | Power of 3: C3 girişi erken olmalı | ✅ kalite uyarısı (C3'ün ikinci yarısında giriş), ayrıntı `power_of_3.md` |
 | Gemini bilgi tabanı + talimatlar | ✅ `src/lib/gemini/crtKnowledge.ts`, `systemInstructions.ts`, trade mentoru prompt'u |
+
+## Kaynak denetimi — motordaki her kural nereden geliyor (2026-12-07)
+
+Sahibinin kuralı: **kaynakta yoksa "bilmiyorum" denir, tahminle kural kurulmaz.** Aşağıdaki tablo
+bugünkü motorun her kapısını/eşiğini köken olarak işaretler. "Kaynak" = bu dosyanın üstündeki
+NotebookLM özeti (videoların kendisi değil). Tam kaynak (NotebookLM'in madde madde dökümü) gelince
+"Tahmin" satırları ya kaynağa bağlanır ya da açıkça "bizim kararımız" diye kalır / kaldırılır.
+**Bundan sonra kaynak göstermeden yeni CRT kuralı eklenmez.**
+
+| Kural (motorda) | Köken | Not |
+|---|---|---|
+| 3 mum döngüsü, yalnız C3 işlenir | Kaynak | |
+| C2 fitille süpürür, range içinde kapanır; dışarıda kapanış = geçersiz | Kaynak | |
+| C1, C2'den 6 mum geriye kadar aranabilir | Sahibinin kararı | Kaynakta yok |
+| Range TF: 1M→1D, 1W→4H, 1D→1H | Kaynak | |
+| **4H range → 15m onay** | **Tahmin** | Kaynak 4H range'i sayıyor ama onay TF'sini vermiyor. READY'lerin çoğu buradan ve ölçümde zararda |
+| Mum saatleri: FX/altın/NAS NY 17:00, kripto UTC | Bizim kararımız | TradingView standardı; kaynakta yok |
+| Key level zorunlu | Kaynak | |
+| Key level tanımı: son 3 D/W/M mumunun high/low'u, 5'li fraktal HTF swing, HTF FVG | Tahmin | Kaynak "HTF swing / eski high-low / FVG" diyor; sayılar bizim |
+| HTF yönü zorunlu | Kaynak | |
+| Yön = D/W/M CRT; ters D/W/M CRT veto | Sahibinin kararı | |
+| Yön = HTF trend yapısı (yapısal bias algoritması) | Kaynak + Tahmin | "HTF trend" kaynakta; nasıl ölçüldüğü bizim |
+| Premium/discount (short üst yarıda) zorunlu | Tahmin (genel ICT) | Özette yok |
+| Model #1 = sweep mumunun gövdesi ötesinde ters gövde kapanışı | Kaynak | |
+| Model #1'de "kalın mum" ölçüsü | **Bilmiyorum** | Şu an ölçü yok (her mum sayılıyor); denediğimiz ölçü bizimdi, reddedildi |
+| True MSS = Low → High → Lower Low → High kırılımı | Kaynak | |
+| True MSS'te 24 mum geriye bakış, "en derin geri çekilme" | Tahmin | |
+| ChoCH sweep'ten sonra 12 mum içinde, 16 mum tazelik | Tahmin | |
+| Kırılım mumu gücü (gövde ≥ %50, range ≥ 0.8 × ortalama) | Tahmin (eski sistem) | |
+| Giriş A (Model #1 kapanışı) / Giriş B (retest) | Kaynak | |
+| Giriş A yalnız C3 içinde | Kaynaktan çıkarım | "Yalnız C3 işlenir" kuralından |
+| Kapanış gelmeden işlem yok | Kaynak | |
+| Giriş seviyesi: FVG kenarı, yoksa kırılan seviye | Kaynak + Tahmin | FVG/OTE/retest kaynakta; hangisinin seçileceği bizim |
+| Stop sweep ucunun ötesinde | Kaynak | |
+| Stop tamponu ve minimum risk tabanı | Tahmin | |
+| Hedef: EQ'da stop BE, tamamı DOL'a (C1 karşı ucu) | Kaynak + Sahibinin kararı | Kaynak "EQ'da kâr al ve/veya BE"; kısmi yok kararı sahibinin |
+| Net RR ≥ 1.0 | Tahmin (eski sistem) | |
+| EQ girişten önce görüldüyse setup tüketildi | Tahmin | |
+| Ters SMT + ters MSS → çıkış uyarısı | Kaynak | |
+| C3'ün ikinci yarısında giriş uyarısı | Başka kaynak (Power of 3) | Romeo değil |
+| Skor / grade / "Puan X/10" | Eski sistem | Kaynakta yok; ölçümde sonucu önceden söylemedi |
+| Kalite puanı kalemleri (SMT, displacement, reference candle, valid pullback) | Eski sistem | SMT'nin olasılık artırdığı kaynakta var, ağırlıklar bizim |
+| Kabul görmüş karşı-trend fade'i bastırma (continuation acceptance) | Eski sistem | |
+| Haftalık profil (Pzt sahte, Salı/Çrş gerçek, Prş/Cuma karşı uç) | Kaynakta var, UYGULANMADI | Mekanik tanımı bilmiyorum |
+| Killzone / seans saati | Kaynakta mekanik kural yok | Motor kullanmıyor |
