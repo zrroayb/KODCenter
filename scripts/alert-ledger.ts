@@ -93,8 +93,19 @@ export function healthLine(health: ServerHealth | undefined, now: number): strin
   const uptime = typeof health.uptimeSec === "number" ? `${Math.round(health.uptimeSec / 60)} dk açık` : "açık kalma süresi yok";
   return [
     `**Sunucu (${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC):** ${scanText} · ${uptime}${missing.length ? ` · eksik ayar: ${missing.join(", ")}` : " · ayarlar tam"}`,
-    scan.lastResult ? `\n> Son tarama: ${scan.lastResult.replace(/\n/g, " ").slice(0, 200)}` : ""
+    scan.lastResult ? `\n> Son tarama: ${scanResultText(scan.lastResult)}` : ""
   ].join("");
+}
+
+// cloud-scan prints one JSON line ({ markets, ready, watch, exitWarnings, errors, alerts }); show it
+// as words, fall back to the raw text when it is not that JSON.
+function scanResultText(raw: string): string {
+  try {
+    const result = JSON.parse(raw) as { markets?: number; ready?: number; watch?: number; exitWarnings?: number; errors?: unknown[]; alerts?: unknown[] };
+    return `${result.markets ?? "?"} piyasa · READY ${result.ready ?? 0} · WATCH ${result.watch ?? 0} · çıkış uyarısı ${result.exitWarnings ?? 0} · gönderilen alarm ${result.alerts?.length ?? 0} · hata ${result.errors?.length ?? 0}`;
+  } catch {
+    return raw.replace(/\n/g, " ").slice(0, 200);
+  }
 }
 
 function report(entries: LedgerEntry[], health?: ServerHealth): string {

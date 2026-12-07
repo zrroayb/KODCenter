@@ -42,7 +42,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 345 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 346 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -339,4 +339,6 @@ Rules:
 - 2026-12-07 — Alarm defteri sunucu sağlığını da yazıyor: `alert-ledger` her koşuda `/api/health` okur, README'nin başına "tarama açık, son koşu N dk önce (çıkış 0)" / "tarama KAPALI (neden)" / "HATA" / "GECİKMİŞ" + eksik ayar adları (değer yok) satırını koyar (`healthLine`). Render logu olmadan alarm akışının çalıştığı defterden görülür. 344 test + 1 atlanan.
 
 - 2026-12-07 — Sıra korumasının ilk ölçümü (huni koşusu 47903898030, 48.2 gün, 12 sembol + 4 SMT veri sembolü, kayma 0..3 ort.): varsayılan V3 46.75 READY / +2.54R (brüt, canlı çıkış); korumasız eski okuma V17 43.25 / +2.06R — fark küçük, zarar yok. Aynı dolumlarda EQ'da tam çıkış +6.84R (iki koşudur T1/T2'den iyi), eski DOL+BE −1.77R; V4 (sweep sonrası ilk kırılım) 36.50 / +9.12R, 4 kaymanın hepsinde pozitif (iki koşudur en iyi; kaynakta değil, sahibine soruldu). Kayma 0: 47 işlem → 7 DOL / 18 T1+BE / 20 stop / 2 açık, brüt +3.30R; sitenin replay'iyle NET (spread/kayma/komisyon) −5.53R — 4H→15m'nin dar stop'larında maliyet işlem başına ~0.1–0.2R. Telegram'a giden 1D/1W: 6 işlem / 48 gün (brüt +1.39R, 5 sonuçlanan). Ölçüm düzeltmeleri (kural değil): huni arşivi "sonuçlanan" işlemleri sayarken yeni `tp1`'i (T1 kârı + BE) atlıyordu (arşiv −7.26R gösteriyordu; `isResolvedReady`); "Replay yöntemiyle (taramadan sonra yeniden dokunuş)" etiketi B1'den beri yanlıştı → "sitenin replay'i, NET"; canlı satır "brüt"; yeni "Net, anchor bazında" satırı. 345 test + 1 atlanan.
+
+- 2026-12-07 — Canlı sunucu defterden doğrulandı (20:10 UTC): tarama döngüsü açık, son koşu 4 dk önce (çıkış 0), 12 piyasa, READY 0 / WATCH 8, hata yok, ayarlar tam. Defterdeki "Son tarama" satırı ham JSON yerine okunur metin (`scanResultText`). 346 test + 1 atlanan.
 
