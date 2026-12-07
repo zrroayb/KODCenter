@@ -50,8 +50,8 @@ export type RuntimeReplayTrade = {
   stopLoss: number;
   target: number;
   rr: number;
-  // Entry→EQ mesafesinin riske oranı. Çıkış modeli DOL + EQ'da BE: EQ, stop'un break-even'a
-  // çekildiği ara adımdır. Ölçüm alanıdır, hiçbir filtreye girmez.
+  // Entry→EQ mesafesinin riske oranı. Çıkış modeli Romeo T1/T2: EQ'da (T1) pozisyonun %50'si kapanır
+  // ve kalan yarının stop'u break-even'a çekilir; tp1 = 0.5 × eqRR, tp2 = 0.5 × eqRR + 0.5 × rr.
   eqRR: number;
   // Dolmayan/süresi geçen retest emrinin karşı-olgusu: ChoCH sonrası ilk mumun açılışından
   // girilseydi aynı stop/hedeflerle ne öderdi. %48 dolmama sızıntısının maliyet ölçümü.
