@@ -22,75 +22,102 @@ export type SymbolSpec = {
   // `pointValueApprox` true ise boyut "lot" değil yaklaşık "birim" olarak okunmalı.
   pointValue: number;
   pointValueApprox: boolean;
+  // CRT Secrets SMT pairs (#6/#8/#9, 2026-12-07): EURUSD–DXY (inverse), EURUSD–GBPUSD, ES–NQ–YM,
+  // BTC–ETH, gold–silver. Pairs not in the source were removed. Inverse when usdInverse differs.
   smtPartners: MarketSymbol[];
+  // Data for SMT only (DXY, silver, ES, YM): loaded as a partner, never scanned, traded or shown.
+  smtOnly?: boolean;
 };
 
 export const SYMBOL_SPEC: Record<MarketSymbol, SymbolSpec> = {
   XAUUSD: {
     name: "Gold futures proxy · GC=F", yahoo: "GC=F", crypto: false, cluster: "metal", usdInverse: true,
     minBuffer: 0.8, spread: 0.35, slippage: 0.25, commission: 0.05,
-    pointValue: 100, pointValueApprox: true, smtPartners: []
+    pointValue: 100, pointValueApprox: true, smtPartners: ["XAGUSD"]
   },
   NAS100: {
     name: "Nasdaq futures proxy · NQ=F", yahoo: "NQ=F", crypto: false, cluster: "index", usdInverse: true,
     minBuffer: 12, spread: 4, slippage: 4, commission: 0,
-    pointValue: 1, pointValueApprox: true, smtPartners: ["BTCUSD"]
+    pointValue: 1, pointValueApprox: true, smtPartners: ["ES", "YM"]
   },
   EURUSD: {
     name: "Euro Dollar", yahoo: "EURUSD=X", crypto: false, cluster: "dollar-fx", usdInverse: true,
     minBuffer: 0.0002, spread: 0.00008, slippage: 0.00004, commission: 0.00002,
-    pointValue: 100_000, pointValueApprox: false, smtPartners: ["GBPUSD", "AUDUSD"]
+    pointValue: 100_000, pointValueApprox: false, smtPartners: ["DXY", "GBPUSD"]
   },
   GBPUSD: {
     name: "Pound Dollar", yahoo: "GBPUSD=X", crypto: false, cluster: "dollar-fx", usdInverse: true,
     minBuffer: 0.0002, spread: 0.0001, slippage: 0.00005, commission: 0.00002,
-    pointValue: 100_000, pointValueApprox: false, smtPartners: ["EURUSD", "AUDUSD"]
+    pointValue: 100_000, pointValueApprox: false, smtPartners: ["EURUSD"]
   },
   // Yahoo'nun USD-bazlı pariteler için ticker'ı USD önekini atar ("JPY=X" = USD/JPY).
   // USDJPY P&L'i JPY cinsinden: lot başına ~100k / kur (~145) USD — kura göre kayar.
   USDJPY: {
     name: "Dollar Yen", yahoo: "JPY=X", crypto: false, cluster: "dollar-fx", usdInverse: false,
     minBuffer: 0.03, spread: 0.012, slippage: 0.006, commission: 0.003,
-    pointValue: 700, pointValueApprox: true, smtPartners: ["USDCHF"]
+    pointValue: 700, pointValueApprox: true, smtPartners: []
   },
   AUDUSD: {
     name: "Aussie Dollar", yahoo: "AUDUSD=X", crypto: false, cluster: "dollar-fx", usdInverse: true,
     minBuffer: 0.0002, spread: 0.0001, slippage: 0.00005, commission: 0.00002,
-    pointValue: 100_000, pointValueApprox: false, smtPartners: ["EURUSD", "GBPUSD"]
+    pointValue: 100_000, pointValueApprox: false, smtPartners: []
   },
   USDCHF: {
     name: "Dollar Swiss", yahoo: "CHF=X", crypto: false, cluster: "dollar-fx", usdInverse: false,
     minBuffer: 0.0002, spread: 0.00012, slippage: 0.00006, commission: 0.00002,
-    pointValue: 110_000, pointValueApprox: true, smtPartners: ["USDJPY"]
+    pointValue: 110_000, pointValueApprox: true, smtPartners: []
   },
   BTCUSD: {
     name: "Bitcoin", yahoo: "BTC-USD", crypto: true, cluster: "crypto", usdInverse: true,
     minBuffer: 120, spread: 35, slippage: 60, commission: 15,
-    pointValue: 1, pointValueApprox: false, smtPartners: ["ETHUSD", "NAS100"]
+    pointValue: 1, pointValueApprox: false, smtPartners: ["ETHUSD"]
   },
   ETHUSD: {
     name: "Ethereum", yahoo: "ETH-USD", crypto: true, cluster: "crypto", usdInverse: true,
     minBuffer: 6, spread: 2, slippage: 3.5, commission: 1,
-    pointValue: 1, pointValueApprox: false, smtPartners: ["BTCUSD", "SOLUSD"]
+    pointValue: 1, pointValueApprox: false, smtPartners: ["BTCUSD"]
   },
   XRPUSD: {
     name: "XRP", yahoo: "XRP-USD", crypto: true, cluster: "crypto", usdInverse: true,
     minBuffer: 0.005, spread: 0.002, slippage: 0.003, commission: 0.001,
-    pointValue: 1, pointValueApprox: false, smtPartners: ["BTCUSD"]
+    pointValue: 1, pointValueApprox: false, smtPartners: []
   },
   BNBUSD: {
     name: "BNB", yahoo: "BNB-USD", crypto: true, cluster: "crypto", usdInverse: true,
     minBuffer: 1.5, spread: 0.5, slippage: 0.9, commission: 0.3,
-    pointValue: 1, pointValueApprox: false, smtPartners: ["BTCUSD"]
+    pointValue: 1, pointValueApprox: false, smtPartners: []
   },
   SOLUSD: {
     name: "Solana", yahoo: "SOL-USD", crypto: true, cluster: "crypto", usdInverse: true,
     minBuffer: 0.4, spread: 0.09, slippage: 0.16, commission: 0.05,
-    pointValue: 1, pointValueApprox: false, smtPartners: ["ETHUSD", "BTCUSD"]
+    pointValue: 1, pointValueApprox: false, smtPartners: []
+  },
+  // SMT-only partners (Yahoo). Costs/buffers are placeholders: these are never traded.
+  DXY: {
+    name: "Dollar Index · DX-Y.NYB (yalnız SMT)", yahoo: "DX-Y.NYB", crypto: false, cluster: "dollar-fx", usdInverse: false,
+    minBuffer: 0.02, spread: 0.01, slippage: 0, commission: 0,
+    pointValue: 1, pointValueApprox: true, smtPartners: [], smtOnly: true
+  },
+  XAGUSD: {
+    name: "Silver futures · SI=F (yalnız SMT)", yahoo: "SI=F", crypto: false, cluster: "metal", usdInverse: true,
+    minBuffer: 0.02, spread: 0.01, slippage: 0, commission: 0,
+    pointValue: 1, pointValueApprox: true, smtPartners: [], smtOnly: true
+  },
+  ES: {
+    name: "S&P 500 futures · ES=F (yalnız SMT)", yahoo: "ES=F", crypto: false, cluster: "index", usdInverse: true,
+    minBuffer: 1, spread: 0.25, slippage: 0, commission: 0,
+    pointValue: 1, pointValueApprox: true, smtPartners: [], smtOnly: true
+  },
+  YM: {
+    name: "Dow futures · YM=F (yalnız SMT)", yahoo: "YM=F", crypto: false, cluster: "index", usdInverse: true,
+    minBuffer: 5, spread: 1, slippage: 0, commission: 0,
+    pointValue: 1, pointValueApprox: true, smtPartners: [], smtOnly: true
   }
 };
 
-export const MARKET_SYMBOLS = Object.keys(SYMBOL_SPEC) as MarketSymbol[];
+// Tradeable symbols (scanned, shown, alerted). SMT-only data symbols are separate.
+export const MARKET_SYMBOLS = (Object.keys(SYMBOL_SPEC) as MarketSymbol[]).filter((symbol) => !SYMBOL_SPEC[symbol].smtOnly);
+export const SMT_DATA_SYMBOLS = (Object.keys(SYMBOL_SPEC) as MarketSymbol[]).filter((symbol) => SYMBOL_SPEC[symbol].smtOnly);
 
 export function symbolSpec(symbol: string): SymbolSpec | undefined {
   return SYMBOL_SPEC[symbol as MarketSymbol];

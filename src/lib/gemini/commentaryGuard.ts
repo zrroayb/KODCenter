@@ -2,12 +2,13 @@
 // modeliyle çelişirse gösterilmez; lokal fallback döner. server/gemini.ts (canlı) ve
 // tradeCommentary.ts (istemci) aynı kuralı buradan okur.
 
-// Çıkış modeli: pozisyonun tamamı DOL'da (karşı likidite) kapanır; fiyat EQ'ya gelince stop
-// break-even'a çekilir. Pozisyon bölünmez (kısmi TP yok).
-export const EXIT_MODEL_RULE = "Çıkış modeli: pozisyonun tamamı DOL'da (karşı likidite) kapanır; fiyat EQ'ya gelince stop break-even'a çekilir. Kısmi TP yok.";
+// Çıkış modeli (sahibi 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"): T1 = EQ —
+// pozisyonun %50'si kâr alınarak kapanır, kalan yarının stop'u break-even'a çekilir; T2 = DOL (C1'in
+// karşı ucu) — kalan %50 orada kapanır.
+export const EXIT_MODEL_RULE = "Çıkış modeli (Romeo T1/T2): fiyat EQ'ya (T1) gelince pozisyonun %50'si kâr alınarak kapanır ve kalan yarının stop'u break-even'a çekilir; kalan %50 DOL'da (T2, C1'in karşı ucu) kapanır. Pozisyonun tamamını tek hedefte kapatmak ya da EQ'da kâr almamak deme.";
 
-export function dolBeManagementLine(entry: string, eq: string, dol: string): string {
-  return `Beklenen: Entry ${entry}; EQ ${eq} görülünce stop BE'ye, pozisyonun tamamı DOL ${dol} seviyesinde kapanır.`;
+export function exitManagementLine(entry: string, eq: string, dol: string): string {
+  return `Beklenen: Entry ${entry}; T1 EQ ${eq}'da %50 kâr al ve kalan stop'u BE'ye çek, T2 DOL ${dol}'da kalan %50'yi kapat.`;
 }
 
 const REQUIRED_KARAR: Record<string, string> = {
@@ -22,8 +23,8 @@ export function commentaryStage(stage: string, outcomeStatus: string | undefined
   return stage === "missed" && outcomeStatus === "open" ? "open-trade" : stage;
 }
 
-// Kısmi TP / "kalanı DOL'a" dili tek-çıkış modeline ters: pozisyon EQ'da bölünmez, yalnız stop BE'ye gelir.
-const PARTIAL_EXIT_PATTERN = /kısmi\s+(al|kar|kâr|tp|çık)|kalan(ı|ını)\s+dol/i;
+// Eski tek-çıkış dili yeni kurala ters: "tamamı DOL'da / tamamı EQ'da kapanır", "kısmi TP yok".
+const SINGLE_EXIT_PATTERN = /(pozisyonun\s+)?tamamı(nı)?\s+(dol|eq)|kısmi\s+(tp|kâr|kar)\s+yok/i;
 
 function kararText(commentary: string): string | undefined {
   const line = commentary.split("\n").map((item) => item.trim()).find((item) => /^karar\s*:/i.test(item));
@@ -38,7 +39,7 @@ export function tradeCommentaryViolation(commentary: string, stage: string | und
   if (required && !karar.toLocaleLowerCase("tr").startsWith(required.toLocaleLowerCase("tr"))) {
     return `Stage=${stage} için Karar "${required}" ile başlamalı.`;
   }
-  if (PARTIAL_EXIT_PATTERN.test(commentary)) return "Yorum kısmi TP diyor; çıkış tek: tamamı DOL'da, EQ'da yalnız stop BE'ye gelir.";
+  if (SINGLE_EXIT_PATTERN.test(commentary)) return "Yorum tek çıkış diyor; çıkış iki parça: T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50.";
   return undefined;
 }
 

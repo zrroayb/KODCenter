@@ -1,5 +1,5 @@
 import { isCryptoSymbol } from "../ict/symbols";
-import { MARKET_SYMBOLS, SYMBOL_SPEC } from "../ict/symbolSpec";
+import { MARKET_SYMBOLS, SMT_DATA_SYMBOLS, SYMBOL_SPEC } from "../ict/symbolSpec";
 import { createDemoMarkets, type DemoMarket } from "../../data/demoData";
 import { aggregateCandles, trimCandles } from "./candleAggregation";
 import type { Candle, MarketSymbol } from "../ict/types";
@@ -37,6 +37,8 @@ export type MarketFeedMode = "synthetic-bid-ask" | "mid-only" | "demo";
 
 export type MarketDataLoadResult = {
   markets: DemoMarket[];
+  // SMT-only partner data (never shown or scanned); missing when it could not be loaded.
+  smtMarkets?: DemoMarket[];
   source: MarketDataSource;
   feedMode: MarketFeedMode;
   loadedAt: number;
@@ -78,6 +80,14 @@ export type YahooSymbolDefinition = {
 };
 
 export const YAHOO_SYMBOLS: YahooSymbolDefinition[] = MARKET_SYMBOLS.map((symbol) => ({
+  symbol,
+  name: SYMBOL_SPEC[symbol].name,
+  yahoo: SYMBOL_SPEC[symbol].yahoo
+}));
+
+// SMT-only partner data (DXY, silver, ES, YM — CRT Secrets SMT pairs, 2026-12-07). Loaded next to the
+// tradeable symbols, never scanned or shown; a failed load is simply skipped (no demo fallback).
+export const YAHOO_SMT_SYMBOLS: YahooSymbolDefinition[] = SMT_DATA_SYMBOLS.map((symbol) => ({
   symbol,
   name: SYMBOL_SPEC[symbol].name,
   yahoo: SYMBOL_SPEC[symbol].yahoo
@@ -265,7 +275,7 @@ export async function loadYahooMarketBatch(
   options: YahooRequestOptions & { signal?: AbortSignal } = {}
 ): Promise<YahooMarketBatchResult> {
   const definitions = symbols
-    .map((symbol) => YAHOO_SYMBOLS.find((item) => item.symbol === symbol))
+    .map((symbol) => [...YAHOO_SYMBOLS, ...YAHOO_SMT_SYMBOLS].find((item) => item.symbol === symbol))
     .filter((item): item is YahooSymbolDefinition => Boolean(item));
   const settled = await Promise.allSettled(
     definitions.map((item) => loadMarketFor(item, options.signal, options))
@@ -296,7 +306,11 @@ function asDemoMarket(market: DemoMarket): DemoMarket {
 export async function loadYahooMarkets(signal?: AbortSignal): Promise<MarketDataLoadResult> {
   const demoMarkets = createDemoMarkets();
   const demoBySymbol = new Map(demoMarkets.map((market) => [market.symbol, market]));
-  const settled = await Promise.allSettled(YAHOO_SYMBOLS.map((item) => loadMarketFor(item, signal)));
+  const [settled, smtSettled] = await Promise.all([
+    Promise.allSettled(YAHOO_SYMBOLS.map((item) => loadMarketFor(item, signal))),
+    Promise.allSettled(YAHOO_SMT_SYMBOLS.map((item) => loadMarketFor(item, signal)))
+  ]);
+  const smtMarkets = smtSettled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
   const errors: string[] = [];
   const markets = settled.map((result, index) => {
     const symbol = YAHOO_SYMBOLS[index].symbol;
@@ -308,6 +322,7 @@ export async function loadYahooMarkets(signal?: AbortSignal): Promise<MarketData
   const failedCount = settled.filter((result) => result.status === "rejected").length;
   return {
     markets,
+    smtMarkets,
     source: failedCount === 0 ? "yahoo-live" : failedCount === settled.length ? "demo" : "mixed",
     feedMode: failedCount === settled.length ? "demo" : "synthetic-bid-ask",
     loadedAt: Date.now(),

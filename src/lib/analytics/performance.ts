@@ -316,10 +316,12 @@ export function performanceFromSignals(signals: TradingSignal[]): BacktestResult
   const measuredSignals = signals.filter((signal) => signal.outcome.status === "stopped" || signal.outcome.status === "breakeven" || signal.outcome.status === "tp1" || signal.outcome.status === "tp2");
   const returns = measuredSignals.map((signal) => {
     if (signal.outcome.status === "stopped") return -1;
-    // BE at EQ then scratched before DOL: a flat trade (~0R), neither win nor loss.
+    // Old dol-be journal entries: BE at EQ then scratched before DOL (~0R).
     if (signal.outcome.status === "breakeven") return 0;
-    if (signal.outcome.status === "tp2") return signal.plan.rr;
-    return signal.plan.managementRR ?? Math.min(signal.plan.rr, Math.max(0, signal.outcome.maxFavorableR));
+    // Exit (2026-12-07): T1 = half at EQ (managementRR), the rest at break-even (tp1) or DOL (tp2).
+    const eqRR = signal.plan.managementRR ?? Math.min(signal.plan.rr, Math.max(0, signal.outcome.maxFavorableR));
+    if (signal.outcome.status === "tp2") return 0.5 * eqRR + 0.5 * signal.plan.rr;
+    return 0.5 * eqRR;
   });
   const wins = returns.filter((value) => value > 0).length;
   const losses = returns.filter((value) => value < 0).length;

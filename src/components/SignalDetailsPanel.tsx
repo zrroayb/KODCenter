@@ -218,16 +218,16 @@ export function SignalDetailsPanel({
         <p>{structureAudit.decision}</p>
       </section>
       {signal.crtAnchor?.exitWarning && <p className="risk-brake-note">⚠ {signal.crtAnchor.exitWarning}</p>}
-      {/* CRT: EQ'da stop BE, çıkış DOL. */}
+      {/* CRT: T1 EQ'da %50 + stop BE, T2 DOL. */}
       {(
         <div className="simple-plan-grid">
           <div><span>Giriş</span><strong>{formatPrice(signal.plan.entry)}</strong></div>
           <div><span>Stop</span><strong>{formatPrice(signal.plan.stopLoss)}</strong></div>
           {typeof signal.plan.targets[1] === "number" && (
-            <div><span>EQ (stop → BE)</span><strong>{formatPrice(signal.plan.targets[0])}</strong></div>
+            <div><span>T1 EQ (%50, stop → BE)</span><strong>{formatPrice(signal.plan.targets[0])}</strong></div>
           )}
-          <div><span>Çıkış{typeof signal.plan.targets[1] === "number" ? " (DOL)" : ""}</span><strong>{formatPrice(signal.plan.targets[1] ?? signal.plan.targets[0])}</strong></div>
-          <div><span>Net RR</span><strong>{formatR(signal.plan.rr)}</strong></div>
+          <div><span>{typeof signal.plan.targets[1] === "number" ? "T2 DOL (%50)" : "Çıkış"}</span><strong>{formatPrice(signal.plan.targets[1] ?? signal.plan.targets[0])}</strong></div>
+          <div><span>DOL RR</span><strong>{formatR(signal.plan.rr)}</strong></div>
         </div>
       )}
       <section className="simple-next-card">

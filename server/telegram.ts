@@ -56,16 +56,16 @@ export function telegramCaption(payload: ReadyTelegramPayload) {
     : undefined;
   return [
     `<b>${priorityTag}</b> ${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())}`,
-    // plan.rr is the EXIT's net RR (CRT: full close at DOL, stop to break-even at EQ).
+    // CRT: plan.rr = DOL (T2) net RR; T1 = half at EQ + stop to break-even (2026-12-07).
     // Rating out of 10 = the engine score / 10 (quality only; it sets the grade, not READY).
-    `Puan <b>${typeof payload.score === "number" ? (payload.score / 10).toFixed(1) : "-"}/10</b> · ${escapeHtml(payload.grade ?? "-")} · Net RR ${formatTelegramR(payload.rr)}${(payload.strategyId ?? "crt") === "crt" ? " (çıkış DOL)" : ""}`,
+    `Puan <b>${typeof payload.score === "number" ? (payload.score / 10).toFixed(1) : "-"}/10</b> · ${escapeHtml(payload.grade ?? "-")} · ${(payload.strategyId ?? "crt") === "crt" ? "DOL RR" : "Net RR"} ${formatTelegramR(payload.rr)}`,
     ...(payload.entryType === "A" ? ["Giriş A: Model #1 kapanışı (C3 içinde, retest yok)"] : payload.entryType === "B" ? ["Giriş B: seviyeye retest + işlem yönünde kapanış"] : []),
     ...(riskLine ? [riskLine] : []),
     "",
     `Entry: <b>${formatTelegramPrice(payload.entry)}</b>`,
     `Stop: <b>${formatTelegramPrice(payload.stopLoss)}</b>`,
     ...((payload.strategyId ?? "crt") === "crt"
-      ? [`EQ (stop → BE): ${formatTelegramPrice(eqTarget)}`, `Çıkış DOL: <b>${formatTelegramPrice(dolTarget)}</b>`]
+      ? [`T1 EQ: <b>${formatTelegramPrice(eqTarget)}</b> · %50 kâr al, kalan stop → BE`, `T2 DOL: <b>${formatTelegramPrice(dolTarget)}</b> · kalan %50`]
       : [`TP1: <b>${formatTelegramPrice(eqTarget)}</b>`, ...(dolTarget !== eqTarget ? [`TP2: <b>${formatTelegramPrice(dolTarget)}</b>`] : [])]),
     "",
     "<b>Neden READY?</b>",

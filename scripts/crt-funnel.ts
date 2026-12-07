@@ -19,10 +19,12 @@ import { join } from "node:path";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
 import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
+import * as yahooProvider from "../src/lib/data/yahooProvider";
 import { loadYahooMarketBatch, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
-import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types";
+import type { Candle, MarketContext, MarketSymbol, TradingSignal } from "../src/lib/ict/types";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
+import * as crtModule from "../src/lib/strategies/crt/crt.strategy";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { symbolSpec } from "../src/lib/ict/symbolSpec";
 import { CHOCH_FAILURE_LABEL, chochFailureReason, mergeReadyArchive, type ArchivedReady, DEPTH_GATES, depth, GATE_LABEL, gateFlags, type ChochFailure, type Gate } from "./crtFunnelGates";
@@ -49,13 +51,21 @@ const settings: Record<string, string | number | boolean> = {
   ...(option("htf-direction") ? { htfDirection: option("htf-direction")! } : {}),
   ...(option("key-level") ? { keyLevel: option("key-level")! } : {}),
   ...(option("mss") ? { mssReference: option("mss")! } : {}),
-  ...(option("model1-candle") ? { model1Candle: option("model1-candle")! } : {})
+  ...(option("model1-candle") ? { model1Candle: option("model1-candle")! } : {}),
+  ...(option("choch-break") ? { chochBreak: option("choch-break")! } : {}),
+  ...(option("key-level-opens") ? { keyLevelOpens: option("key-level-opens")! } : {}),
+  ...(option("exit-model") ? { exitModel: option("exit-model")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
 const shift = Math.max(0, Number(option("shift") ?? 0));
 // Same numbers as crtChochOptions in the engine, computed here so this script also runs inside an
 // older engine checkout (the V0 baseline) that does not export it.
-const chochWindow = settings.chochWindow === "wide" ? { maxDelay: 24, freshness: 32 } : { maxDelay: 12, freshness: 16 };
+// The engine's own numbers when it exports them (since 2026-12-07 the default has no candle limit:
+// Candle 3 bounds the entry); an older checkout without crtChochOptions used 12/16 (wide 24/32).
+const engineChochOptions = (crtModule as Record<string, unknown>).crtChochOptions as ((value: Record<string, unknown>) => { maxDelay: number; freshness: number }) | undefined;
+const chochWindow = engineChochOptions
+  ? (({ maxDelay, freshness }) => ({ maxDelay, freshness }))(engineChochOptions(settings))
+  : settings.chochWindow === "wide" ? { maxDelay: 24, freshness: 32 } : { maxDelay: 12, freshness: 16 };
 
 function rangeCandles(context: MarketContext, rangeTf: string): Candle[] {
   if (rangeTf === "4h") return context.timeframes.h4;
@@ -81,12 +91,12 @@ function cycleOf(context: MarketContext, signal: TradingSignal) {
 
 type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
 
-// Live rule from the fill: EQ arms BE, DOL = full exit, stop first on a shared candle.
-// Exit models measured on the SAME fills (2026-12-06): "dol-be" = live rule (all to DOL, stop to
-// entry once EQ printed); "eq-partial" = Romeo T1 (half closed at EQ, stop to entry, rest to DOL);
+// Outcome from the fill, stop first on a shared candle. Exit models measured on the SAME fills:
+// "eq-partial" = LIVE rule since 2026-12-07 (Romeo T1: half closed at EQ, stop of the rest to entry,
+// rest to DOL); "dol-be" = live 2026-09-27 → 12-07 (all to DOL, stop to entry once EQ printed);
 // "eq-full" = everything closed at EQ.
 type ExitModel = "dol-be" | "eq-partial" | "eq-full";
-function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "dol-be"): Outcome {
+function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "eq-partial"): Outcome {
   const { entry, stopLoss, targets, riskDistance } = signal.plan;
   const short = signal.direction === "short";
   const candles = m15.filter((candle) => candle.time >= fillTime).slice(0, maxCandles);
@@ -102,7 +112,7 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   const runner = exit === "eq-partial" && be ? 0.5 : 1;
   for (const candle of candles.slice(start)) {
     const stop = be ? entry : stopLoss;
-    if (short ? candle.high >= stop : candle.low <= stop) return be ? { status: "breakeven", r: banked() } : { status: "stopped", r: -1 };
+    if (short ? candle.high >= stop : candle.low <= stop) return be ? { status: exit === "eq-partial" ? "tp1" : "breakeven", r: banked() } : { status: "stopped", r: -1 };
     if (exit === "eq-full" && (short ? candle.low <= targets[0] : candle.high >= targets[0])) return { status: "tp1", r: eqR };
     if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: exit === "eq-partial" ? 0.5 * eqR + 0.5 * dolR : dolR };
     if (short ? candle.low <= targets[0] : candle.high >= targets[0]) be = true;
@@ -140,9 +150,19 @@ type SetupRecord = {
   counterfactual?: { signal: TradingSignal; gates: string };
 };
 
+// SMT-only partner data (DXY, silver, ES, YM) lives in a side file next to markets.json
+// (`<file>.smt.json`), so older engine checkouts reading markets.json never see unknown symbols.
+// Older engine checkouts (the V0 baseline) have no SMT-only symbols: then SMT data is skipped.
+const SMT_SYMBOLS = (((yahooProvider as Record<string, unknown>).YAHOO_SMT_SYMBOLS ?? []) as Array<{ symbol: MarketSymbol }>).map((item) => item.symbol);
+let smtMarkets: DemoMarket[] = [];
+const smtSidecar = (path: string) => path.replace(/\.json$/, "") + ".smt.json";
+
 async function loadMarkets(): Promise<DemoMarket[]> {
   const input = option("input");
-  if (input) return JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
+  if (input) {
+    if (SMT_SYMBOLS.length && existsSync(smtSidecar(input))) smtMarkets = JSON.parse(readFileSync(smtSidecar(input), "utf8")) as DemoMarket[];
+    return JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
+  }
   if (flag("yahoo")) {
     // Small sequential batches, like cloud-scan: Yahoo is more stable that way.
     const symbols = YAHOO_SYMBOLS.map((item) => item.symbol);
@@ -157,7 +177,15 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     }
     if (errors.length) console.error(`Veri hataları: ${errors.join(" | ")}`);
     if (!markets.length) throw new Error("Yahoo/Binance hiç veri döndürmedi.");
-    if (option("save")) writeFileSync(option("save")!, JSON.stringify(markets));
+    const smtBatch = SMT_SYMBOLS.length
+      ? await loadYahooMarketBatch(SMT_SYMBOLS, { baseUrl: "https://query2.finance.yahoo.com", fetcher: fetch, retryAttempts: 3 })
+      : { markets: [], errors: [] };
+    if (smtBatch.errors.length) console.error(`SMT verisi eksik: ${smtBatch.errors.join(" | ")}`);
+    smtMarkets = smtBatch.markets;
+    if (option("save")) {
+      writeFileSync(option("save")!, JSON.stringify(markets));
+      writeFileSync(smtSidecar(option("save")!), JSON.stringify(smtMarkets));
+    }
     return markets;
   }
   return createDemoMarkets();
@@ -183,7 +211,8 @@ async function main() {
     const contexts = attachSmtDivergences(markets
       .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, time) }))
       .filter(({ timeframes }) => timeframes.m15.length >= 80 && timeframes.h1.length >= 30 && timeframes.h4.length >= 12 && timeframes.daily.length >= 20 && timeframes.weekly.length >= 3)
-      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)));
+      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
+    smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
     for (const context of contexts) {
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
         const anchor = signal.crtAnchor;
@@ -215,7 +244,7 @@ async function main() {
   const all = [...setups.values()];
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
-  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
+  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
   lines.push(`Veri: ${option("input") ? option("input") : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;
@@ -248,7 +277,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; eqPartial: Outcome; eqFull: Outcome };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -267,7 +296,7 @@ async function main() {
     const fillDate = new Date(fillTime);
     readyRows.push({
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
-      eqPartial: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial"),
+      dolBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "dol-be"),
       eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
       mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
       tags: {
@@ -279,7 +308,9 @@ async function main() {
         "Plan RR": signal.plan.rr < 1.5 ? "1.0–1.5" : signal.plan.rr < 2.5 ? "1.5–2.5" : "2.5+",
         "ChoCH zamanı": !cycle?.c3Open || typeof choch?.time !== "number" ? "bilinmiyor" : choch.time < cycle.c3Open ? "C2 içinde" : "C3 içinde",
         "C1-C2": cycle ? (cycle.adjacent ? "bitişik" : "bitişik değil") : "bilinmiyor",
-        "ChoCH gücü": strong ? "güçlü kapanış" : "FVG ile terfi",
+        "ChoCH gücü": strong ? "güçlü kapanış (gövde ≥ %50, boy ≥ 0.8×)" : "zayıf kapanış",
+        // CRT Secrets #7: the entry belongs at Candle 3's open — measured here, not a rule.
+        "Giriş C3'ün neresinde": signal.governance.warnings.some((item) => item.includes("ikinci yarısında")) ? "ikinci yarı" : "ilk yarı",
         "Giriş fiyatı işlem gördü mü": priceTraded ? "evet" : "hayır (yalnız bölgeye dokunuş)",
         "Dolum mumu tepkisi": reaction ? "kapanış giriş lehine" : "kapanış giriş aleyhine",
         "D/W/M": signal.evidence.find((item) => item.id === "htf-alignment")?.status === "pass" ? "tam uyum" : "kısmi",
@@ -291,7 +322,7 @@ async function main() {
   const summarize = (rows: Outcome[]) => {
     const filled = rows.filter((row) => row.status !== "not-filled");
     const total = filled.reduce((sum, row) => sum + row.r, 0);
-    return `${rows.length} setup · dolan ${filled.length} · tp2 ${filled.filter((row) => row.status === "tp2").length} / BE ${filled.filter((row) => row.status === "breakeven").length} / stop ${filled.filter((row) => row.status === "stopped").length} / açık ${filled.filter((row) => row.status === "open").length} · toplam ${total.toFixed(2)}R · ortalama ${filled.length ? (total / filled.length).toFixed(2) : "—"}R`;
+    return `${rows.length} setup · dolan ${filled.length} · tp2 ${filled.filter((row) => row.status === "tp2").length} / T1+BE ${filled.filter((row) => row.status === "tp1").length} / BE ${filled.filter((row) => row.status === "breakeven").length} / stop ${filled.filter((row) => row.status === "stopped").length} / açık ${filled.filter((row) => row.status === "open").length} · toplam ${total.toFixed(2)}R · ortalama ${filled.length ? (total / filled.length).toFixed(2) : "—"}R`;
   };
   lines.push("", "## READY sonuçları", "");
   if (!readyRows.length) {
@@ -310,8 +341,8 @@ async function main() {
     const exitTotal = (pick: (row: ReadyRow) => Outcome) => readyRows.reduce((sum, row) => sum + pick(row).r, 0);
     const exitLosing = (pick: (row: ReadyRow) => Outcome) => readyRows.filter((row) => pick(row).r < 0).length;
     lines.push("", "### Çıkış modeli (aynı girişler)", "", "| Model | Toplam R | Ortalama R | Zararlı işlem |", "|---|---|---|---|",
-      `| DOL + EQ'da BE (canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
-      `| EQ'da yarım + BE, kalan DOL (Romeo T1) | ${exitTotal((row) => row.eqPartial).toFixed(2)} | ${(exitTotal((row) => row.eqPartial) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqPartial)} |`,
+      `| EQ'da yarım + BE, kalan DOL (Romeo T1, canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
+      `| DOL + EQ'da BE (eski) | ${exitTotal((row) => row.dolBe).toFixed(2)} | ${(exitTotal((row) => row.dolBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.dolBe)} |`,
       `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`);
     lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {
@@ -348,7 +379,9 @@ async function main() {
     ready: readyRows.length,
     filled: filled.length,
     totalR: Number(filled.reduce((sum, row) => sum + row.fill.r, 0).toFixed(2)),
-    totalREqPartial: Number(filled.reduce((sum, row) => sum + row.eqPartial.r, 0).toFixed(2)),
+    // Live exit = eq-partial since 2026-12-07, so totalREqPartial = totalR; totalRDolBe = old rule.
+    totalREqPartial: Number(filled.reduce((sum, row) => sum + row.fill.r, 0).toFixed(2)),
+    totalRDolBe: Number(filled.reduce((sum, row) => sum + row.dolBe.r, 0).toFixed(2)),
     totalREqFull: Number(filled.reduce((sum, row) => sum + row.eqFull.r, 0).toFixed(2))
   };
   const archiveDir = option("archive-dir");

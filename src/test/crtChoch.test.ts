@@ -84,23 +84,25 @@ describe("CRT ChoCH truth model", () => {
     expect(read.structuralBreak).toBeUndefined();
   });
 
-  it("does not promote a weak close-through as tradeable ChoCH", () => {
+  it("old strong-break mode does not promote a weak close-through; the source mode (default) does", () => {
     const data = candles();
     data[10] = { ...data[10], open: 100.98, high: 101.3, low: 100.75, close: 101.08 };
-
-    const read = detectCrtChoch({
+    const input = {
       candles: data,
-      swings: [{ side: "high", level: 101, candleIndex: 4, strength: "minor" }],
+      swings: [{ side: "high" as const, level: 101, candleIndex: 4, strength: "minor" as const }],
       range,
-      direction: "long",
+      direction: "long" as const,
       manipulationIndex: 8,
       buffer: 0.2,
       averageRange: 1
-    });
+    };
 
-    expect(read.reference?.candleIndex).toBe(4);
-    expect(read.structuralBreak?.candleIndex).toBe(10);
-    expect(read.confirmation).toBeUndefined();
+    const strong = detectCrtChoch({ ...input, strongBreak: true });
+    expect(strong.reference?.candleIndex).toBe(4);
+    expect(strong.structuralBreak?.candleIndex).toBe(10);
+    expect(strong.confirmation).toBeUndefined();
+    // CRT Secrets: a directional body close through the level is the trigger — no strength rule.
+    expect(detectCrtChoch(input).confirmation?.candleIndex).toBe(10);
   });
 
   it("recognizes an already-visible internal pivot as the shift reference", () => {

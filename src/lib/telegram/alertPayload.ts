@@ -30,6 +30,9 @@ export type TelegramReadyAlertPayload = {
   reasons: string[];
   // Romeo entry path: "A" = Model #1 close inside Candle 3, "B" = retest + close.
   entryType?: "A" | "B";
+  // Exit rule the alert was sent under (2026-12-07): "eq-partial-be" = T1 half at EQ + stop BE,
+  // rest to DOL. Older alerts have no field = "dol-be" (all to DOL, BE at EQ).
+  exitModel?: "eq-partial-be" | "dol-be";
   riskPct?: number;
   priority?: "high" | "normal" | "low";
   rangeTf?: string;
@@ -60,6 +63,7 @@ export type TelegramAlertRecord = {
   reasons: string[];
   alertKind: "ready" | "exit";
   entryType?: "A" | "B";
+  exitModel?: "eq-partial-be" | "dol-be";
   rangeTf?: string;
   confirmTf?: string;
   currentStage?: SignalStage;
@@ -110,8 +114,8 @@ function crtReadyReasons(signal: TradingSignal): string[] {
     passed.has("Manipulation") ? "Manipulation: CRT high/low alındı" : null,
     passed.has("ChoCH / Just") ? "ChoCH/Just mum kapanışı var" : null,
     passed.has("Entry") ? "Giriş aktif" : null,
-    passed.has("DOL RR (çıkış)") ? "Tam çıkış DOL'da" : null,
-    `DOL net RR ${formatR(signal.plan.rr)} · EQ(BE) ${formatR(signal.plan.extensionRR ?? 0)}`
+    passed.has("T2 DOL RR") ? "T1 EQ'da %50, T2 DOL'da %50" : null,
+    `DOL net RR ${formatR(signal.plan.rr)} · T1 EQ ${formatR(signal.plan.extensionRR ?? 0)}`
   ].filter((item): item is string => Boolean(item));
   return Array.from(new Set(reasons)).slice(0, 6);
 }
@@ -165,6 +169,7 @@ export function buildTelegramReadyAlertPayload(signal: TradingSignal): TelegramR
     extensionRR: signal.plan.extensionRR,
     reasons: readyReasons(signal),
     entryType: entryTypeOf(signal),
+    ...(signal.strategyId === "crt" || signal.crtAnchor ? { exitModel: "eq-partial-be" as const } : {}),
     riskPct,
     priority,
     tradeContext: buildGeminiTradeCommentaryPayload(signal)
@@ -212,6 +217,7 @@ export function telegramAlertRecordFromPayload(
     rangeTf: payload.rangeTf,
     confirmTf: payload.confirmTf,
     entryType: payload.entryType,
+    exitModel: payload.exitModel,
     currentStage: payload.stage,
     lastSeenAt: sentAt
   };

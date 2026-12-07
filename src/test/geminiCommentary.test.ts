@@ -13,7 +13,7 @@ describe("Gemini trade commentary", () => {
 
     expect(payload.chart.timeframe).toBe("15m");
     expect(payload.chart.decisionLine).toBeTruthy();
-    expect(payload.chart.keyLevels.map((level) => level.label)).toEqual(expect.arrayContaining(["ENTRY", "STOP", "EQ / BE", "DOL / TP (çıkış)", "CRT HIGH", "CRT MID", "CRT LOW", "SWEEP", "ChoCH / Just", "POI BOX"]));
+    expect(payload.chart.keyLevels.map((level) => level.label)).toEqual(expect.arrayContaining(["ENTRY", "STOP", "T1 EQ", "T2 DOL", "CRT HIGH", "CRT MID", "CRT LOW", "SWEEP", "ChoCH / Just", "POI BOX"]));
     expect(payload.chart.recentCandles.length).toBeGreaterThan(0);
     expect(payload.chart.recentCandles.some((candle) => candle.role?.includes("liquidity sweep"))).toBe(true);
     expect(payload.chart.annotations.fairValueGap?.low).toBe(99.8);
@@ -64,14 +64,17 @@ describe("Gemini trade commentary", () => {
     fetchSpy.mockRestore();
   });
 
-  it("rejects commentary that contradicts the stage or the EQ full exit", () => {
-    const body = (karar: string, beklenen = "Beklenen: Entry 100; pozisyonun tamamı EQ 101'de kapanır.") =>
+  it("rejects commentary that contradicts the stage or the two-part exit (T1 EQ %50 + T2 DOL)", () => {
+    const body = (karar: string, beklenen = "Beklenen: Entry 100; T1 EQ 101'de %50 kâr al, kalan stop BE; T2 DOL 103.") =>
       [`Karar: ${karar}`, "Neden: x", beklenen, "Risk: 1.2R"].join("\n");
     expect(tradeCommentaryViolation(body("Plan hazır; disiplinle uygula."), "ready")).toBeUndefined();
     expect(tradeCommentaryViolation(body("Bekle; ChoCH yok."), "ready")).toContain("Plan hazır");
     expect(tradeCommentaryViolation(body("Plan hazır; gir."), "watch")).toContain("Bekle");
     expect(tradeCommentaryViolation(body("Bekle; retest gelsin."), "watch")).toBeUndefined();
-    expect(tradeCommentaryViolation(body("Plan hazır.", "Beklenen: EQ'da kısmi al, kalanı DOL'a taşı."), "ready")).toContain("kısmi");
+    // Romeo T1 (2026-12-07): half at EQ is the rule now; single-exit language is the violation.
+    expect(tradeCommentaryViolation(body("Plan hazır.", "Beklenen: EQ'da kısmi al, kalanı DOL'a taşı."), "ready")).toBeUndefined();
+    expect(tradeCommentaryViolation(body("Plan hazır.", "Beklenen: pozisyonun tamamı DOL'da kapanır."), "ready")).toContain("tek çıkış");
+    expect(tradeCommentaryViolation(body("Plan hazır.", "Beklenen: pozisyonun tamamı EQ 101'de kapanır."), "ready")).toContain("tek çıkış");
     expect(tradeCommentaryViolation("Serbest metin", "ready")).toContain("Karar");
     expect(tradeCommentaryViolation(body("Kovalama yok."), "missed")).toBeUndefined();
   });

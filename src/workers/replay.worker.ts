@@ -8,6 +8,7 @@ import type { StrategySettings } from "../lib/strategies/types";
 
 type ReplayRequest = {
   markets: DemoMarket[];
+  smtMarkets?: DemoMarket[];
   settings: StrategySettings;
   // Hangi playbook ölçülüyor: "crt". Boşsa CRT.
   strategyId?: string;
@@ -21,6 +22,7 @@ self.onmessage = (event: MessageEvent<ReplayRequest>) => {
     const strategy = getStrategy(event.data.strategyId ?? "crt");
     const result = runMonthlyRuntimeReplay({
       markets: event.data.markets,
+      smtMarkets: event.data.smtMarkets,
       strategy,
       settings: event.data.settings
     });

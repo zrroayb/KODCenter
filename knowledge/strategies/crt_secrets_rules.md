@@ -1,52 +1,162 @@
-# CRT Secrets — kaynak kuralları (sahibin referans kaynağı)
+# CRT Secrets — kaynak kuralları ve motorla karşılaştırma
 
-Kaynak: "CRT Secrets Türkçe Altyazılı" oynatma listesi (Romeo / Dr. Romeo / thorfinn), NotebookLM
-ile çıkarılan özet (2026-10-02). Motor, grafik ve Gemini bilgi tabanı bu kurallara göre
-hizalanır. Kaynakla çelişen eski kural varsa **bu dosya kazanır**.
+Kaynak: Romeo, "CRT Secrets #1–#10" (YouTube, Türkçe altyazılı). Tam döküm sahibinin NotebookLM
+defterinden katı kurallarla alındı (yalnız kaynak; yoksa "BİLMİYORUM", belirsizse "NET DEĞİL"):
+`crt_secrets_source_all.md` (2026-12-07). Bu dosya o dökümün özeti; her kuralın yanında video
+numarası var (#n). Kaynakla çelişen eski kural varsa **kaynak kazanır**; kaynakta olmayan kural, eşik
+ya da tanım sahibine sorulmadan motora eklenmez (CLAUDE.md §6).
 
-## 1. Range (Candle 1) ve çizim
-- CRT 3 mum döngüsüdür: **Candle 1** (accumulation, range), **Candle 2** (manipulation / sweep /
-  turtle soup), **Candle 3** (distribution, hedefe genişleme). İstisna: hızlı piyasada 2 mumlu CRT.
-- Range High/Low **wick** (uç noktalar) ile ölçülür. Gövde, sweep sonrası kalın mumun tersine
-  kapanışını (reclaim/trigger) kontrol için kullanılır.
-- **EQ (%50)** çizilir; Target 1'dir.
-- Çizgiler Candle 1'in High / EQ / Low'undan başlar, sağa uzatılır.
-- Range TF'leri: 1W, 1D, 4H (ileri seviye 1M). HTF range seviyeleri alt TF grafiğine **aynen
-  taşınır**; giriş ve iç yapı alt TF'de aranır.
+> Bu dosyanın 2026-10-02 – 2026-12-07 arasındaki hali doğrulanmamış bir NotebookLM özetine
+> dayanıyordu (örn. "range fitille çizilir", "T1 = kâr al ve/veya BE", "1D → 1H veya 15m"). Aşağıdaki
+> her şey tam dökümden.
 
-## 2. TF eşleşmesi ve zamanlama
-- 1M → 1D · 1W → 4H · 1D → 1H veya 15m.
-- Haftalık döngü: Pazartesi sahte high/low; Salı/Çarşamba haftanın gerçek high/low'u (turtle
-  soup); Perşembe/Cuma karşı uç hedeflenir.
-- 4H "1/5/9 NY açılış" gibi **mekanik saat kalıpları reddedilir**.
+## 1. Üç mum
+- C1 accumulation (range), C2 manipulation (C1'in high'ını ya da low'unu süpürür, turtle soup / stab),
+  C3 distribution (hedefe genişleme) (#2, #3, #7).
+- C2 süpürdükten sonra ters tarafta kapanır: tepe süpürüldüyse altında, dip süpürüldüyse üstünde.
+  **C2 kapanmadan işlem yok** (#1, #3, #7).
+- Yeni başlayan yalnız C3'ü işler; C2 yavaş, kararsız, zor (#3, #7). Giriş **C3'ün açılışında**: kısa
+  iğne / OTE, sonra genişleme (#7).
+- 2 mumlu CRT: fiyat C2 içinde doğrudan hedefe giderse (#7).
+- "C2, C1 ile aynı yönde" (#3): C2 önce C1 yönünde gidip süpürür, sonra döner. Renk kuralı yok.
+- **Bilmiyorum / net değil:** range fitilden mi gövdeden mi; C2 fitili ne kadar dışarı çıkmalı; C2 hem
+  high hem low alırsa; C1 ile C2 arasında mum olabilir mi, inside bar; C3 hedefe gitmeden kapanırsa C4
+  işlenir mi.
 
-## 3. Setup sırası
-1. **Sweep:** Candle 2, Candle 1'in High (BSL) veya Low (SSL) dışına **fitille** hızlı atış; range
-   dışında kapanış olmamalı.
-2. **Reclaim (şart):** sweep yapan kalın mumun tersine **gövde kapanışı**; kapanış gelmeden işlem yok.
-3. **Alt TF onayı:** Model #1 (kalın mumun tersine gövde kapanışı) veya **True MSS** (Low → High →
-   Lower Low → High'ın yukarı kırılması; short için tersi). FVG ve SMT olasılığı artırır. "Kiss of
-   death turtle soup": hedeften önceki son manipülasyon.
-4. **Giriş:** A) Model #1 kapanışı; B) True MSS sonrası FVG / OTE (%62–79) / retest bölgesi.
-5. **Stop:** turtle soup mumunun uç noktasının hemen ötesi.
-6. **Hedef:** T1 = EQ (kâr al ve/veya stop BE); T2 = karşı uç (DOL).
+## 2. Zaman dilimi ve zaman
+- Range TF: 4H, 1D, 1W (başlangıç); ileri seviye 1M, 3M, 6M, 12M (#1, #2, #4).
+- Eşleşme (Model #1'in arandığı TF): **1M → 1D, 1W → 4H, 1D → 1H** (#1, #9).
+- 4H range'in onay TF'si **net değil**: genel hiyerarşide 1H ve 15m; "günlük / 4H / mikro range →
+  15m veya 5m" ileri düzey mikro yapı için (#1, #4, #6, #7).
+- Zaman fiyattan önemli; mumun açılış zamanı, kapanış zamanı ve arası okunur (#1, #4).
+- Haftalık profil (#1): Pazartesi sahte high/low; Salı/Çarşamba haftanın gerçek high/low'u ve Model
+  #1; Perşembe/Cuma karşı uç. Hafta "Pazartesi gece yarısı" açılır, "Cuma 17:00" kapanır (saat dilimi
+  yok). Kriptoda haftalık zaman için Pzt–Cuma alınır (#1).
+- 1/5/9, 2/6/10 gibi saat kalıpları reddedilir (#7).
+- **Bilmiyorum:** NY/UTC saati, killzone/seans kuralı (#9'da tek örnek: "Salı Londra seansı, önemli
+  detay"), aylık profil, işlem yapılmayan gün/saat, haber günleri.
 
-## 4. Geçersizlik ve filtreler
-- Range dışında kapanış (acceptance) veya sweep ucunu kırıp o yönde genişleme → geçersiz.
-- Hedefe giderken ters SMT + Model #1 / True MSS → hedef iptal.
-- EQ'ya ulaşıp karşı uca gidemeyip ters yapı → setup tamamlandı sayılır.
-- **HTF yönü: ZORUNLU** — günlük/haftalık/aylık CRT'den ya da (2026-11-28, Romeo "HTF trend yönü") D/W/M trend yapısından okunur; ters bir D/W/M CRT her zaman veto (2026-11-14 kuralı): setup'ın üstündeki D/W/M'den en az biri C3'te aynı yönde, hiçbiri ters değil; üstte aktif CRT yoksa yön yok; C3'ü hedefi almış veya C2 ucunu aşmış üst CRT yön vermez (2026-11-14).
-- **Key level: ZORUNLU** (setup'ın üstündeki eski D/W/M high/low, HTF swing high/low (2026-11-28) veya HTF FVG; C1'in kendisi ve hesaplanmış dealing-range uçları sayılmaz).
-- Killzone / haber için kodlanabilir mekanik kural kaynakta yok.
+## 3. Yön, key level, hedef likidite
+- HTF yönü = HTF mum şekli + HTF CRT hedefi (A → B, %50) + piyasa profili (eski high/low'lar)
+  (#3, #8, #9).
+- HTF trendinin tersine CRT seçilmez (#8); SMT de yalnız HTF trend yönünde aranır (#9).
+- **Key level zorunlu**: "key level'sız CRT acemi hatası" (#5, #7). Key level = fiyatın tepki vermesi
+  beklenen seviye (#5): önceki gün/hafta/ay high/low (eski high/low); **mum açılış fiyatı** (düşüş
+  mumunun açılışı destek, yükseliş mumunun açılışı direnç) (#6); HTF FVG (#1, #9). C2 key level'ı
+  süpürür; key level'a varmadan oluşan CRT/kırılım sahtedir (#5, #7).
+- Sweep'in key level'a ne kadar yakın olacağı: **net değil**.
+- Premium/discount: **net değil** (CRT kuralı olarak işlenmiyor). Kiss of Death'i range'in alt
+  %25'inde sever (#2).
+- Fiyat iki sebeple hareket eder: likidite almak ya da boşluk doldurmak (#3). DOL'un ayrıntısı
+  kitapta (#10).
 
-## 5. Yaygın hatalar
-1. Candle 2'yi işlemek (sadece Candle 3 işlenir).
-2. Kapanışı beklemeden fitile girmek.
-3. Key level olmadan her mum şablonunu CRT sanmak.
-4. HTF trendinin tersine işlem.
-5. Aşırı işlem (hyper scalping).
+## 4. Giriş
+- Her giriş ya **Model #1** ya **True MSS** (#9).
+- **Model #1** (#1): eski high/low'u süpüren **kalın** mum (short: kalın yükseliş mumu, long: kalın
+  düşüş mumu); onun tersine kapanış = tetik ("as soon as you close below it it's the trigger").
+  Kapanışın gövdenin mi fitilin mi ötesinde olacağı ve "kalın"ın ölçüsü **net değil**. Rastgele zayıf
+  mum seçmek yaygın hata (#1). FVG ile gelirse olasılık artar (#1).
+- **True MSS** (#3, #5): Low → High → Lower Low → **LL'yi yapan son tepenin** ("the high that broke the
+  low") gövde kapanışıyla kırılması; short'ta aynası. Kaç mum içinde: **bilmiyorum**. Breaker = True
+  MSS (#3).
+- True MSS sonrası giriş: breaker / OTE geri çekilmesi, sweep ucu ile MSS tepesi arası; %50 önemli,
+  güçlü trendde daha sığ (#3, #7). Fib oranları **net değil**.
+- **Kiss of Death Turtle Soup** (#2): hedeften hemen önceki son hızlı süpürme; LTF Model #1 / True MSS
+  ile girilir. Mekanik tanımı yok.
+- Kapanış beklenir: "close is the trigger" (#1). Emir tipi: **bilmiyorum**.
+- SMT görünce de iki onaydan biri (Model #1 / True MSS) beklenir (#6).
 
-## Uygulama durumu (bu repoda)
+## 5. Stop, hedef, yönetim
+- Stop: turtle soup ucunun hemen ötesi (#1, #9). Tampon: **bilmiyorum**.
+- **T1 = %50 EQ: her zaman kâr al** ("always take profit at the 50%", #2, #6, #8). Ne kadarı:
+  **bilmiyorum**. **Stop'u BE'ye çekmek kaynakta yok.** EQ'dan sonra fiyat izlenir, dönüyorsa ısrar
+  edilmez; EQ'ya gelip dönen CRT başarısız değil, T1 tamam (#8).
+- T2 = C1'in karşı ucu (CRT high/low) ya da HTF profile göre daha uzak likidite (eski high/low, ATH)
+  (#2, #3, #8).
+- Ters SMT oluşup onaylanırsa hedef iptal (#8). Çıkış fiyata ya da zamana göre (#9; zaman kuralı
+  yok).
+- **Bilmiyorum:** minimum RR, risk %, günlük kayıp limiti, trailing stop, kaliteye göre lot.
+- Az işlem: günde en fazla 1, haftada 1–2 kaliteli işlem (#1, #3, #4).
+
+## 6. SMT
+- Şart değil: ek onay, genişleme hızlandırıcı, hedef iptal sinyali (#6, #8, #9).
+- Çiftler (#6, #8, #9): EURUSD–DXY (ters), EURUSD–GBPUSD, ES–NQ–YM, BTC–ETH, altın–gümüş.
+
+## 7. Yaygın hatalar ve "CRT değil"
+- Key level'sız CRT; key level'a varmadan alınan sahte CRT/MSS (#5, #7).
+- C2 kapanmadan girmek (#3, #7).
+- Seçici olmamak, rastgele zayıf mum (#1).
+- Alt TF'de aşırı işlem (#4).
+- HTF trendine ters CRT (#8).
+- SMT oluştuğu halde eski hedefte ısrar (#8); SMT görünce onaysız girmek (#6).
+- Sosyal medya kalıpları (Strat, pinbar, "forever model", "next day") ve tek başına perakende
+  BOS/ChoCH/FVG/OB CRT değil (#1, #6, #7).
+- Kural her piyasada aynı (#5).
+
+## Motor ↔ kaynak (2026-12-07, tam döküme göre)
+
+Köken: **Kaynak** (#n) · **Çıkarım** (kaynaktaki bir kuraldan zorunlu sonuç) · **Sahibinin kararı** ·
+**Tahmin** (bizim sayımız/seçimimiz, kaynakta yok) · **Eski sistem** · **Farklı** (kaynak başka şey
+diyor) · **Eksik** (kaynakta var, motorda yok).
+
+| Motor kuralı | Köken | Not |
+|---|---|---|
+| 3 mum, yalnız C3; C2 kapanmadan READY yok | Kaynak (#1, #3, #7) | |
+| C2 range dışında kapanırsa CRT yok | Kaynak (#1, #7) | |
+| C3 girişsiz kapanırsa setup biter (C4 yok) | Çıkarım | Kaynakta C4 kuralı yok; "yalnız C3"ten |
+| Giriş C3'ün herhangi bir anında; ikinci yarıda kalite uyarısı | Farklı (kısmen) | Kaynak: giriş C3 açılışında (#7). Uyarı Power of 3'ten |
+| C1, C2'den 6 mum geriye kadar aranır | Sahibinin kararı | Kaynak: bilmiyorum |
+| Range fitil (wick) ile | Tahmin | Kaynak: net değil |
+| İki tarafı alan C2 CRT değil | Tahmin | Kaynak: bilmiyorum |
+| 1M → 1D, 1W → 4H, 1D → 1H | Kaynak (#1, #9) | |
+| 4H → 15m | Kaynakta belirsiz | 1H ve 15m geçiyor, 15m "ileri düzey mikro" (#1, #4, #6, #7). Telegram alarmı kapalı (sahibinin kararı, ölçümde −5.2R) |
+| Mum saatleri: FX/altın/NAS NY 17:00, kripto UTC | Tahmin | Kaynak: "Cuma 17:00", saat dilimi yok |
+| Key level zorunlu; C2'nin süpürdüğü uç key level'da | Kaynak (#5, #7) | |
+| Key level = önceki **3** D/W/M mumunun high/low'u | Kaynak + Tahmin | Kaynak "önceki gün/hafta/ay"; 3 sayısı bizim |
+| + HTF swing (5'li fraktal, son 20 mum) | Kaynak + Tahmin | "eski high/low" kaynakta; fraktal ve 20 bizim |
+| + HTF FVG | Kaynak (#1, #9) | |
+| Sweep ucu key level'a 3 × stop tamponu kadar yakın | Tahmin | Kaynak: net değil |
+| Mum açılış fiyatı key level (long: düşüş mumu açılışı, short: yükseliş mumu açılışı) | Kaynak (#6) + Tahmin | 2026-12-07 eklendi; hangi mumlar (aynı önceki 3 D/W/M mumu) bizim |
+| HTF yönü zorunlu, ters trend yok | Kaynak (#8, #9) | |
+| Yön = C3'teki aynı yönlü D/W/M CRT ya da HTF trend yapısı; ters D/W/M CRT veto | Kaynak + Sahibinin kararı + Tahmin | Kaynak: mum şekli + CRT hedefi + profil; trend algoritması bizim |
+| Kabul görmüş karşı-trend fade'i bastırma | Sahibinin kararı (2026-07-26) | #8 ile uyumlu |
+| PD: short CRT range'in üst yarısından, long alt yarısından (blocker) | Çıkarım | PD kaynakta net değil; ama T1 = EQ girişin önünde olmalı |
+| EQ girişten önce görüldüyse setup tüketildi | Çıkarım | T1 zaten gerçekleşmiş (#8) |
+| Onay: Model #1 ya da True MSS, hangisi önce | Kaynak (#9) | |
+| Model #1 = sweep mumunun gövdesi ötesinde ters kapanış | Kaynak; gövde/fitil net değil | |
+| Model #1'de "kalın" ölçüsü yok (her mum) | Bilmiyorum | Kaynak kalın diyor, ölçü vermiyor; bizim ölçümüz reddedildi (−4.81R) |
+| True MSS'te kırılan seviye = sweep öncesi **son** swing (LL'yi yapan son tepe) | Kaynak (#5) + Tahmin | 2026-12-07 kaynağa döndü (`last-swing`); 24 mum geriye bakış bizim |
+| Onayın mum sayısı sınırı yok; tek zaman sınırı C3 | Kaynak (#3, #7) | 2026-12-07: 12/16 mum (bizim) kaldırıldı |
+| Kırılım = işlem yönünde gövde kapanışı, güç şartı yok | Kaynak (#1, #5) | 2026-12-07: eski gövde ≥ %50 / boy ≥ 0.8× şartı kaldırıldı |
+| Giriş A: Model #1 kapanışı (C3 içinde) | Kaynak (#1) | |
+| Giriş B: kırılan seviyeye / FVG kenarına retest + işlem yönünde kapanış | Kaynak + Tahmin | Breaker/OTE geri çekilmesi (#3, #7), "kapanış tetik" (#1); seviyenin seçimi bizim |
+| Stop sweep ucunun ötesi | Kaynak (#1, #9) | |
+| Stop tamponu (spread payı) | Tahmin (teknik) | Kaynak: bilmiyorum |
+| T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50 | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 ve BE sahibinin seçimi (kaynak miktar vermiyor) |
+| T2 = C1'in karşı ucu | Kaynak (#2, #3) | Kaynak daha uzak HTF likiditeye de izin veriyor |
+| Net RR ≥ 1.0 | Eski sistem | Kaynak: bilmiyorum |
+| Ters SMT + ters MSS → çıkış uyarısı | Kaynak (#8) | |
+| SMT kalite puanı | Kaynak + Eski sistem | Olasılık artırır (#6); ağırlıklar bizim |
+| SMT çiftleri: EURUSD–DXY (ters), EURUSD–GBPUSD, NAS100–ES–YM, BTC–ETH, altın–gümüş | Kaynak (#6, #8, #9) | 2026-12-07: DXY/gümüş/ES/YM yalnız SMT verisi olarak eklendi; kaynakta olmayan çiftler (AUD, JPY–CHF, NAS–BTC, altcoin–BTC) çıkarıldı |
+| Skor / grade / "Puan X/10" | Eski sistem + sahibinin isteği | Kaynakta yok; READY'yi etkilemez |
+| Haftalık profil | **Eksik** | Mekanik tanımı yok; gün kırılımıyla ölçülüyor |
+| Kiss of Death TS girişi | **Eksik** | Mekanik tanımı yok |
+| 2 mumlu CRT | Kaynakta var, işlenmiyor | Kaynak da başlangıçta yalnız C3 diyor |
+| Killzone, haber | Kaynakta kural yok | Motor kullanmıyor (haber yalnız uyarı) |
+
+### Sahibinin kararları (2026-12-07: "kaynağa göre yap")
+1. T1: EQ'da **%50** kâr, kalan yarının stop'u **BE** (sahibi seçti; kaynak miktar vermiyor), kalan %50 DOL'a.
+2. Key level'a mum açılış fiyatı eklendi (#6); pencere eski high/low ile aynı (önceki 3 D/W/M mumu).
+3. True MSS: kaynaktaki "LL'yi yapan son tepe" (`last-swing`).
+4. ChoCH 12/16 mum sınırı ve kırılım mumu gücü kaldırıldı. Key level "3 mum" + yakınlık ve net RR ≥ 1
+   kaldı (bir sayı şart, kaynak vermiyor; sahibinin risk kuralı).
+5. SMT çiftleri kaynağa göre (DXY ters, gümüş, ES, YM yalnız SMT verisi).
+6. C3 açılışı ve haftalık profil: kural yok, yalnız ölçüm (huni gün kırılımı).
+
+## Ölçüm geçmişi (eski "Uygulama durumu" tablosu)
+
+Aşağıdaki "Kaynak" kelimeleri 2026-12-07 öncesindeki doğrulanmamış özete göredir; güncel köken yukarıdaki tabloda.
+
 | Kural | Durum |
 |---|---|
 | Grafikte Candle 1 H/EQ/L, 3 mum fazı, HTF→LTF taşıma | ✅ `src/lib/charts/crtRange.ts` |
@@ -64,70 +174,3 @@ hizalanır. Kaynakla çelişen eski kural varsa **bu dosya kazanır**.
 | Hedefe giderken ters SMT + ters MSS → hedef iptal | ✅ uyarı (`targetInvalidation.ts`, Telegram ÇIKIŞ UYARISI; otomatik kapatma yok) |
 | Power of 3: C3 girişi erken olmalı | ✅ kalite uyarısı (C3'ün ikinci yarısında giriş), ayrıntı `power_of_3.md` |
 | Gemini bilgi tabanı + talimatlar | ✅ `src/lib/gemini/crtKnowledge.ts`, `systemInstructions.ts`, trade mentoru prompt'u |
-
-## Kaynak denetimi — motordaki her kural nereden geliyor (2026-12-07)
-
-Sahibinin kuralı: **kaynakta yoksa "bilmiyorum" denir, tahminle kural kurulmaz.** Aşağıdaki tablo
-bugünkü motorun her kapısını/eşiğini köken olarak işaretler. "Kaynak" = bu dosyanın üstündeki
-NotebookLM özeti (videoların kendisi değil). Tam kaynak (NotebookLM'in madde madde dökümü) gelince
-"Tahmin" satırları ya kaynağa bağlanır ya da açıkça "bizim kararımız" diye kalır / kaldırılır.
-**Bundan sonra kaynak göstermeden yeni CRT kuralı eklenmez.**
-
-| Kural (motorda) | Köken | Not |
-|---|---|---|
-| 3 mum döngüsü, yalnız C3 işlenir | Kaynak | |
-| C2 fitille süpürür, range içinde kapanır; dışarıda kapanış = geçersiz | Kaynak | |
-| C1, C2'den 6 mum geriye kadar aranabilir | Sahibinin kararı | Kaynakta yok |
-| Range TF: 1M→1D, 1W→4H, 1D→1H | Kaynak | |
-| **4H range → 15m onay** | **Tahmin** | Kaynak 4H range'i sayıyor ama onay TF'sini vermiyor. READY'lerin çoğu buradan ve ölçümde zararda |
-| Mum saatleri: FX/altın/NAS NY 17:00, kripto UTC | Bizim kararımız | TradingView standardı; kaynakta yok |
-| Key level zorunlu | Kaynak | |
-| Key level tanımı: son 3 D/W/M mumunun high/low'u, 5'li fraktal HTF swing, HTF FVG | Tahmin | Kaynak "HTF swing / eski high-low / FVG" diyor; sayılar bizim |
-| HTF yönü zorunlu | Kaynak | |
-| Yön = D/W/M CRT; ters D/W/M CRT veto | Sahibinin kararı | |
-| Yön = HTF trend yapısı (yapısal bias algoritması) | Kaynak + Tahmin | "HTF trend" kaynakta; nasıl ölçüldüğü bizim |
-| Premium/discount (short üst yarıda) zorunlu | Tahmin (genel ICT) | Özette yok |
-| Model #1 = sweep mumunun gövdesi ötesinde ters gövde kapanışı | Kaynak | |
-| Model #1'de "kalın mum" ölçüsü | **Bilmiyorum** | Şu an ölçü yok (her mum sayılıyor); denediğimiz ölçü bizimdi, reddedildi |
-| True MSS = Low → High → Lower Low → High kırılımı | Kaynak | |
-| True MSS'te 24 mum geriye bakış, "en derin geri çekilme" | Tahmin | |
-| ChoCH sweep'ten sonra 12 mum içinde, 16 mum tazelik | Tahmin | |
-| Kırılım mumu gücü (gövde ≥ %50, range ≥ 0.8 × ortalama) | Tahmin (eski sistem) | |
-| Giriş A (Model #1 kapanışı) / Giriş B (retest) | Kaynak | |
-| Giriş A yalnız C3 içinde | Kaynaktan çıkarım | "Yalnız C3 işlenir" kuralından |
-| Kapanış gelmeden işlem yok | Kaynak | |
-| Giriş seviyesi: FVG kenarı, yoksa kırılan seviye | Kaynak + Tahmin | FVG/OTE/retest kaynakta; hangisinin seçileceği bizim |
-| Stop sweep ucunun ötesinde | Kaynak | |
-| Stop tamponu ve minimum risk tabanı | Tahmin | |
-| Hedef: EQ'da stop BE, tamamı DOL'a (C1 karşı ucu) | Kaynak + Sahibinin kararı | Kaynak "EQ'da kâr al ve/veya BE"; kısmi yok kararı sahibinin |
-| Net RR ≥ 1.0 | Tahmin (eski sistem) | |
-| EQ girişten önce görüldüyse setup tüketildi | Tahmin | |
-| Ters SMT + ters MSS → çıkış uyarısı | Kaynak | |
-| C3'ün ikinci yarısında giriş uyarısı | Başka kaynak (Power of 3) | Romeo değil |
-| Skor / grade / "Puan X/10" | Eski sistem | Kaynakta yok; ölçümde sonucu önceden söylemedi |
-| Kalite puanı kalemleri (SMT, displacement, reference candle, valid pullback) | Eski sistem | SMT'nin olasılık artırdığı kaynakta var, ağırlıklar bizim |
-| Kabul görmüş karşı-trend fade'i bastırma (continuation acceptance) | Eski sistem | |
-| Haftalık profil (Pzt sahte, Salı/Çrş gerçek, Prş/Cuma karşı uç) | Kaynakta var, UYGULANMADI | Mekanik tanımı bilmiyorum |
-| Killzone / seans saati | Kaynakta mekanik kural yok | Motor kullanmıyor |
-
-### #3 ile karşılaştırma (2026-12-07, `crt_secrets_source_03.md`)
-
-Yukarıdaki "Kaynak" satırları Ekim özetine dayanıyordu. Sahibinin NotebookLM'inde şu an yalnız video #3
-var; ona göre:
-
-| Kural | #3 ne diyor |
-|---|---|
-| 3 mum, yalnız C3 | **Doğruladı** |
-| C2 fitille süpürüp içeride kapanır | #3'te yok |
-| 1W → 4H | **Doğruladı (tek somut eşleşme)** |
-| 1M → 1D, 1D → 1H, 4H → 15m | #3'te yok |
-| HTF bias zorunlu | Kısmen: HTF yön için kullanılır; nasıl belirleneceği yok |
-| Key level zorunlu | Net değil (likidite ya da gap hedeflenir) |
-| True MSS sırası | **Doğruladı**, LTF'de (Weekly için 4H) |
-| Model #1 tanımı | Model #1 bir giriş modeli; tanımı #3'te yok |
-| Giriş modelleri | #3: Turtle Soup, Model #1, Breaker, OTE, Kiss of Death TS (motorda Breaker ve Kiss of Death yok) |
-| Kapanış gelmeden işlem yok | #3'te yok |
-| Stop yeri | #3'te yok |
-| T1 = %50, T2 = CRT karşı ucu | **Doğruladı**; EQ'da BE/kâr kısmı yok |
-| SMT, çıkış uyarısı, haftalık profil, killzone | #3'te yok |
-| **C2, C1 ile aynı yönde başlar** | **#3'te var, motorda YOK** |

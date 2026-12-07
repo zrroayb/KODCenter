@@ -2,7 +2,7 @@
 // Actions and posts each READY payload to the live site (Render) at
 // `${CLOUD_SCAN_URL}/api/telegram/ready-alert` with the SCAN_TOKEN bearer. The server dedupes
 // and sends; the browser never sends alerts.
-import { loadYahooMarketBatch, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
+import { loadYahooMarketBatch, YAHOO_SYMBOLS, YAHOO_SMT_SYMBOLS } from "../src/lib/data/yahooProvider";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
@@ -81,11 +81,19 @@ async function run() {
   if (!markets.length) {
     throw new Error(errors.join(" | ") || "Yahoo returned no markets");
   }
+  // SMT-only partner data (DXY, silver, ES, YM; CRT Secrets SMT pairs). A failure only costs SMT.
+  const smtBatch = await loadYahooMarketBatch(YAHOO_SMT_SYMBOLS.map((item) => item.symbol), {
+    baseUrl: "https://query2.finance.yahoo.com",
+    fetcher: fetch,
+    retryAttempts: 3
+  });
+  if (smtBatch.errors.length) console.warn(`SMT verisi eksik: ${smtBatch.errors.join(" | ")}`);
 
   // This week's real high/medium-impact releases (warnings; never sends anything anywhere).
   const calendarEvents = await refreshLiveCalendar(fetch, FF_CALENDAR_URL);
   const contexts = attachSmtDivergences(
-    markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now()))
+    markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now())),
+    smtBatch.markets
   );
   // Default rules: the live site has no server-side rules store. Change defaultRules to change
   // what the scanner alerts on.

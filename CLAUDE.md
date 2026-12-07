@@ -42,7 +42,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 304 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 334 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -91,21 +91,23 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   range içinde kapanmış — sadece Candle 3 işlenir; giriş (retest dolumu) C3'ün zaman penceresinde
   olmalı, C3 girişsiz kapanırsa setup `missed` (`candle3Window`)** + key level + HTF yönü +
   gerçek hedef + geçerli stop + model hazır + `dataConfidence>=35`.
-- **Çıkış modeli = DOL hedef + EQ'da BE**: pozisyonun tamamı DOL'a (karşı likidite, `targets[1]`)
-  koşar; fiyat EQ'ya (`targets[0]`) gelince stop break-even'a çekilir. EQ'ya gelip entry'ye
-  dönerse scratch (`outcome.status === "breakeven"`, ~0R), EQ öncesi stop = `stopped` (−1R),
-  DOL = `tp2` (tam DOL RR). `plan.rr` = DOL net RR (headline + READY gate); EQ ara adımı
+- **Çıkış modeli = Romeo T1/T2** (2026-12-07, kaynak #2/#6/#8 "always take profit at the 50%";
+  miktar ve BE sahibinin kararı): fiyat EQ'ya (`targets[0]`, T1) gelince pozisyonun **%50'si** kapanır
+  ve kalan yarının stop'u break-even'a çekilir; kalan %50 DOL'da (`targets[1]`, T2, C1'in karşı ucu)
+  kapanır. EQ öncesi stop = `stopped` (−1R); EQ sonra girişe dönüş = `tp1` (0.5 × EQ R); DOL = `tp2`
+  (0.5 × EQ R + 0.5 × DOL R). `plan.rr` = DOL (T2) net RR (headline + READY gate, değişmedi); EQ R
   `managementRR`/`extensionRR`'da. Canlı outcome = `outcomeEngine.ts`; backtest = `runtimeReplay.ts`
-  (`exitModel: "dol-be"` varsayılan, aynı kural → canlı == replay). Eski modeller (`eq-full`,
-  `eq-partial-be`) yalnız `settings.exitModel` ile opt-in ve karşı-olgu varyantı olarak ölçülür.
-  Boyutlandırma (sizing) DOL'a göre.
+  (`exitModel: "eq-partial-be"` varsayılan, aynı kural → canlı == replay). Eskiler (`dol-be` =
+  2026-09-27 → 12-07 tamamı DOL + EQ'da BE, `eq-full`) yalnız `settings.exitModel` ile ve karşı-olgu
+  olarak ölçülür. `breakeven` durumu yalnız eski dol-be kayıtları için. Telegram kaydı `exitModel`
+  taşır; alarm defteri her alarmı gönderildiği kurala göre puanlar. Boyutlandırma stop'a göre.
 - **Kaynak kuralları (CRT Secrets, `knowledge/strategies/crt_secrets_rules.md`)**: key level
   ve HTF yönü **zorunlu blocker**; karşı-HTF istisnası yok. **HTF yönü = D/W/M CRT ya da HTF trendi** (2026-11-28 varsayılan `htfDirection: "trend"`: aynı yönde D/W/M CRT yoksa D/W/M yapısal trend de yön verir; ters D/W/M CRT her zaman veto; `"dwm-crt"` = yalnız CRT)
   (`htfCrt.ts`): setup'ın üstündeki günlük/haftalık/aylık'tan (4H → D/W/M, 1D → W/M, 1W → M, 1M en
   üst) en az biri C3'te aynı yönde, hiçbiri ters değil (C1 tam önceki mum olmak zorunda değil: son kapanmış mum C2, ondan en fazla 6 mum önceki ve aradaki mumların içinde kaldığı mum C1 olabilir — motorla aynı arama); üstte aktif CRT yoksa yön yok (READY yok); oluşan C3'ü hedefi almış ya da C2 ucunu aşmış üst CRT yön vermez.
-  **Key level** = üst TF'deki eski D/W/M high/low, HTF swing high/low (2026-11-28 varsayılan; `keyLevel: "candles"` kapatır) (C1'in kendisi, DRH/DRL sayılmaz) veya HTF FVG.
+  **Key level** = üst TF'deki eski D/W/M high/low, o mumların **açılış fiyatı** (kaynak #6, 2026-12-07 varsayılan: long için düşüş mumunun, short için yükseliş mumunun açılışı; `keyLevelOpens: "off"` kapatır), HTF swing high/low (2026-11-28 varsayılan; `keyLevel: "candles"` kapatır) (C1'in kendisi, DRH/DRL sayılmaz) veya HTF FVG.
   Kaynakla çelişen eski kural varsa kaynak kazanır.
-- **ChoCH (alt TF onayı) + giriş = Romeo (CRT Secrets)** (2026-11-28, gerçek veride önceden yazılmış kuralla): varsayılan `chochReference: "romeo"` — Model #1 (sweep yapan onay-TF mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (2026-12-03 tam sıra, `mssReference: "sequence"`: short'ta High → Low → Higher High (sweep) → Low kırılımı; High = sweep öncesi 24 mumun en yükseği, Low = onunla sweep arasındaki en derin geri çekilme; `"last-swing"` eski "sweep öncesi son iç swing"), hangisi önce gövde kapanışıyla kırılırsa; referans sabit, sweep sonrası mikro pivot sayılmaz. Giriş A (2026-12-06 varsayılan `entryModel: "model1-close"`): onay Model #1 ve kapanış mumu C3 içindeyse giriş o kapanış, retest yok. Giriş B (True MSS ya da C2'deki Model #1; `entryModel: "retest"` yalnız B): varsayılan `entryConfirm: "close"` — giriş seviyesine retest eden mum işlem yönünde KAPANMALI, giriş o kapanıştan, işlem sonraki mumla başlar ("kapanış gelmeden işlem yok"). Seçilebilir eskiler: `chochReference` `"post-sweep-first-break"` / `"pre-sweep"`, `entryConfirm: "touch"`, `entryModel: "ote"` (yalnız ölçüm); pencere `chochWindow` (`standard` 12/16, `wide` 24/32). Hiçbiri UI'da yok.
+- **ChoCH (alt TF onayı) + giriş = Romeo (CRT Secrets)** (2026-11-28, gerçek veride önceden yazılmış kuralla): varsayılan `chochReference: "romeo"` — Model #1 (sweep yapan onay-TF mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (2026-12-07 varsayılan `mssReference: "last-swing"`, kaynak #5: Low → High → Lower Low (sweep) → "the high that broke the low", yani sweep'e inen bacağın başladığı SON tepe, short'ta aynası; `"sequence"` = 2026-12-03 → 12-07 "aradaki en derin geri çekilme"), hangisi önce gövde kapanışıyla kırılırsa; referans sabit, sweep sonrası mikro pivot sayılmaz. Kırılım = işlem yönünde herhangi bir gövde kapanışı (2026-12-07, `chochBreak: "close"`; `"strong"` = eski gövde ≥ %50 + boy ≥ 0.8× şartı), mum sayısı sınırı yok (`chochWindow: "source"`; tek zaman sınırı C3; `standard` 12/16 ve `wide` 24/32 eski sayılarımız). SMT çiftleri kaynağa göre (2026-12-07): EURUSD–DXY (ters), EURUSD–GBPUSD, NAS100–ES–YM, BTC–ETH, altın–gümüş; DXY/gümüş/ES/YM yalnız SMT verisi (`smtOnly`, taranmaz/gösterilmez), kaynakta olmayan çiftler çıkarıldı. Giriş A (2026-12-06 varsayılan `entryModel: "model1-close"`): onay Model #1 ve kapanış mumu C3 içindeyse giriş o kapanış, retest yok. Giriş B (True MSS ya da C2'deki Model #1; `entryModel: "retest"` yalnız B): varsayılan `entryConfirm: "close"` — giriş seviyesine retest eden mum işlem yönünde KAPANMALI, giriş o kapanıştan, işlem sonraki mumla başlar ("kapanış gelmeden işlem yok"). Seçilebilir eskiler: `chochReference` `"post-sweep-first-break"` / `"pre-sweep"`, `entryConfirm: "touch"`, `entryModel: "ote"` (yalnız ölçüm); pencere `chochWindow` (`standard` 12/16, `wide` 24/32). Hiçbiri UI'da yok.
 - **Anchor aileleri**: yalnız gerçek ANCHORS (1M→1D/1W→4H/1D→1H/4H→15m). 1H→5m 2026-10-10'da silindi. Deneysel FVG-origin / Active CRT aileleri 2026-10-02'de silindi. CRT kuralı: **dip sweep'i otomatik long yapmaz**,
   tepe sweep'i otomatik short yapmaz — HTF draw (DOL) ve context belirler.
 - **KALICI KURAL — Kaynakta yoksa SOR (sahibi, 2026-12-07):** Bir CRT kuralı, eşik ya da tanım
@@ -114,7 +116,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   Sayısal eşikler (mum sayısı, yüzde, oran), zaman dilimi eşleşmeleri ve "hangi mum / hangi seviye"
   seçimleri de buna dahil. Ölçüm (huni) yalnız onaylanmış adayı sınar; seçeneği kendisi icat etmez.
   Teknik işler (veri, alarm, test, hata düzeltme) sormadan yapılır. Her kuralın kökeni aynı dosyanın
-  "Kaynak denetimi" tablosunda tutulur (Kaynak / Sahibinin kararı / Tahmin / Bilmiyorum).
+  "Motor ↔ kaynak" tablosunda tutulur (Kaynak #n / Çıkarım / Sahibinin kararı / Tahmin / Farklı / Eksik); tam kaynak dökümü `crt_secrets_source_all.md`.
 - **Tek yön kaynağı = motor** (`context.crt.selectedBias.direction` veya seçili
   `signal.direction`). UI/grafik yardımcıları buna TABİ olmalı, asla ters yön
   göstermemeli (bkz. `CrtLiteChart` — geometrik etiketler motora tabi kılındı).
@@ -138,7 +140,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   `src/lib/gemini/systemInstructions.ts`; `server/gemini.ts` ve
   `crtInterpretation.ts` oradan import eder.
 - Trade yorumu kontratı `src/lib/gemini/commentaryGuard.ts`: stage=ready → Karar "Plan hazır…",
-  watch → "Bekle…", open-trade (missed + outcome open) → "İşlem açık…", kısmi TP dili yok (tek çıkış: tamamı DOL'da, EQ'da stop BE). Uymayan Gemini
+  watch → "Bekle…", open-trade (missed + outcome open) → "İşlem açık…"; çıkış iki parça (T1 EQ'da %50 + kalan stop BE, T2 DOL'da %50), "tamamı DOL'da/EQ'da" tek-çıkış dili reddedilir. Uymayan Gemini
   metni lokal fallback'e düşer.
 
 ## 8. UI konvansiyonları
@@ -319,3 +321,7 @@ Rules:
 - 2026-12-07 — Romeo kaynağı: sahibinin NotebookLM'inden katı kurallarla döküm alındı; notebook'ta yalnız video **#3** vardı. `knowledge/strategies/crt_secrets_source_03.md` (döküm) + `crt_secrets_rules.md`'ye "#3 ile karşılaştırma" tablosu. #3 doğruladı: 3 mum / yalnız C3, **Weekly → 4H** (tek somut eşleşme), True MSS sırası, T1 %50 + T2 karşı uç. #3'te yok: 1M→1D, 1D→1H, 4H→15m, C2 kapanış kuralı, Model #1 tanımı, kapanış onayı, stop, SMT, killzone, haftalık profil. #3'te olup motorda olmayan: "C2, C1 ile aynı yönde başlar", Breaker ve Kiss of Death Turtle Soup girişleri. Motor değişmedi; sahibine soruldu.
 
 - 2026-12-07 — Sahibinin kararı: **4H → 15m READY'leri Telegram'a gitmez** (`ALERT_DISABLED_RANGE_TFS`, `scanRuntime.ts` `alertableReadySignals`). Gerekçe: #3'teki tek somut eşleşme Weekly → 4H; 4H → 15m kaynakta yok ve ölçümde zararda (20 işlem, −5.2R). Motor bu setup'ları bulmaya, sitede göstermeye devam eder; huni ölçmeye devam eder. 1D/1W/1M alarmları aynı. Kaynak araştırması için `www.youtube.com` erişimli kişisel ortam "KODCenter" oluşturuldu (bu oturum taşınamadı; sonraki oturumlar seçebilir).
+
+- 2026-12-07 — Romeo kaynağının tamamı (10 video) NotebookLM'den katı kurallarla alındı: `knowledge/strategies/crt_secrets_source_all.md` (7 parça döküm). `crt_secrets_rules.md` tam döküme göre yeniden yazıldı (her kural video numarasıyla) + "Motor ↔ kaynak" tablosu. Bulgular: TF eşleşmesi 1M→1D / 1W→4H / 1D→1H doğrulandı, 4H'nin onay TF'si kaynakta net değil (15m "ileri düzey"); kaynakla FARKLI: T1'de "her zaman kâr al" (motor yalnız BE yapıyor, BE kaynakta yok), True MSS'te kırılan seviye "LL'yi yapan son tepe" (motor aradaki en uç noktayı alıyor), giriş C3 açılışında (motor C3'ün tamamı); EKSİK: mum açılış fiyatı key level, haftalık profil, Kiss of Death, kaynaktaki SMT çiftleri (DXY, gümüş, ES, YM); kaynakta YOK (bizim sayılarımız): ChoCH 12/16 mum, kırılım mumu gücü, key level "3 mum" + yakınlık, net RR ≥ 1, range fitili, PD kapısı (T1'den çıkarım). Motor DEĞİŞMEDİ; 6 karar sahibine soruldu.
+
+- 2026-12-07 — **Motor Romeo kaynağına hizalandı** (sahibi: "kaynağa göre yap"; T1 miktarı ve BE sahibine soruldu: %50 + BE). (1) **Çıkış = T1/T2**: EQ'da %50 kâr, kalan stop BE, kalan %50 DOL'a (`exitModel: "eq-partial-be"` varsayılan; `outcomeEngine.ts` + `runtimeReplay.ts` aynı kural; EQ sonrası BE'ye dönüş = `tp1` 0.5 × EQ R, DOL = `tp2` 0.5 × EQ R + 0.5 × DOL R; eski `dol-be` karşı-olgu). `plan.rr` = DOL (T2) RR, READY kapısı değişmedi. Telegram "T1 EQ: %50 kâr al, kalan stop → BE · T2 DOL: kalan %50"; kayıt `exitModel` taşır, alarm defteri eski alarmları eski kuralla puanlar. (2) **Key level'a mum açılış fiyatı** (#6; long: düşüş mumu, short: yükseliş mumu; `keyLevelOpens: "off"` kapatır). (3) **True MSS = LL'yi yapan son tepe** (#5; `mssReference` varsayılanı `"last-swing"`). (4) **Kaynakta olmayan eşikler kalktı**: ChoCH 12/16 mum sınırı (`chochWindow: "source"`, tek sınır C3) ve kırılım mumu gücü (`chochBreak: "close"`). (5) **SMT çiftleri kaynağa göre**: EURUSD–DXY (ters, `usdInverse` farkı), EURUSD–GBPUSD, NAS100–ES–YM, BTC–ETH, altın–gümüş; DXY/SI=F/ES=F/YM=F yalnız SMT verisi (`smtOnly`, taranmaz/gösterilmez; App, cloud-scan, replay, huni, inceleme yükler); kaynakta olmayan çiftler çıktı. (6) Huni: "Giriş C3'ün neresinde" kırılımı, V14 = 2026-12-06 giriş kuralları, V15 = yalnız eski pencere/güç, V16 = açılış fiyatsız, V10 = eski True MSS; toplam R canlı çıkışla, DOL+BE sütunu eski çıkış. Gemini: crtKnowledge (key-level-required, confirmation-models, crt-targets, timeframe-pairing, mss-choch), sistem talimatı, mentor SOP'u, `commentaryGuard` (artık "tamamı DOL'da" tek-çıkış dili reddediliyor). `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-07-romeo-source`. `crt_secrets_rules.md` tablosu güncellendi. 334 test + 1 atlanan.

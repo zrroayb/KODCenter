@@ -80,7 +80,7 @@ function readySignal() {
 }
 
 describe("Telegram READY alert payload", () => {
-  it("formats a READY payload with the DOL exit RR as the headline and EQ as the BE milestone", () => {
+  it("formats a READY payload with the DOL (T2) RR as the headline and EQ as T1", () => {
     const signal = readySignal();
     // Exit model = DOL target + BE at EQ, so the live gate is the DOL net RR; the fixture is a
     // valid short. The formatter is exercised on a READY-forced payload regardless.
@@ -99,7 +99,8 @@ describe("Telegram READY alert payload", () => {
     expect(payload.extensionRR).toBe(signal.plan.extensionRR);
     expect(payload.managementRR).toBe(signal.plan.managementRR);
     expect(payload.reasons.join(" ")).toContain("DOL net RR");
-    expect(payload.reasons.join(" ")).toContain("EQ(BE)");
+    expect(payload.reasons.join(" ")).toContain("T1 EQ");
+    expect(payload.exitModel).toBe("eq-partial-be");
     expect(payload.reasons.join(" ")).toContain("Range hazır");
     expect(payload.reasons.join(" ")).toContain("Manipulation");
     expect(payload.reasons.join(" ")).toContain("ChoCH/Just");

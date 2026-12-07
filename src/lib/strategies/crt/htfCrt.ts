@@ -99,16 +99,25 @@ export function readHigherCrts(context: MarketContext, rangeTf: string): HtfCrtR
 // candles of each that ended before the anchor's Candle 1 opened (the higher candle that
 // contains C1 is skipped). So C1 can never validate itself — a 1D C1's high is not its own
 // "PDH". The monthly anchor (nothing above) uses the ten closed months before C1.
+// Opening prices (CRT Secrets #6, DEFAULT since 2026-12-07; pass `opensFor` to include them): the
+// same candles' opens — "down close candles as support, up close candles as resistance". A long
+// (swept low) gets the opens of down-close candles, a short (swept high) those of up-close candles.
 export function crtKeyLevels(
   context: MarketContext,
   rangeTf: string,
-  c1Time: number
+  c1Time: number,
+  opensFor?: "long" | "short"
 ): Array<{ level: number; timeframe: HtfCrtTimeframe }> {
   const levels: Array<{ level: number; timeframe: HtfCrtTimeframe }> = [];
+  const push = (candle: Candle, timeframe: HtfCrtTimeframe) => {
+    levels.push({ level: candle.high, timeframe }, { level: candle.low, timeframe });
+    const opensSide = opensFor === "long" ? candle.close < candle.open : opensFor === "short" ? candle.close > candle.open : false;
+    if (opensSide) levels.push({ level: candle.open, timeframe });
+  };
   const higher = higherCrtTimeframes(rangeTf);
   if (higher.length === 0) {
     const older = closedHtfCandles(context.timeframes.monthly).filter((candle) => candle.time < c1Time).slice(-10);
-    for (const candle of older) levels.push({ level: candle.high, timeframe: "1M" }, { level: candle.low, timeframe: "1M" });
+    for (const candle of older) push(candle, "1M");
     return levels;
   }
   for (const timeframe of higher) {
@@ -117,7 +126,7 @@ export function crtKeyLevels(
     const container = [...all].reverse().find((candle) => candle.time <= c1Time);
     const before = container ? container.time : c1Time;
     const older = closedHtfCandles(all).filter((candle) => candle.time < before).slice(-3);
-    for (const candle of older) levels.push({ level: candle.high, timeframe }, { level: candle.low, timeframe });
+    for (const candle of older) push(candle, timeframe);
   }
   return levels;
 }

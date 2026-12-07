@@ -16,7 +16,12 @@ export type MarketSymbol =
   | "ETHUSD"
   | "XRPUSD"
   | "BNBUSD"
-  | "SOLUSD";
+  | "SOLUSD"
+  // SMT-only data (CRT Secrets SMT pairs, 2026-12-07): never scanned or traded.
+  | "DXY"
+  | "XAGUSD"
+  | "ES"
+  | "YM";
 
 export type Ohlc = {
   open: number;
@@ -326,14 +331,14 @@ export type TradePlan = {
   stopLoss: number;
   targets: number[];
   invalidation: number;
-  // Net RR of the configured EXIT (the R the trade actually realises). CRT runs the full
-  // position to DOL/TP2 with the stop moved to break-even at EQ (exitModel "dol-be"), so for
-  // CRT `rr` is the DOL net RR (2026-09-27).
+  // CRT (2026-12-07): net RR to DOL/TP2 — T2, where the second half of the position closes (the
+  // first half closes at EQ/T1 and the stop of the rest moves to break-even, exitModel
+  // "eq-partial-be"). Headline + READY gate.
   rr: number;
   grossRR: number;
-  // CRT: net RR to EQ — the break-even milestone, not an exit.
+  // CRT: net RR to EQ — T1, where half the position closes.
   managementRR?: number;
-  // CRT: same EQ (BE milestone) net RR, kept for existing consumers. Information only.
+  // CRT: same EQ (T1) net RR, kept for existing consumers.
   extensionRR?: number;
   // The minimum `rr` the producing strategy gated READY with (UI/rules compare against it).
   minimumRR?: number;
@@ -381,8 +386,9 @@ export type SignalEvidenceItem = {
   metadata?: Record<string, string | number | boolean | undefined>;
 };
 
-// "breakeven": price reached EQ (stop moved to break-even) but returned to entry before DOL —
-// a scratch (~0R), not a loss. CRT exit model = full close at DOL, break-even armed at EQ.
+// CRT exit (2026-12-07): "tp1" = T1 taken (half closed at EQ) and the rest closed at break-even
+// before DOL; "tp2" = the rest reached DOL. "breakeven" = the old dol-be scratch (~0R: everything
+// ran to DOL, stop at entry after EQ) — kept for old journal entries and the dol-be variant.
 export type SignalOutcomeStatus = "not-triggered" | "open" | "tp1" | "tp2" | "stopped" | "breakeven" | "missed";
 
 export type SignalOutcome = {

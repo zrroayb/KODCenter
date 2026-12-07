@@ -174,7 +174,7 @@ describe("monthly runtime replay", () => {
     expect(review.gradeBuckets).toEqual([{ grade: "A", trades: 3, totalR: 1.2, expectancyR: 0.4 }]);
   });
 
-  it("scores CRT as DOL target with break-even at EQ (EQ touch then pullback = 0R scratch)", async () => {
+  it("scores CRT with Romeo T1: half at EQ, stop BE, rest to DOL (EQ touch then pullback = +0.5R)", async () => {
     const baseSignal = await createCrtSignal();
     const signal = {
       ...baseSignal,
@@ -195,39 +195,40 @@ describe("monthly runtime replay", () => {
       { time: 1, open: 100, high: 101.2, low: 100, close: 101, volume: 1000 },
       { time: 2, open: 101, high: 101.1, low: 99.95, close: 100.1, volume: 1000 }
     ];
-    // Primary model (owner decision 2026-09-27): DOL target, stop to break-even at EQ. The walk
-    // touches EQ (101) then pulls back to entry before DOL (103) — a 0R scratch, not a win.
+    // Live model since 2026-12-07 (CRT Secrets "always take profit at the 50%", owner: 50% + BE):
+    // the walk touches EQ (101, +1R) — half closes there — then pulls back to entry before DOL
+    // (103): the rest scratches at BE. 0.5 × 1R = +0.5R.
     const outcome = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles);
 
-    expect(outcome.status).toBe("breakeven");
-    expect(outcome.outcomeReason).toBe("be-scratch");
-    expect(outcome.rMultiple).toBe(0);
+    expect(outcome.status).toBe("tp1");
+    expect(outcome.outcomeReason).toBe("eq-then-be");
+    expect(outcome.rMultiple).toBe(0.5);
     expect(outcome.tags).toContain("crt:eq");
-    expect(outcome.tags).toContain("crt:be-scratch");
-    // Counterfactuals from the same walk: the old EQ-partial+BE model banks 0.5R (half at EQ,
-    // remainder scratched at BE on the pullback), no-BE holds the half for 0.5R, and the
-    // no-partial full-DOL position scratches at BE (0R).
+    expect(outcome.tags).toContain("crt:be");
+    // Counterfactuals from the same walk: the old DOL+BE model scratches at 0R, EQ-full banks 1R.
     expect(outcome.managementVariants).toEqual({ noBe: 0.5, fullDol: 0, eqPartialBe: 0.5, dolBe: 0, eqFull: 1 });
 
-    // Older models stay available behind the setting and still measure the old way.
+    // Older models stay available behind the setting.
     const eqFull = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles, [], { exitModel: "eq-full" });
     expect(eqFull.status).toBe("tp1");
     expect(eqFull.outcomeReason).toBe("eq-full");
     expect(eqFull.rMultiple).toBe(1);
 
-    const legacy = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles, [], { exitModel: "eq-partial-be" });
-    expect(legacy.status).toBe("tp1");
-    expect(legacy.outcomeReason).toBe("eq-then-be");
-    expect(legacy.rMultiple).toBe(0.5);
+    const dolBe = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles, [], { exitModel: "dol-be" });
+    expect(dolBe.status).toBe("breakeven");
+    expect(dolBe.outcomeReason).toBe("be-scratch");
+    expect(dolBe.rMultiple).toBe(0);
 
-    // Same setup delivering to DOL: EQ arms BE on the way, the whole position closes at DOL (3R).
-    const toDol = __runtimeReplayInternals.evaluateForwardOutcome(signal, [
+    // Same setup delivering to DOL: half at EQ (1R) + half at DOL (3R) = 2R; the old model paid 3R.
+    const toDolCandles = [
       { time: 1, open: 100, high: 101.2, low: 100, close: 101, volume: 1000 },
       { time: 2, open: 101, high: 103.2, low: 100.6, close: 103, volume: 1000 }
-    ]);
+    ];
+    const toDol = __runtimeReplayInternals.evaluateForwardOutcome(signal, toDolCandles);
     expect(toDol.status).toBe("tp2");
-    expect(toDol.outcomeReason).toBe("dol-be");
-    expect(toDol.rMultiple).toBe(3);
+    expect(toDol.outcomeReason).toBe("clean-model");
+    expect(toDol.rMultiple).toBe(2);
+    expect(__runtimeReplayInternals.evaluateForwardOutcome(signal, toDolCandles, [], { exitModel: "dol-be" }).rMultiple).toBe(3);
 
     // A stop before EQ is still a full -1R loss.
     const stopped = __runtimeReplayInternals.evaluateForwardOutcome(signal, [
@@ -265,7 +266,7 @@ describe("monthly runtime replay", () => {
     expect(outcome.rMultiple).toBeCloseTo(-0.5, 2);
   });
 
-  it("honors partial-profit and break-even replay settings", async () => {
+  it("the old partial/BE knobs no longer change the live exit (one rule: half at EQ, BE, rest to DOL)", async () => {
     const baseSignal = await createCrtSignal();
     const signal = {
       ...baseSignal,
@@ -291,8 +292,7 @@ describe("monthly runtime replay", () => {
 
     expect(managed.status).toBe("tp1");
     expect(managed.rMultiple).toBe(0.5);
-    expect(unmanaged.status).toBe("open");
-    expect(unmanaged.rMultiple).toBeCloseTo(0.1, 2);
+    expect(unmanaged).toEqual(managed);
   });
 
   it("reports management scenarios comparing the model against its counterfactuals", () => {
@@ -307,9 +307,9 @@ describe("monthly runtime replay", () => {
 
     const scenarios = result.replay?.managementScenarios ?? [];
     expect(scenarios.map((item) => item.id)).toEqual(["dol-be", "eq-full", "eq-partial-be", "no-be"]);
-    // Default settings run the DOL + BE model, so that row is the live one.
+    // Default settings run Romeo T1 (half at EQ + BE), so that row is the live one.
     const live = scenarios.find((item) => item.live);
-    expect(live?.id).toBe("dol-be");
+    expect(live?.id).toBe("eq-partial-be");
     expect(live?.deltaR).toBe(0);
     for (const scenario of scenarios) {
       expect(scenario.trades).toBe(live?.trades);
@@ -318,7 +318,7 @@ describe("monthly runtime replay", () => {
     // Honesty invariant: the live-model variant IS the replay's real outcome for every trade.
     for (const trade of result.replay?.trades ?? []) {
       if (trade.status !== "not-triggered" && trade.managementVariants) {
-        expect(trade.managementVariants.dolBe).toBe(trade.rMultiple);
+        expect(trade.managementVariants.eqPartialBe).toBe(trade.rMultiple);
       }
     }
     // No recommendation below the 30-trade gate.
