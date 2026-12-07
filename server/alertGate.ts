@@ -26,6 +26,8 @@ export type AlertStore = {
   markSent(dedupeKey: string, record: unknown, now?: number): void;
   release(dedupeKey: string): void;
   recent(now?: number): unknown[];
+  // Every sent record still held (dedupe retention, 7 days) — the alert ledger reads this.
+  history(now?: number): unknown[];
 };
 
 // Render's disk is ephemeral: the file survives restarts of the same instance but not a
@@ -60,6 +62,12 @@ export function createAlertStore(path: string): AlertStore {
     },
     release(dedupeKey) {
       entries.delete(dedupeKey);
+    },
+    history(now = Date.now()) {
+      return [...entries.values()]
+        .filter((item) => item.status === "sent" && item.record && now - item.at <= DEDUPE_RETENTION_MS)
+        .sort((a, b) => a.at - b.at)
+        .map((item) => item.record);
     },
     recent(now = Date.now()) {
       return [...entries.values()]

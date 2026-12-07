@@ -1,0 +1,51 @@
+name: Alert ledger
+
+# Keeps every Telegram alert for good (Render's free plan holds them only in memory, lost on every
+# restart). Hourly + on every push to main (so the record is saved BEFORE Render redeploys and wipes
+# the memory): reads /api/live-alerts?scope=all, merges into alerts.json and scores each READY on
+# 15m candles (scripts/alert-ledger.ts), then commits to the `alert-ledger` branch (never main —
+# a commit to main would redeploy Render). Sends nothing. Schedule/dispatch only run once this file
+# is on main; on the development branch a push to .github/ledger-trigger runs it.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alert-ledger
+  cancel-in-progress: false
+
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Open the ledger branch
+        run: |
+          git config --global user.name "kod-alert-ledger"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin alert-ledger; then
+            git worktree add ledger FETCH_HEAD
+          else
+            git worktree add --orphan -b alert-ledger-new ledger
+          fi
+      - name: Update
+        env:
+          CLOUD_SCAN_URL: ${{ secrets.CLOUD_SCAN_URL }}
+        run: npx tsx scripts/alert-ledger.ts --dir ledger
+      - name: Commit
+        run: |
+          cd ledger
+          git add -A
+          if git diff --cached --quiet; then echo "değişiklik yok"; exit 0; fi
+          git commit -qm "alert ledger $(date -u +%FT%TZ)"
+          git push origin HEAD:refs/heads/alert-ledger
