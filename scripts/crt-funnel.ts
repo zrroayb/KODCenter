@@ -27,7 +27,7 @@ import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import * as crtModule from "../src/lib/strategies/crt/crt.strategy";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { symbolSpec } from "../src/lib/ict/symbolSpec";
-import { CHOCH_FAILURE_LABEL, chochFailureReason, mergeReadyArchive, type ArchivedReady, DEPTH_GATES, depth, GATE_LABEL, gateFlags, type ChochFailure, type Gate } from "./crtFunnelGates";
+import { CHOCH_FAILURE_LABEL, chochFailureReason, isResolvedReady, mergeReadyArchive, type ArchivedReady, DEPTH_GATES, depth, GATE_LABEL, gateFlags, type ChochFailure, type Gate } from "./crtFunnelGates";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -329,9 +329,17 @@ async function main() {
   if (!readyRows.length) {
     lines.push("Bu veride READY yok — sonuç ölçülemedi.");
   } else {
-    lines.push(`- Dolumdan itibaren (canlı kural): ${summarize(readyRows.map((row) => row.fill))}`);
+    lines.push(`- Dolumdan itibaren (canlı kural, brüt — maliyet düşülmez): ${summarize(readyRows.map((row) => row.fill))}`);
     const replayCounts = readyRows.reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.replay]: (acc[row.replay] ?? 0) + 1 }), {});
-    lines.push(`- Replay yöntemiyle (taramadan sonra yeniden dokunuş): ${Object.entries(replayCounts).map(([status, count]) => `${status} ${count}`).join(" · ")} · toplam ${readyRows.reduce((sum, row) => sum + row.replayR, 0).toFixed(2)}R`);
+    lines.push(`- Sitenin replay'i (aynı çıkış, R spread/kayma/komisyon düşülmüş NET, tarama anından; üstteki satır brüt): ${Object.entries(replayCounts).map(([status, count]) => `${status} ${count}`).join(" · ")} · toplam ${readyRows.reduce((sum, row) => sum + row.replayR, 0).toFixed(2)}R`);
+    // Net (after costs) per range timeframe: 4H→15m stops are tight, so costs weigh far more there
+    // than on the 1D/1W setups that reach Telegram.
+    const netByTf = readyRows.reduce<Record<string, { n: number; r: number }>>((acc, row) => {
+      const tf = row.record.rangeTf;
+      const item = acc[tf] ?? { n: 0, r: 0 };
+      return { ...acc, [tf]: { n: item.n + 1, r: item.r + row.replayR } };
+    }, {});
+    lines.push(`- Net, anchor bazında: ${Object.entries(netByTf).map(([tf, item]) => `${tf} ${item.n} işlem ${item.r >= 0 ? "+" : ""}${item.r.toFixed(2)}R`).join(" · ")}`);
     const tagNames = Object.keys(readyRows[0].tags);
     for (const tag of tagNames) {
       lines.push("", `### ${tag}`, "");
@@ -404,7 +412,7 @@ async function main() {
     }));
     const merged = mergeReadyArchive(existing, incoming);
     writeFileSync(path, JSON.stringify(merged, null, 2));
-    const resolved = merged.filter((record) => record.status === "tp2" || record.status === "breakeven" || record.status === "stopped");
+    const resolved = merged.filter(isResolvedReady);
     const archiveR = resolved.reduce((sum, record) => sum + record.r, 0);
     const lines2 = ["", `## Birikimli arşiv (${variant}, ${REPLAY_ARCHIVE_VERSION})`, "",
       `- Arşivde ${merged.length} READY; sonuçlanan ${resolved.length}, toplam ${archiveR.toFixed(2)}R, ortalama ${resolved.length ? (archiveR / resolved.length).toFixed(2) : "—"}R.`,

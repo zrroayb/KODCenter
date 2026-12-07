@@ -186,3 +186,4 @@ Aşağıdaki "Kaynak" kelimeleri 2026-12-07 öncesindeki doğrulanmamış özete
 | Hedefe giderken ters SMT + ters MSS → hedef iptal | ✅ uyarı (`targetInvalidation.ts`, Telegram ÇIKIŞ UYARISI; otomatik kapatma yok) |
 | Power of 3: C3 girişi erken olmalı | ✅ kalite uyarısı (C3'ün ikinci yarısında giriş), ayrıntı `power_of_3.md` |
 | Gemini bilgi tabanı + talimatlar | ✅ `src/lib/gemini/crtKnowledge.ts`, `systemInstructions.ts`, trade mentoru prompt'u |
+| True MSS sırası: kırılım sweep ucundan sonra (yeni uç → sıra yeniden) | ✅ 2026-12-07 varsayılan (Çıkarım #5). Huni 47903898030 (48.2 gün, 12 sembol, kayma 0..3 ort.): 46.75 READY / +2.54R brüt; korumasız eski okuma (V17) 43.25 / +2.06R. Fark küçük; örnek < 30. |

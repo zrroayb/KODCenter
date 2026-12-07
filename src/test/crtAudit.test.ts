@@ -6,7 +6,7 @@ import { crtStrategy, detectAnchorRaid, evaluateCrtHtfAlignment, scoreCrtSetup }
 import { readHtfCrt } from "../lib/strategies/crt/htfCrt";
 import { auditShortScenario, type AuditScenarioOptions } from "./crtAuditScenario";
 import { createCrtSignal, createStructureContext, withHtfCrts } from "./strategyFixtures";
-import { chochFailureReason, decideChochDefault, DEPTH_GATES, depth, gateFlags, mergeReadyArchive, variantStats, type ArchivedReady, type FunnelSummary } from "../../scripts/crtFunnelGates";
+import { chochFailureReason, decideChochDefault, DEPTH_GATES, depth, gateFlags, isResolvedReady, mergeReadyArchive, variantStats, type ArchivedReady, type FunnelSummary } from "../../scripts/crtFunnelGates";
 
 // CRT DENETİMİ 2026-11 (docs/CRT_DENETIM_2026-11.md). Bu testler motorun BUGÜNKÜ davranışını
 // sabitler. Her test bir şüphenin karşı-örneğidir. "DÜZELTİLDİ" yazanlar düzeltmeden sonra
@@ -303,5 +303,13 @@ describe("önceden yazılmış ChoCH karar kuralı ve birikimli arşiv (scripts/
     let archive = mergeReadyArchive([], [record("a", "open", 0.4), record("b", "tp2", 2.1)]);
     archive = mergeReadyArchive(archive, [record("a", "stopped", -1), record("b", "stopped", -1), record("c", "breakeven", 0)]);
     expect(archive.map((item) => [item.key, item.status, item.r])).toEqual([["a", "stopped", -1], ["b", "tp2", 2.1], ["c", "breakeven", 0]]);
+  });
+
+  it("counts a Romeo T1 win (tp1) as resolved; only open / not-filled are pending", () => {
+    const record = (status: ArchivedReady["status"]): ArchivedReady =>
+      ({ key: status, variant: "V3", symbol: "EURUSD", rangeTf: "4h", direction: "short", firstSeen: 1, status, r: 0, tags: {} });
+    expect((["tp1", "tp2", "breakeven", "stopped"] as const).every((status) => isResolvedReady(record(status)))).toBe(true);
+    expect(isResolvedReady(record("open"))).toBe(false);
+    expect(isResolvedReady(record("not-filled"))).toBe(false);
   });
 });
