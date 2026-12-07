@@ -396,6 +396,31 @@ function confirmSweepIndex(anchor: AnchorCtx, direction: TradeDirection): number
   );
 }
 
+// True MSS order guard (CRT Secrets #5): the sweep's extreme is the furthest price from the
+// manipulation candle up to the confirmation candle. A CLOSED confirm candle after the confirmation
+// and up to the entry (or up to now while unfilled) that trades beyond it means the sweep was not
+// finished; its index is where the sequence restarts. After the entry a new extreme is the stop's
+// business, never a re-read (a filled trade's entry must not move — audit B3).
+export function crtSweepRestartIndex(
+  candles: Candle[],
+  direction: TradeDirection,
+  manipulationIndex: number,
+  confirmationIndex: number,
+  entryIndex?: number
+): number | undefined {
+  if (confirmationIndex < manipulationIndex) return undefined;
+  const extreme = candles
+    .slice(manipulationIndex, confirmationIndex + 1)
+    .reduce((acc, candle) => direction === "short" ? Math.max(acc, candle.high) : Math.min(acc, candle.low), direction === "short" ? -Infinity : Infinity);
+  const last = Math.min(candles.length - 1, typeof entryIndex === "number" ? entryIndex : candles.length - 1);
+  for (let index = confirmationIndex + 1; index <= last; index += 1) {
+    const candle = candles[index];
+    if (candle.closed === false) break;
+    if (direction === "short" ? candle.high > extreme : candle.low < extreme) return index;
+  }
+  return undefined;
+}
+
 function anchorBias(anchor: AnchorCtx) {
   return buildCrtBias(completedCandles(anchor.rangeCandles), anchor.spec.rangeTf === "4h" ? "4h" : anchor.spec.rangeTf === "1d" ? "1d" : anchor.spec.rangeTf === "1M" ? "1M" : "1w");
 }
@@ -1153,45 +1178,64 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const turtleSoup = anchor.turtleSoup?.direction === direction ? anchor.turtleSoup : undefined;
   // Turtle Soup is optional evidence only. It must never replace the anchor's real HTF raid,
   // otherwise an unrelated recent LTF wick rewrites the manipulation time, stop and sequence.
-  const manipulation = manipulationForAnchor(anchor, direction);
+  const rawManipulation = manipulationForAnchor(anchor, direction);
   // Live == replay (2026-09-26): every STATE change (sweep, retest, EQ consumed) is read from
   // CLOSED confirm candles. The forming candle only tells where price is now; it used to let
   // live READY appear mid-candle, which replay (closed candles only) could never reproduce.
-  const chochRead = chochForAnchor(anchor, direction, manipulation, buffer, crtChochOptions(settings));
-  const structuralShift = chochRead.structuralBreak ?? chochRead.confirmation;
-  const poi = poiForAnchor(anchor, direction, manipulation, structuralShift);
-  const linkedShiftFvg = isShiftFvg(poi, structuralShift);
-  // A strong closed internal break is the confirmation. A linked FVG may validate a weaker
-  // break, but absence of an FVG must never erase an otherwise valid ChoCH.
-  const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
-  const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
-  const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
   // Default "close" since 2026-11-28 (CRT Secrets: no trade before the close); "touch" = old fill.
   const entryAtClose = settings.entryConfirm !== "touch";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
   const c3 = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
   const c3FirstIndex = c3 ? anchor.confirmCandles.findIndex((candle) => inCandle3(c3, candle.time) !== "before") : -1;
-  const retestKnownIndex = choch
-    ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1)
-    : undefined;
-  const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
-    // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
-    // although the entry (the ChoCH level) was never traded (audit B2, 2026-11-14).
-    ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex, undefined, entryAtClose ? direction : undefined)
-    : undefined;
-  // Romeo Entry A (strategy setting entryModel: "model1-close", DEFAULT since 2026-12-06): when the
-  // confirmation is Model #1 and its closing candle sits inside Candle 3, the entry is that close
-  // itself — no retest. A Model #1 close during C2 is no entry (only C3 is traded): Entry B applies.
-  const chochCandle = choch ? anchor.confirmCandles[choch.candleIndex] : undefined;
-  // Default since 2026-12-06 (pre-registered rule, funnel run 47697619843: V12 22.50 READY, +3.37R
-  // mean over shifts 0..3). entryModel "retest" (or "ote") = Entry B only.
-  const model1Entry = (settings.entryModel ?? "model1-close") === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
-    && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside";
-  const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
-  const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
-    ? undefined
-    : retestFoundOrA;
+  const chochOptions = crtChochOptions(settings);
+  const readEntry = (manipulation: CrtSetup["manipulation"]) => {
+    const chochRead = chochForAnchor(anchor, direction, manipulation, buffer, chochOptions);
+    const structuralShift = chochRead.structuralBreak ?? chochRead.confirmation;
+    const poi = poiForAnchor(anchor, direction, manipulation, structuralShift);
+    const linkedShiftFvg = isShiftFvg(poi, structuralShift);
+    // A strong closed internal break is the confirmation. A linked FVG may validate a weaker
+    // break, but absence of an FVG must never erase an otherwise valid ChoCH.
+    const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
+    const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
+    const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
+    const retestKnownIndex = choch
+      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1)
+      : undefined;
+    const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
+      // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
+      // although the entry (the ChoCH level) was never traded (audit B2, 2026-11-14).
+      ? findCrtEntryRetestIndex(anchor.confirmCandles, plannedEntry, retestKnownIndex, undefined, entryAtClose ? direction : undefined)
+      : undefined;
+    // Romeo Entry A (strategy setting entryModel: "model1-close", DEFAULT since 2026-12-06): when the
+    // confirmation is Model #1 and its closing candle sits inside Candle 3, the entry is that close
+    // itself — no retest. A Model #1 close during C2 is no entry (only C3 is traded): Entry B applies.
+    const chochCandle = choch ? anchor.confirmCandles[choch.candleIndex] : undefined;
+    // Default since 2026-12-06 (pre-registered rule, funnel run 47697619843: V12 22.50 READY, +3.37R
+    // mean over shifts 0..3). entryModel "retest" (or "ote") = Entry B only.
+    const model1Entry = Boolean((settings.entryModel ?? "model1-close") === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
+      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside");
+    const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
+    const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
+      ? undefined
+      : retestFoundOrA;
+    return { chochRead, structuralShift, poi, linkedShiftFvg, choch, plannedEntry, chochCandle, model1Entry, retestIndex };
+  };
+  // True MSS order (CRT Secrets #5: Low → High → Lower Low (sweep) → the break): the break must come
+  // AFTER the sweep's extreme. When price trades beyond that extreme after the break and before the
+  // entry, the break belonged to an unfinished sweep — the sequence restarts at the candle that made
+  // the new extreme (2026-12-07, real data: NAS100 1W→4H took its confirmation on Monday, then the
+  // week's real high came on Wednesday). Bounded by the entry, so a filled trade never moves.
+  // sweepRestart: "off" = old reading (measurement only).
+  let manipulation = rawManipulation;
+  let read = readEntry(manipulation);
+  for (let restarts = 0; settings.sweepRestart !== "off" && manipulation && read.choch && restarts < 24; restarts += 1) {
+    const restartIndex = crtSweepRestartIndex(anchor.confirmCandles, direction, manipulation.candleIndex, read.choch.candleIndex, read.retestIndex);
+    if (typeof restartIndex !== "number") break;
+    manipulation = { ...manipulation, candleIndex: restartIndex };
+    read = readEntry(manipulation);
+  }
+  const { chochRead, structuralShift, poi, linkedShiftFvg, choch, plannedEntry, chochCandle, model1Entry, retestIndex } = read;
   const latestConfirm = anchor.liveConfirmCandles.at(-1) ?? anchor.confirmCandles.at(-1);
   // C3 is over and no entry filled inside it: the CRT is done (no C4+ trades).
   const candle3Expired = Boolean(c3 && typeof retestIndex !== "number" && latestConfirm && inCandle3(c3, latestConfirm.time) === "after");
@@ -1202,7 +1246,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const fillClose = (entryAtClose || model1Entry) && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
   const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
-  const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, manipulation?.candleIndex, retestIndex);
+  // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
+  const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
   const bias = anchorBias(anchor);
   const biasConflict = directionSource === "raid" && bias.direction !== "neutral" && bias.direction !== direction;
   const continuationAgainst = (bias.kind === "bullish-continuation" && direction === "short")

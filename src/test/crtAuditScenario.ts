@@ -28,6 +28,9 @@ export type AuditScenarioOptions = {
   // High of the candle after the displacement = the FVG's near edge (default 99.9 → entry 99.9;
   // 99.2 puts the edge BELOW the MSS level 99.3, so the entry is the MSS level itself).
   fvgLow?: number;
+  // Replaces the 7 C2 candles after the ChoCH (default: a quiet drift at 99.4–99.8). Used to print a
+  // NEW sweep extreme after the confirmation (True MSS order guard, 2026-12-07).
+  c2Drift?: Array<[number, number, number, number]>;
 };
 
 type Ohlc = [number, number, number, number];
@@ -74,7 +77,8 @@ export function auditShortScenario(options: AuditScenarioOptions = {}): { contex
     afterDisplacement
   ];
   const settle: Ohlc[] = Array.from({ length: 4 }, () => [100.9, 101.0, 100.7, 100.85]);
-  const drift: Ohlc[] = Array.from({ length: 7 }, () => [99.6, 99.8, 99.4, 99.6]);
+  const drift: Ohlc[] = options.c2Drift ?? Array.from({ length: 7 }, () => [99.6, 99.8, 99.4, 99.6]);
+  if (drift.length !== 7) throw new Error("c2Drift must be 7 candles (C2 = 16 × 15m)");
   const filler: Ohlc[] = Array.from({ length: 8 }, () => [99.9, 100.2, 99.7, 100.0]);
 
   const c2Path: Ohlc[] = options.chochInC3

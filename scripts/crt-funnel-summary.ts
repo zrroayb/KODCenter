@@ -18,7 +18,7 @@ const lines = [
   "|---|---|---|---|---|---|---|",
   ...stats.map((item) => `| ${item.variant} | ${item.runs} | ${item.readyMean.toFixed(2)} (${item.readyMin}–${item.readyMax}) | ${item.rMean.toFixed(2)} (${item.rMin.toFixed(2)}–${item.rMax.toFixed(2)}) | ${item.dolBeMean?.toFixed(2) ?? "—"} | ${item.eqFullMean?.toFixed(2) ?? "—"} | ${item.chochMean.toFixed(1)} |`),
   "",
-  "Karar kuralı yok (2026-12-07: kurallar Romeo kaynağına göre, sahibinin kararı): varsayılan = V3. Karşı-olgular: V14 = 2026-12-06 giriş kuralları (eski True MSS + 12/16 mum + güçlü kırılım + açılış fiyatı yok), V15 = yalnız eski pencere/kırılım gücü, V16 = açılış fiyatı key level yok, V10 = eski True MSS, V4/V7/V8/V9/V11/V12/V13 önceki karşı-olgular. Toplam R = canlı çıkış (EQ'da %50 + BE, kalan DOL); DOL + EQ'da BE sütunu eski çıkış, aynı dolumlar.",
+  "Karar kuralı yok (2026-12-07: kurallar Romeo kaynağına göre, sahibinin kararı): varsayılan = V3. Karşı-olgular: V14 = 2026-12-06 giriş kuralları (eski True MSS + 12/16 mum + güçlü kırılım + açılış fiyatı yok), V15 = yalnız eski pencere/kırılım gücü, V16 = açılış fiyatı key level yok, V17 = True MSS sıra korumasız eski okuma (kırılım sweep'in gerçek ucundan önce gelse de sayılır), V10 = eski True MSS, V4/V7/V8/V9/V11/V12/V13 önceki karşı-olgular. Toplam R = canlı çıkış (EQ'da %50 + BE, kalan DOL); DOL + EQ'da BE sütunu eski çıkış, aynı dolumlar.",
   "",
   "> Örnek 30'un altındaysa bu bir \"sistemi sinyal üretir halde tutma\" kararıdır, avantaj kanıtı değildir."
 ];
