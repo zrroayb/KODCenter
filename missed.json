@@ -1,0 +1,10 @@
+[
+ {
+  "key": "ready-alert-v5|crt|NAS100|short|1w|27137|25028",
+  "symbol": "NAS100",
+  "direction": "short",
+  "rangeTf": "1w",
+  "firstReady": 1796608800000,
+  "entry": 26887
+ }
+]
