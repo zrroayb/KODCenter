@@ -342,3 +342,5 @@ Rules:
 
 - 2026-12-07 — Canlı sunucu defterden doğrulandı (20:10 UTC): tarama döngüsü açık, son koşu 4 dk önce (çıkış 0), 12 piyasa, READY 0 / WATCH 8, hata yok, ayarlar tam. Defterdeki "Son tarama" satırı ham JSON yerine okunur metin (`scanResultText`). 346 test + 1 atlanan.
 
+- 2026-12-07 — İkinci ölçüm, 20 dk sonra (huni koşusu 47908111495, düzeltilmiş arşiv + net satırlar): V3 47.75 READY / +7.26R brüt (4.61 – 8.14); korumasız V17 44.25 / +6.96R (iki koşuda da koruma biraz önde); V4 36.50 / +9.17R; EQ'da tam +9.82R. Aynı motor 20 dk önce +2.54R'di (açık işlemler ilerledi): 1–2R'lik varyant farkları gürültü. Kayma 0 NET (sitenin replay'i, maliyet düşülmüş): 4H→15m 41 işlem −5.74R, 1D 5 işlem +4.58R, 1W 2 işlem −0.50R → Telegram'a giden 1D+1W 7 işlem +4.08R net; brüt toplam +8.13R. Düzeltilmiş arşiv: 48 READY, 46 sonuçlanan, brüt +6.54R (ort. +0.14R) — 30 eşiği geçti ama tek 48 günlük pencere ve çoğu 4H→15m.
+
