@@ -1,0 +1,41 @@
+[
+ {
+  "dedupeKey": "ready-alert-v5|crt|BNBUSD|short|4h|462.55|442.00",
+  "setupKey": "crt|BNBUSD|short|4h|standard|462.55|442.00|988:465.31",
+  "signalId": "BNBUSD-short-1796595300000-crt-4h",
+  "symbol": "BNBUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 85,
+  "sentAt": 1796596469160,
+  "createdAt": 1796596468750,
+  "entry": 458.55,
+  "stopLoss": 466.81,
+  "targets": [
+   452.275,
+   442
+  ],
+  "rr": 1.4909638554216895,
+  "reasons": [
+   "4H Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "Tam çıkış DOL'da",
+   "DOL net RR 1:1.49 · EQ(BE) 1:0.46"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "4h",
+  "confirmTf": "15m",
+  "currentStage": "ready",
+  "lastSeenAt": 1796596469160,
+  "result": {
+   "status": "stopped",
+   "r": -1,
+   "mfeR": 0.6476997578692528,
+   "closedAt": 1796632200000,
+   "checkedAt": 1796652571089
+  }
+ }
+]
