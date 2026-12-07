@@ -11,6 +11,8 @@ import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types"
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
+import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
+import { defaultRules } from "../src/lib/userRules/defaultRules";
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const index = args.indexOf(`--${name}`); return index >= 0 ? args[index + 1] : undefined; };
@@ -127,6 +129,20 @@ async function main() {
       if (!signal.crtAnchor) continue;
       const blockers = signal.governance.blockers.slice(0, 3).map((item) => item.replace(/\|/g, "/").slice(0, 110)).join(" · ") || "—";
       out(`| ${signal.symbol} | ${signal.crtAnchor.rangeTf}→${signal.crtAnchor.confirmTf} | ${signal.direction} | ${signal.stage} | ${px(signal.plan.entry)} (${signal.plan.entryStatus}) | ${signal.outcome?.status ?? "-"}: ${(signal.outcome?.summary ?? "").replace(/\|/g, "/").slice(0, 90)} | ${blockers} |`);
+    }
+  }
+  // The LIVE path, exactly as scripts/cloud-scan.ts runs it (full loader candles + Date.now() for the
+  // stale-data check + scanContexts/alertableReadySignals): a READY above that is missing here explains
+  // a "the engine says READY but no alert came" gap.
+  const liveContexts = attachSmtDivergences(markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now())), smtMarkets);
+  const liveResult = scanContexts(liveContexts, "crt", defaultRules);
+  const alertable = alertableReadySignals(liveResult).filter((signal) => wanted.includes(signal.symbol));
+  out("", "## Canlı tarama yolu (cloud-scan ile aynı)", "", `Telegram'a gidecek READY: ${alertable.length ? alertable.map((signal) => `${signal.symbol} ${signal.crtAnchor?.rangeTf} ${signal.direction}`).join(", ") : "yok"}`, "", "| Sembol | Anchor | Liste | Aşama | Veri güveni | İlk engeller |", "|---|---|---|---|---|---|");
+  for (const [list, signals] of [["görünür", liveResult.signals], ["gizli", liveResult.hiddenSignals], ["pasif", liveResult.inactiveSignals]] as const) {
+    for (const signal of signals.filter((item) => wanted.includes(item.symbol) && item.crtAnchor)) {
+      const context = liveContexts.find((item) => item.symbol === signal.symbol);
+      const blockers = signal.governance.blockers.slice(0, 3).map((item) => item.replace(/\|/g, "/").slice(0, 110)).join(" · ") || "—";
+      out(`| ${signal.symbol} | ${signal.crtAnchor!.rangeTf}→${signal.crtAnchor!.confirmTf} | ${list} | ${signal.stage} | ${context?.dataConfidence.score ?? "?"}${context?.dataConfidence.stale ? " (ESKİ)" : ""} | ${blockers} |`);
     }
   }
   const report = lines.join("\n");
