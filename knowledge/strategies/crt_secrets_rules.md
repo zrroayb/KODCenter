@@ -131,7 +131,9 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Kırılım = işlem yönünde gövde kapanışı, güç şartı yok | Kaynak (#1, #5) | 2026-12-07: eski gövde ≥ %50 / boy ≥ 0.8× şartı kaldırıldı |
 | Giriş A: Model #1 kapanışı (C3 içinde) | Kaynak (#1) | |
 | Giriş B: kırılan seviyeye / FVG kenarına retest + işlem yönünde kapanış | Kaynak + Tahmin | Breaker/OTE geri çekilmesi (#3, #7), "kapanış tetik" (#1); seviyenin seçimi bizim |
-| Stop sweep ucunun ötesi | Kaynak (#1, #9) | |
+| Stop C2'nin kendi ucunun ötesi | Kaynak (#1, #7, #9) + Sahibinin kararı | 2026-12-07: önce koşan uç (C3 dahil); şimdi C2 ucu, C3 aşarsa CRT geçersiz |
+| C3 girişten önce C2 ucunu aşarsa CRT geçersiz | Sahibinin kararı (#7'den) | 2026-12-07 |
+| Sweep mumu = en uç noktayı yapan mum | Sahibinin kararı | 2026-12-07; kaynak çok mumlu sweep'i söylemiyor |
 | Stop tamponu (spread payı) | Tahmin (teknik) | Kaynak: bilmiyorum |
 | T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50 | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 ve BE sahibinin seçimi (kaynak miktar vermiyor) |
 | T2 = C1'in karşı ucu | Kaynak (#2, #3) | Kaynak daha uzak HTF likiditeye de izin veriyor |
@@ -154,16 +156,15 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 5. SMT çiftleri kaynağa göre (DXY ters, gümüş, ES, YM yalnız SMT verisi).
 6. C3 açılışı ve haftalık profil: kural yok, yalnız ölçüm (huni gün kırılımı).
 
-### Açık sorular (sahibine, 2026-12-07 — cevap gelene kadar motor değişmez)
-1. **Çok bacaklı sweep'te "sweep mumu" hangisi?** Motor: kenarı İLK aşan onay mumu (Model #1 gövdesi
-   ve True MSS'in "son tepe"si buna göre). Alternatif: en uç noktayı yapan mum. Kaynak #5 "LL'yi yapan
-   son tepe" diyor ama LL birkaç bacakta oluşursa hangi mumun sayılacağını söylemiyor. Örnek:
-   NAS100 1W→4H (30 Kasım – 3 Aralık), sıra düzeltmesinden sonra Model #1 referansı 30 Kasım mumunun
-   gövdesi; gerçek tepe 3 Aralık 14:00.
-2. **C3, C2'nin ucunu aşarsa CRT geçerli mi?** Kaynak #7 örneğinde stop = C2 tepesi; C3 o tepeyi aşsa
-   stop dolardı. Motor bugün aşımı "aynı raid bacağı" sayıp stop'u yeni uca taşıyor (D/W/M yön
-   okumasında ise "C2 ucu aşıldı" = yön yok). Örnek: XAUUSD 4H short, 7 Aralık: C2 tepesi 3821.80, C3
-   3847.80'e çıktı, motor yeni uçtan Model #1 ile girdi (giriş 3817.90, stop 3851.00).
+### Sahibinin kararları (2026-12-07, ikinci tur — kaynakta yoktu, soruldu)
+7. **Sweep mumu = sweep'in en uç noktasını yapan mum** (çok mumlu sweep'te kenarı ilk aşan değil). Model #1
+   gövdesi ve True MSS'in "son tepe"si bu mumdan okunur; kırılım yoksa her yeni uç sırayla sweep mumu olur.
+   `sweepCandle: "first-pierce"` eskisi.
+8. **C3, C2'nin kendi ucunu (short: tepesi, long: dibi) girişten önce aşarsa CRT geçersiz**; stop C2'nin ucunda
+   (Romeo #7 örneği). Eski C2 yeni C1, C3 yeni C2 olur. Girişten sonra aynı hareket stop'un işi.
+   `c3BeyondC2: "allow"` eskisi (stop koşan uçta).
+9. Çıkış %50 EQ + kalan BE / %50 DOL **kalıyor**, ölçmeye devam (EQ'da tam iki koşuda daha iyi; örnek küçük).
+10. Net RR ≥ 1.0 **kalıyor**, ölçmeye devam (RR 1.0–1.5 iki koşuda zararda; örnek küçük).
 
 ## Ölçüm geçmişi (eski "Uygulama durumu" tablosu)
 

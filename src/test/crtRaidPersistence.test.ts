@@ -141,9 +141,11 @@ describe("CRT direction sources", () => {
       .find((context) => context.symbol === "USDJPY");
     if (!usdJpy) throw new Error("USDJPY fixture missing");
 
+    // The demo 4H CRT's Candle 3 trades beyond Candle 2's low; since 2026-12-07 that voids it (owner
+    // decision), so this context test pins the old reading.
     const signal = crtStrategy.scan({
       context: usdJpy,
-      settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5 }
+      settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5, c3BeyondC2: "allow" }
     }).signals[0];
 
     expect(signal).toBeDefined();

@@ -31,6 +31,11 @@ export type AuditScenarioOptions = {
   // Replaces the 7 C2 candles after the ChoCH (default: a quiet drift at 99.4–99.8). Used to print a
   // NEW sweep extreme after the confirmation (True MSS order guard, 2026-12-07).
   c2Drift?: Array<[number, number, number, number]>;
+  // Replaces the 4 C2 candles that climb into the sweep (default: pivot low 99.3, two steps, the sweep
+  // candle 101.6). Used to split the first pierce from the sweep's extreme (2026-12-07).
+  climb?: Array<[number, number, number, number]>;
+  // C3 candles BEFORE the retest (default none). Used to trade beyond C2's extreme in C3 (2026-12-07).
+  c3Before?: Array<[number, number, number, number]>;
 };
 
 type Ohlc = [number, number, number, number];
@@ -61,7 +66,7 @@ export function auditShortScenario(options: AuditScenarioOptions = {}): { contex
   c1Path[12] = [99.8, 100.6, 99.5, 99.6]; // swing HIGH between C1's low and the reference swing low (swing detection drops consecutive same-side swings)
 
   // Swing low (3 wings) then a climb that sweeps C1's high.
-  const climb: Ohlc[] = [
+  const climb: Ohlc[] = options.climb ?? [
     [99.6, 99.7, REF, 99.6], // pivot low 99.3
     [99.6, 100.0, 99.7, 99.9],
     [99.9, 100.3, 99.8, 100.2],
@@ -90,6 +95,7 @@ export function auditShortScenario(options: AuditScenarioOptions = {}): { contex
   const retest: Ohlc = [retestOpen, retestHigh, retestLow, Math.max(retestLow, Math.min(retestHigh, options.retestClose ?? 99.7))];
   const c3Path: Ohlc[] = [
     ...(options.chochInC3 ? choch : []),
+    ...(options.c3Before ?? []),
     retest,
     ...(options.after ?? [[99.7, 99.75, 99.4, 99.5]])
   ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candle, TradingSignal } from "../lib/ict/types";
-import { crtStrategy, crtSweepRestartIndex } from "../lib/strategies/crt/crt.strategy";
+import { crtNextExtremeIndex, crtStrategy, crtSweepExtremeIndex, crtSweepRestartIndex } from "../lib/strategies/crt/crt.strategy";
 import { auditShortScenario, type AuditScenarioOptions } from "./crtAuditScenario";
 
 // True MSS order (CRT Secrets #5: Low → High → Lower Low (sweep) → the break): the confirmation must
@@ -68,5 +68,49 @@ describe("True MSS order guard in the engine", () => {
     expect(guarded.stage).toBe(off.stage);
     expect(guarded.plan.entry).toBe(off.plan.entry);
     expect(guarded.plan.entryStatus).toBe(off.plan.entryStatus);
+  });
+});
+
+// Owner decisions 2026-12-07 (asked because the source does not say):
+// 1. The sweep candle is the one that made the sweep's EXTREME (not the first one past the edge).
+// 2. A Candle 3 that trades beyond Candle 2's own extreme voids the CRT; the stop sits at C2's extreme.
+const SPLIT_CLIMB: AuditScenarioOptions = {
+  // Pivot low 99.3, first pierce of C1's high (101) at 101.2, the extreme 101.6 one candle later.
+  climb: [[99.6, 99.7, 99.3, 99.6], [99.6, 101.2, 99.55, 101.1], [101.1, 101.6, 100.9, 101.0], [101.0, 101.1, 100.7, 100.8]]
+};
+
+describe("sweep candle = the candle that made the extreme", () => {
+  it("Model #1 is read from the extreme candle's body, not the first pierce", () => {
+    const extreme = scan(SPLIT_CLIMB).evidence.find((item) => item.id === "choch");
+    const firstPierce = scan(SPLIT_CLIMB, { sweepCandle: "first-pierce" }).evidence.find((item) => item.id === "choch");
+    expect(extreme?.price).toBeCloseTo(1.01, 6); // extreme candle body low 101.0
+    expect(firstPierce?.price).toBeCloseTo(0.996, 6);
+    expect(extreme!.candleIndex!).toBeLessThan(firstPierce!.candleIndex!);
+  });
+
+  it("crtSweepExtremeIndex / crtNextExtremeIndex find the extreme and the next new extreme", () => {
+    const candles = [bar(10, 9), bar(10.5, 9), bar(10.2, 9), bar(11, 9), bar(9, 8)];
+    expect(crtSweepExtremeIndex(candles, "short", 0, 4)).toBe(3);
+    expect(crtNextExtremeIndex(candles, "short", 0, 4)).toBe(1);
+    expect(crtNextExtremeIndex(candles, "short", 3, 4)).toBeUndefined();
+  });
+});
+
+describe("Candle 3 beyond Candle 2's extreme voids the CRT", () => {
+  // A C3 candle spikes to 101.8 (C2's high is 101.6) before the retest.
+  const SPIKE: AuditScenarioOptions = { c3Before: [[99.8, 101.8, 99.7, 99.9]] };
+
+  it("old reading: the leg's running extreme moved the stop and the setup stayed READY", () => {
+    const old = scan(SPIKE, { c3BeyondC2: "allow" });
+    expect(old.stage).toBe("ready");
+    expect(old.plan.stopLoss).toBeGreaterThan(1.018);
+  });
+
+  it("now: no READY from that C1/C2 pair; the stop of a valid setup sits at C2's own extreme", () => {
+    expect(scan(SPIKE).stage).not.toBe("ready");
+    const valid = scan({});
+    expect(valid.stage).toBe("ready");
+    expect(valid.plan.stopLoss).toBeGreaterThan(1.016);
+    expect(valid.plan.stopLoss).toBeLessThan(1.018);
   });
 });
