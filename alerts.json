@@ -37,5 +37,45 @@
    "closedAt": 1796632200000,
    "checkedAt": 1796652571089
   }
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|NAS100|short|1w|27137|25028",
+  "setupKey": "crt|NAS100|short|1w|standard|27137|25028|166:27793",
+  "signalId": "NAS100-short-1796652000000-crt-1w",
+  "symbol": "NAS100",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 90,
+  "sentAt": 1796677019769,
+  "createdAt": 1796677018774,
+  "entry": 26887,
+  "stopLoss": 27859.89285714286,
+  "targets": [
+   26082.25,
+   25027.5
+  ],
+  "rr": 1.8875659930821016,
+  "reasons": [
+   "1W Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:1.89 · T1 EQ 1:0.81"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1w",
+  "confirmTf": "4h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1796677019769,
+  "result": {
+   "status": "open",
+   "r": 0.41577034616937636,
+   "mfeR": 0.445835321757644,
+   "checkedAt": 1796677269851
+  }
  }
 ]
