@@ -198,9 +198,9 @@ export function BacktestView({ result, onRun, loading = false, strategyId = "crt
             {replay.reviewMeasurements ? (
               <>
                 <div>
-                  <span>EQ-RR (EQ = stop'un BE'ye çekildiği ara adım; çıkış DOL'da)</span>
+                  <span>EQ-RR (T1: EQ'da %50 kâr + kalan stop BE; T2 DOL'da)</span>
                   <b>ort. {replay.reviewMeasurements.eqRr.mean.toFixed(2)}R · {replay.reviewMeasurements.eqRr.sample} işlem</b>
-                  <small>{replay.reviewMeasurements.eqRr.below1} işlem &lt;1R · {replay.reviewMeasurements.eqRr.below1_5} işlem &lt;1.5R — EQ çok yakınsa stop erken BE'ye gelir, scratch artar.</small>
+                  <small>{replay.reviewMeasurements.eqRr.below1} işlem &lt;1R · {replay.reviewMeasurements.eqRr.below1_5} işlem &lt;1.5R — EQ çok yakınsa T1 kârı küçük kalır ve stop erken BE'ye gelir.</small>
                 </div>
                 {replay.reviewMeasurements.unfilled && (
                   <div>

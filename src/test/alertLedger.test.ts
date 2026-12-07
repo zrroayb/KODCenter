@@ -34,6 +34,23 @@ describe("alert ledger scoring (live exit rule)", () => {
   });
 });
 
+describe("alert ledger scoring (Romeo T1 alerts, exitModel eq-partial-be, 2026-12-07)", () => {
+  const halfAlert = { ...shortAlert, exitModel: "eq-partial-be" as const };
+  it("EQ then back to entry = half of the EQ R (T1 taken, rest at BE)", () => {
+    const result = scoreAlert(halfAlert, [bar(0, 100.5, 97.9), bar(1, 100.2, 99)]);
+    expect(result.status).toBe("tp1");
+    expect(result.r).toBeCloseTo(0.5, 6);
+  });
+  it("DOL = half the EQ R + half the DOL R", () => {
+    const result = scoreAlert(halfAlert, [bar(0, 100.5, 99), bar(1, 99.5, 97.5), bar(2, 98, 93.8)]);
+    expect(result.status).toBe("tp2");
+    expect(result.r).toBeCloseTo(0.5 * 1 + 0.5 * 3, 6);
+  });
+  it("stop before EQ is still −1R", () => {
+    expect(scoreAlert(halfAlert, [bar(0, 102.1, 99.5)]).r).toBe(-1);
+  });
+});
+
 describe("server keeps the full 7-day history for the ledger", () => {
   it("history() returns sent records older than the 24h UI window", () => {
     const store = createAlertStore(join(mkdtempSync(join(tmpdir(), "ledger-")), "log.json"));
@@ -50,5 +67,9 @@ describe("Telegram message: rating out of 10 and entry type", () => {
     const caption = telegramCaption({ symbol: "XRPUSD", direction: "short", grade: "A", score: 84, rr: 1.88, strategyId: "crt", entry: 1, stopLoss: 1.1, targets: [0.9, 0.8], entryType: "B" } as never);
     expect(caption).toContain("Puan <b>8.4/10</b>");
     expect(caption).toContain("Giriş B");
+    // Romeo T1/T2 (2026-12-07): half at EQ + stop BE, rest at DOL.
+    expect(caption).toContain("T1 EQ");
+    expect(caption).toContain("%50 kâr al");
+    expect(caption).toContain("T2 DOL");
   });
 });

@@ -70,6 +70,8 @@ function confirmTfFactor(signal: TradingSignal): number {
 
 export type RuntimeReplayInput = {
   markets: DemoMarket[];
+  // SMT-only partner data (DXY, silver, ES, YM): sliced like the markets, used only for SMT.
+  smtMarkets?: DemoMarket[];
   strategy: StrategyModule;
   settings: StrategySettings;
   windowDays?: number;
@@ -275,12 +277,6 @@ function targetHit(signal: TradingSignal, candle: Candle, targetIndex: 0 | 1): b
   return signal.direction === "short"
     ? executableLow(candle, "buy") <= target
     : executableHigh(candle, "sell") >= target;
-}
-
-function breakevenHit(signal: TradingSignal, candle: Candle): boolean {
-  return signal.direction === "short"
-    ? executableHigh(candle, "buy") >= signal.plan.entry
-    : executableLow(candle, "sell") <= signal.plan.entry;
 }
 
 function expectedBias(signal: TradingSignal) {
@@ -523,7 +519,6 @@ function crtManagementVariants(signal: TradingSignal, afterEntry: Candle[]): Run
   let firstEq = -1;
   let firstDol = -1;
   let firstBeScratch = -1;
-  let firstEntryAfterEq = -1;
   for (let index = 0; index < afterEntry.length; index += 1) {
     const candle = afterEntry[index];
     // Arming comes from PREVIOUS candles' extremes, like the live model.
@@ -531,7 +526,6 @@ function crtManagementVariants(signal: TradingSignal, afterEntry: Candle[]): Run
     if (firstStop < 0 && stopHit(signal, candle)) firstStop = index;
     if (firstDol < 0 && targetHit(signal, candle, 1)) firstDol = index;
     if (firstEq < 0 && targetHit(signal, candle, 0)) firstEq = index;
-    if (firstEq >= 0 && index > firstEq && firstEntryAfterEq < 0 && priceTouched(candle, signal.plan.entry)) firstEntryAfterEq = index;
     const highR = rAtPrice(signal, executableHigh(candle, signal.direction === "short" ? "buy" : "sell"));
     const lowR = rAtPrice(signal, executableLow(candle, signal.direction === "short" ? "buy" : "sell"));
     maxFavorableR = Math.max(maxFavorableR, highR, lowR);
@@ -560,19 +554,8 @@ function crtManagementVariants(signal: TradingSignal, afterEntry: Candle[]): Run
         ? -1
         : expiredR;
 
-  // EQ %50 + BE (eski canlı model): EQ'da yarı realize, +1R sonrası stop BE; kalan yarım DOL'a.
-  // Artık counterfactual olarak izlenir — 30+ trade incelemesinde geri dönüş kararı için.
-  const eqPartialBe = before(firstBeScratch, firstEq) && before(firstBeScratch, firstStop)
-    ? 0
-    : before(firstStop, firstEq)
-      ? -1
-      : firstEq >= 0
-        ? before(firstDol, firstEntryAfterEq)
-          ? Number((0.5 * eqR + 0.5 * dolR).toFixed(2))
-          : Number((0.5 * eqR).toFixed(2))
-        : expiredR;
-
-  return { noBe, fullDol, eqPartialBe, dolBe: 0, eqFull: 0 };
+  // dolBe / eqFull / eqPartialBe come from the replay's own exit engine (evaluateCrtForwardOutcome).
+  return { noBe, fullDol, eqPartialBe: 0, dolBe: 0, eqFull: 0 };
 }
 
 function evaluateCrtForwardOutcome(signal: TradingSignal, afterEntry: Candle[], tags: string[], settings: StrategySettings = {}): ReplayOutcome {
@@ -584,7 +567,8 @@ function evaluateCrtForwardOutcome(signal: TradingSignal, afterEntry: Candle[], 
       // Run the replay's own exit engine with each model forced, so the comparison uses exactly
       // the live rules (same-candle conventions, expiry handling, break-even arming).
       dolBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "dol-be" }).rMultiple,
-      eqFull: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-full" }).rMultiple
+      eqFull: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-full" }).rMultiple,
+      eqPartialBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-partial-be" }).rMultiple
     }
   };
 }
@@ -592,106 +576,34 @@ function evaluateCrtForwardOutcome(signal: TradingSignal, afterEntry: Candle[], 
 function evaluateCrtForwardOutcomeCore(signal: TradingSignal, afterEntry: Candle[], tags: string[], settings: StrategySettings): ReplayOutcome {
   let maxFavorableR = 0;
   let maxAdverseR = 0;
-  let eqHitIndex = -1;
-  let breakevenArmed = false;
   const eqR = targetR(signal, 0);
   const dolR = targetR(signal, 1);
-  const partialTpEnabled = settings.partialTpEnabled !== false;
-  // Owner decision 2026-09-27: the primary exit is DOL-target with break-even at EQ ("dol-be") —
-  // the whole position runs to DOL, and when price reaches EQ the stop moves to entry. Same model
-  // as the live outcomeEngine, so live == replay. The older models stay selectable via
-  // settings.exitModel ("eq-full" = full close at EQ, "eq-partial-be") and keep being measured
-  // as management variants for comparison.
-  const exitModel = settings.exitModel === "eq-partial-be"
-    ? "eq-partial-be"
-    : settings.exitModel === "eq-full" ? "eq-full" : "dol-be";
-  const configuredBe = typeof settings.moveToBreakevenAtR === "number" ? settings.moveToBreakevenAtR : 1;
-  const breakevenTriggerR = configuredBe > 0 ? configuredBe : Number.POSITIVE_INFINITY;
-  let dolBeArmed = false;
+  // Exit model (owner decision 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"):
+  // "eq-partial-be" (DEFAULT) — half the position closes at EQ (T1), the stop of the other half moves
+  // to entry, and it runs to DOL (T2 = C1's opposite end). Same rule as the live outcomeEngine, so
+  // live == replay. "dol-be" (2026-09-27 → 12-07: all to DOL, BE at EQ) and "eq-full" (all at EQ)
+  // stay selectable via settings.exitModel and are measured as management variants.
+  const exitModel = settings.exitModel === "dol-be"
+    ? "dol-be"
+    : settings.exitModel === "eq-full" ? "eq-full" : "eq-partial-be";
+  const half = exitModel === "eq-partial-be";
+  const t1R = half ? 0.5 * eqR : 0;
+  const t2R = half ? 0.5 * eqR + 0.5 * dolR : dolR;
+  let beArmed = false;
 
   for (let index = 0; index < afterEntry.length; index += 1) {
     const candle = afterEntry[index];
-    if (exitModel === "dol-be") {
-      const highR = rAtPrice(signal, executableHigh(candle, signal.direction === "short" ? "buy" : "sell"));
-      const lowR = rAtPrice(signal, executableLow(candle, signal.direction === "short" ? "buy" : "sell"));
-      maxFavorableR = Math.max(maxFavorableR, highR, lowR);
-      maxAdverseR = Math.min(maxAdverseR, highR, lowR);
-      // BE is armed from a PREVIOUS candle's EQ touch (conservative, same as outcomeEngine).
-      if (dolBeArmed ? priceTouched(candle, signal.plan.entry) : stopHit(signal, candle)) {
-        return dolBeArmed
-          ? {
-              status: "breakeven",
-              rMultiple: 0,
-              maxFavorableR,
-              maxAdverseR,
-              candlesHeld: index + 1,
-              outcomeReason: "be-scratch",
-              tags: Array.from(new Set([...tags, "crt:eq", "crt:be-scratch"])),
-              note: "EQ görüldü, stop BE'ye çekildi; DOL öncesi entry'ye dönüş — 0R scratch."
-            }
-          : {
-              status: "stopped",
-              rMultiple: -1,
-              maxFavorableR,
-              maxAdverseR,
-              candlesHeld: index + 1,
-              outcomeReason: stoppedReason(signal, maxFavorableR),
-              tags,
-              note: "CRT entry sonrası stop, EQ görülmeden önce çalıştı."
-            };
-      }
-      if (targetHit(signal, candle, 1)) {
-        return {
-          status: "tp2",
-          rMultiple: Number(dolR.toFixed(2)),
-          maxFavorableR,
-          maxAdverseR,
-          candlesHeld: index + 1,
-          outcomeReason: "dol-be",
-          tags: Array.from(new Set([...tags, "crt:dol", "crt:dol-be"])),
-          note: "Tam pozisyon DOL'da kapandı (EQ'da stop BE)."
-        };
-      }
-      if (targetHit(signal, candle, 0)) dolBeArmed = true;
-      continue;
-    }
-    // Once the trade has paid +1R, the stop lives at entry: a winner is never allowed to
-    // become a full -1R loser. Armed from the previous candle's extreme (conservative).
-    // (eq-partial-be only — the eq-full model never moves the stop.)
-    if (exitModel === "eq-partial-be" && eqHitIndex < 0 && breakevenArmed && priceTouched(candle, signal.plan.entry)) {
-      return {
-        status: "stopped",
-        rMultiple: 0,
-        maxFavorableR,
-        maxAdverseR,
-        candlesHeld: index + 1,
-        outcomeReason: "be-scratch",
-        tags: Array.from(new Set([...tags, "crt:be-scratch"])),
-        note: "+1R sonrası stop BE'ye alındı; entry retest edildi, 0R scratch."
-      };
-    }
     const highR = rAtPrice(signal, executableHigh(candle, signal.direction === "short" ? "buy" : "sell"));
     const lowR = rAtPrice(signal, executableLow(candle, signal.direction === "short" ? "buy" : "sell"));
     maxFavorableR = Math.max(maxFavorableR, highR, lowR);
     maxAdverseR = Math.min(maxAdverseR, highR, lowR);
-    if (maxFavorableR >= breakevenTriggerR) breakevenArmed = true;
-
-    if (eqHitIndex < 0) {
+    if (exitModel === "eq-full") {
       if (stopHit(signal, candle)) {
-        return {
-          status: "stopped",
-          rMultiple: -1,
-          maxFavorableR,
-          maxAdverseR,
-          candlesHeld: index + 1,
-          outcomeReason: stoppedReason(signal, maxFavorableR),
-          tags,
-          note: "CRT entry sonrası stop, EQ görülmeden önce çalıştı."
-        };
+        return { status: "stopped", rMultiple: -1, maxFavorableR, maxAdverseR, candlesHeld: index + 1, outcomeReason: stoppedReason(signal, maxFavorableR), tags, note: "CRT entry sonrası stop, EQ görülmeden önce çalıştı." };
       }
-      // eq-full: the FIRST target touch closes the whole position (a candle reaching DOL has
-      // necessarily spanned EQ, so the conservative same-candle exit is EQ).
-      if (exitModel === "eq-full" && targetHit(signal, candle, 0)) {
+      // The FIRST target touch closes the whole position (a candle reaching DOL has necessarily
+      // spanned EQ, so the conservative same-candle exit is EQ).
+      if (targetHit(signal, candle, 0)) {
         return {
           status: "tp1",
           rMultiple: Number(eqR.toFixed(2)),
@@ -703,74 +615,61 @@ function evaluateCrtForwardOutcomeCore(signal: TradingSignal, afterEntry: Candle
           note: "Tam pozisyon EQ/TP1'de kapandı; DOL beklenmez (Hepsi-EQ yönetimi)."
         };
       }
-      if (targetHit(signal, candle, 1)) {
-        return {
-          status: "tp2",
-          rMultiple: Number((partialTpEnabled ? 0.5 * eqR + 0.5 * dolR : dolR).toFixed(2)),
-          maxFavorableR,
-          maxAdverseR,
-          candlesHeld: index + 1,
-          outcomeReason: "clean-model",
-          tags: Array.from(new Set([...tags, "crt:eq", "crt:dol"])),
-          note: "CRT DOL görüldü; EQ yönetimi + kalan pozisyon final hedef."
-        };
-      }
-      if (targetHit(signal, candle, 0)) {
-        if (partialTpEnabled) eqHitIndex = index;
-        continue;
-      }
       continue;
     }
-
+    // BE is armed from a PREVIOUS candle's EQ touch (conservative, same as outcomeEngine).
+    if (beArmed ? priceTouched(candle, signal.plan.entry) : stopHit(signal, candle)) {
+      if (!beArmed) {
+        return { status: "stopped", rMultiple: -1, maxFavorableR, maxAdverseR, candlesHeld: index + 1, outcomeReason: stoppedReason(signal, maxFavorableR), tags, note: "CRT entry sonrası stop, EQ görülmeden önce çalıştı." };
+      }
+      return half
+        ? {
+            status: "tp1",
+            rMultiple: Number(t1R.toFixed(2)),
+            maxFavorableR,
+            maxAdverseR,
+            candlesHeld: index + 1,
+            outcomeReason: "eq-then-be",
+            tags: Array.from(new Set([...tags, "crt:eq", "crt:be"])),
+            note: "T1: EQ'da %50 kâr alındı; kalan yarım BE'de kapandı."
+          }
+        : {
+            status: "breakeven",
+            rMultiple: 0,
+            maxFavorableR,
+            maxAdverseR,
+            candlesHeld: index + 1,
+            outcomeReason: "be-scratch",
+            tags: Array.from(new Set([...tags, "crt:eq", "crt:be-scratch"])),
+            note: "EQ görüldü, stop BE'ye çekildi; DOL öncesi entry'ye dönüş — 0R scratch."
+          };
+    }
     if (targetHit(signal, candle, 1)) {
       return {
         status: "tp2",
-        rMultiple: Number((0.5 * eqR + 0.5 * dolR).toFixed(2)),
+        rMultiple: Number(t2R.toFixed(2)),
         maxFavorableR,
         maxAdverseR,
         candlesHeld: index + 1,
-        outcomeReason: "clean-model",
-        tags: Array.from(new Set([...tags, "crt:eq", "crt:dol"])),
-        note: "CRT EQ sonrası DOL görüldü."
+        outcomeReason: half ? "clean-model" : "dol-be",
+        tags: Array.from(new Set([...tags, "crt:dol", half ? "crt:eq" : "crt:dol-be"])),
+        note: half ? "T1 EQ'da %50, kalan yarım T2 DOL'da kapandı." : "Tam pozisyon DOL'da kapandı (EQ'da stop BE)."
       };
     }
-    if (breakevenHit(signal, candle)) {
-      return {
-        status: "tp1",
-        rMultiple: Number((0.5 * eqR).toFixed(2)),
-        maxFavorableR,
-        maxAdverseR,
-        candlesHeld: index + 1,
-        outcomeReason: "eq-then-be",
-        tags: Array.from(new Set([...tags, "crt:eq", "crt:be"])),
-        note: "CRT EQ görüldü; yarı realize, kalan pozisyon BE."
-      };
-    }
+    if (targetHit(signal, candle, 0)) beArmed = true;
   }
 
-  if (eqHitIndex >= 0) {
-    return {
-      status: "tp1",
-      rMultiple: Number((0.5 * eqR).toFixed(2)),
-      maxFavorableR,
-      maxAdverseR,
-      candlesHeld: afterEntry.length,
-      outcomeReason: "dol-missed",
-      tags: Array.from(new Set([...tags, "crt:eq", "crt:dol-missed"])),
-      note: "CRT EQ görüldü fakat DOL süre içinde gelmedi; kalan BE kabul edildi."
-    };
-  }
-
+  // Unresolved at the window end: once EQ armed BE, the running part can no longer end below 0R.
+  const closeR = expiryCloseR(signal, afterEntry);
   return {
     status: "open",
-    // dol-be: once EQ armed break-even, an unresolved trade can no longer end below 0R.
-    rMultiple: dolBeArmed ? Math.max(0, expiryCloseR(signal, afterEntry)) : expiryCloseR(signal, afterEntry),
+    rMultiple: beArmed ? Number((t1R + (half ? 0.5 : 1) * Math.max(0, closeR)).toFixed(2)) : closeR,
     maxFavorableR,
     maxAdverseR,
     candlesHeld: afterEntry.length,
     outcomeReason: "expired",
     tags,
-    note: `CRT süre doldu; EQ/DOL görülmedi. Pozisyon pencere sonu executable close ile değerlendi. Max ${maxFavorableR.toFixed(2)}R, adverse ${maxAdverseR.toFixed(2)}R.`
+    note: `CRT süre doldu; ${beArmed ? "EQ görüldü, DOL görülmedi" : "EQ/DOL görülmedi"}. Pozisyon pencere sonu executable close ile değerlendi. Max ${maxFavorableR.toFixed(2)}R, adverse ${maxAdverseR.toFixed(2)}R.`
   };
 }
 
@@ -1124,8 +1023,8 @@ type ScenarioId = RuntimeReplayManagementScenario["id"];
 
 function liveExitModelId(settings: StrategySettings): ScenarioId {
   if (settings.exitModel === "eq-full") return "eq-full";
-  if (settings.exitModel === "eq-partial-be") return "eq-partial-be";
-  return "dol-be";
+  if (settings.exitModel === "dol-be") return "dol-be";
+  return "eq-partial-be";
 }
 
 // Compare exit rules over the SAME entered trades: same entries, same candles, only the exit
@@ -1141,7 +1040,7 @@ export function managementScenarios(trades: ScenarioTrade[], settings: StrategyS
   const rows: Array<{ id: ScenarioId; label: string; description: string; rOf: (trade: ScenarioTrade) => number }> = [
     { id: "dol-be", label: "DOL hedef + EQ'da BE", description: "Tamamı DOL'da kapanır; EQ görülünce stop BE'ye.", rOf: (trade) => trade.managementVariants?.dolBe ?? trade.rMultiple },
     { id: "eq-full", label: "EQ'da tam çıkış", description: "Tamamı ilk hedefte (EQ) kapanır; DOL beklenmez.", rOf: (trade) => trade.managementVariants?.eqFull ?? trade.rMultiple },
-    { id: "eq-partial-be", label: "EQ %50 + BE", description: "EQ'da yarısı alınır, kalan DOL'a; +1R sonrası stop BE.", rOf: (trade) => trade.managementVariants?.eqPartialBe ?? trade.rMultiple },
+    { id: "eq-partial-be", label: "EQ %50 + BE (Romeo T1)", description: "EQ'da yarısı alınır, kalan DOL'a; EQ sonrası stop BE.", rOf: (trade) => trade.managementVariants?.eqPartialBe ?? trade.rMultiple },
     { id: "no-be", label: "EQ %50, BE yok", description: "EQ'da yarısı alınır, kalan yarım orijinal stopla DOL'u bekler.", rOf: (trade) => trade.managementVariants?.noBe ?? trade.rMultiple }
   ];
   const stats = (row: (typeof rows)[number]) => {
@@ -1620,6 +1519,7 @@ function streak(returns: number[], winning: boolean): number {
 
 export function runMonthlyRuntimeReplay({
   markets,
+  smtMarkets = [],
   strategy,
   settings,
   windowDays = DEFAULT_WINDOW_DAYS,
@@ -1648,7 +1548,8 @@ export function runMonthlyRuntimeReplay({
         .map((market) => ({ market, timeframes: timeframesAt(market, time) }))
         .filter(({ timeframes }) => enoughWarmupTimeframes(timeframes))
         .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes))
-        .filter(enoughWarmup)
+        .filter(enoughWarmup),
+      smtMarkets.map((market) => buildMarketContext(market.symbol, timeframesAt(market, time)))
     );
     scannedWindows += contexts.length;
 

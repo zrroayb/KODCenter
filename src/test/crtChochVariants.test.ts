@@ -64,10 +64,12 @@ describe("ChoCH reference variant: post-sweep-first-break (V1)", () => {
   });
 
   it("settings map to options; anything else falls back to the default", () => {
-    // Default = romeo since 2026-11-28 (pre-registered rule on real data, funnel run 46199531205).
-    expect(crtChochOptions({})).toEqual({ reference: "romeo", maxDelay: 12, freshness: 16, mss: "sequence", model1Candle: "any" });
+    // Default = romeo since 2026-11-28; since 2026-12-07 (CRT Secrets, owner "kaynağa göre yap") no
+    // candle window (Candle 3 bounds the entry), last-swing True MSS, any body close breaks.
+    expect(crtChochOptions({})).toEqual({ reference: "romeo", maxDelay: Number.POSITIVE_INFINITY, freshness: Number.POSITIVE_INFINITY, mss: "last-swing", model1Candle: "any", strongBreak: false });
     expect(crtChochOptions({ chochReference: "post-sweep-first-break" }).reference).toBe("post-sweep-first-break");
-    expect(crtChochOptions({ chochReference: "pre-sweep", chochWindow: "wide" })).toEqual({ reference: "pre-sweep", maxDelay: 24, freshness: 32, mss: "sequence", model1Candle: "any" });
+    expect(crtChochOptions({ chochReference: "pre-sweep", chochWindow: "wide" })).toEqual({ reference: "pre-sweep", maxDelay: 24, freshness: 32, mss: "last-swing", model1Candle: "any", strongBreak: false });
+    expect(crtChochOptions({ chochWindow: "standard", chochBreak: "strong" })).toMatchObject({ maxDelay: 12, freshness: 16, strongBreak: true });
     expect(crtChochOptions({ chochReference: "bogus" }).reference).toBe("romeo");
   });
 });

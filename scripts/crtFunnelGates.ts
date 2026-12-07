@@ -139,8 +139,8 @@ export function mergeReadyArchive(existing: ArchivedReady[], incoming: ArchivedR
 
 // Pre-registered decision rule (owner decision, written BEFORE the measurement, 2026-11-14).
 // Measure = live rule from the fill, averaged over scan-grid shifts 0..3.
-export type FunnelSummary = { variant: string; shift: number; setups: number; choch: number; ready: number; filled: number; totalR: number; totalREqPartial?: number; totalREqFull?: number };
-export type VariantStats = { variant: string; runs: number; readyMean: number; readyMin: number; readyMax: number; rMean: number; rMin: number; rMax: number; chochMean: number; eqPartialMean?: number; eqFullMean?: number };
+export type FunnelSummary = { variant: string; shift: number; setups: number; choch: number; ready: number; filled: number; totalR: number; totalREqPartial?: number; totalREqFull?: number; totalRDolBe?: number };
+export type VariantStats = { variant: string; runs: number; readyMean: number; readyMin: number; readyMax: number; rMean: number; rMin: number; rMax: number; chochMean: number; eqPartialMean?: number; eqFullMean?: number; dolBeMean?: number };
 
 export function variantStats(rows: FunnelSummary[]): VariantStats[] {
   const variants = Array.from(new Set(rows.map((row) => row.variant)));
@@ -157,7 +157,8 @@ export function variantStats(rows: FunnelSummary[]): VariantStats[] {
       rMin: Math.min(...runs.map((row) => row.totalR)),
       rMax: Math.max(...runs.map((row) => row.totalR)),
       chochMean: mean(runs.map((row) => row.choch)),
-      ...(runs.every((row) => typeof row.totalREqPartial === "number") ? { eqPartialMean: mean(runs.map((row) => row.totalREqPartial!)), eqFullMean: mean(runs.map((row) => row.totalREqFull ?? 0)) } : {})
+      ...(runs.every((row) => typeof row.totalREqPartial === "number") ? { eqPartialMean: mean(runs.map((row) => row.totalREqPartial!)), eqFullMean: mean(runs.map((row) => row.totalREqFull ?? 0)) } : {}),
+      ...(runs.every((row) => typeof row.totalRDolBe === "number") ? { dolBeMean: mean(runs.map((row) => row.totalRDolBe!)) } : {})
     };
   });
 }

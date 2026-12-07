@@ -21,6 +21,12 @@ function toleranceFor(level: number): number {
   return Math.max(Math.abs(level) * 0.00002, 0.000001);
 }
 
+// Inverse partner (EURUSD–DXY, CRT Secrets #6: "euro took the low while the dollar did not take the
+// high"): mirror its prices so the same "did the partner confirm?" check reads the opposite side.
+function mirrored(candles: Candle[]): Candle[] {
+  return candles.map((candle) => ({ ...candle, open: -candle.open, high: -candle.low, low: -candle.high, close: -candle.close }));
+}
+
 function latestAlignedIndex(primary: Candle[], partner: Candle[]): number {
   const latestTime = primary[primary.length - 1]?.time;
   if (typeof latestTime !== "number") return Math.min(primary.length, partner.length) - 1;
@@ -37,6 +43,7 @@ function divergenceForSide(input: {
   partnerIndex: number;
   side: "buy-side" | "sell-side";
   lookback: number;
+  inverse?: boolean;
 }): SmtDivergence | undefined {
   const primary = input.primaryCandles[input.primaryIndex];
   const partner = input.partnerCandles[input.partnerIndex];
@@ -55,10 +62,10 @@ function divergenceForSide(input: {
       candleIndex: input.primaryIndex,
       time: primary.time,
       localLevel,
-      partnerLevel,
+      partnerLevel: input.inverse ? -partnerLevel : partnerLevel,
       localExtreme: primary.high,
-      partnerExtreme: partner.high,
-      note: `${input.context.symbol} buy-side high aldı, ${input.partner.symbol} high teyit etmedi. Bearish SMT.`
+      partnerExtreme: input.inverse ? -partner.high : partner.high,
+      note: `${input.context.symbol} buy-side high aldı, ${input.partner.symbol} ${input.inverse ? "low" : "high"} teyit etmedi. Bearish SMT.`
     };
   }
 
@@ -74,15 +81,16 @@ function divergenceForSide(input: {
     candleIndex: input.primaryIndex,
     time: primary.time,
     localLevel,
-    partnerLevel,
+    partnerLevel: input.inverse ? -partnerLevel : partnerLevel,
     localExtreme: primary.low,
-    partnerExtreme: partner.low,
-    note: `${input.context.symbol} sell-side low aldı, ${input.partner.symbol} low teyit etmedi. Bullish SMT.`
+    partnerExtreme: input.inverse ? -partner.low : partner.low,
+    note: `${input.context.symbol} sell-side low aldı, ${input.partner.symbol} ${input.inverse ? "high" : "low"} teyit etmedi. Bullish SMT.`
   };
 }
 
 export function detectSmtDivergences(context: MarketContext, allContexts: MarketContext[], lookback = 20): SmtDivergence[] {
   const partners = SYMBOL_SPEC[context.symbol]?.smtPartners ?? [];
+  const ownInverse = SYMBOL_SPEC[context.symbol]?.usdInverse;
   const primaryCandles = executionCandles(context);
   if (primaryCandles.length < lookback + 2) return [];
 
@@ -90,7 +98,8 @@ export function detectSmtDivergences(context: MarketContext, allContexts: Market
   for (const partnerSymbol of partners) {
     const partner = allContexts.find((item) => item.symbol === partnerSymbol);
     if (!partner) continue;
-    const partnerCandles = executionCandles(partner);
+    const inverse = SYMBOL_SPEC[partnerSymbol]?.usdInverse !== ownInverse;
+    const partnerCandles = inverse ? mirrored(executionCandles(partner)) : executionCandles(partner);
     if (partnerCandles.length < lookback + 2) continue;
     const primaryIndex = primaryCandles.length - 1;
     const partnerIndex = latestAlignedIndex(primaryCandles, partnerCandles);
@@ -103,7 +112,8 @@ export function detectSmtDivergences(context: MarketContext, allContexts: Market
         primaryIndex,
         partnerIndex,
         side,
-        lookback
+        lookback,
+        inverse
       });
       if (divergence) divergences.push(divergence);
     }
@@ -111,9 +121,11 @@ export function detectSmtDivergences(context: MarketContext, allContexts: Market
   return divergences;
 }
 
-export function attachSmtDivergences(contexts: MarketContext[]): MarketContext[] {
+// `partners` = SMT-only data contexts (DXY, silver, ES, YM): looked up as partners, never returned.
+export function attachSmtDivergences(contexts: MarketContext[], partners: MarketContext[] = []): MarketContext[] {
+  const pool = partners.length ? [...contexts, ...partners] : contexts;
   return contexts.map((context) => ({
     ...context,
-    smtDivergences: detectSmtDivergences(context, contexts)
+    smtDivergences: detectSmtDivergences(context, pool)
   }));
 }

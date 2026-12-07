@@ -303,16 +303,16 @@ export function ScannerView({
               <strong>{best.symbol} · {best.direction.toUpperCase()}{best.context.dataConfidence.stale && <span className="stale-tag">⚠ veri eski</span>}</strong>
               <span>{bestAudit?.headline ?? signalDecisionLabel(best)} · Kalite {best.grade}/{best.score}</span>
             </div>
-            {/* CRT: EQ'da stop BE, çıkış DOL. */}
+            {/* CRT: T1 EQ'da %50 + stop BE, T2 DOL. */}
             {(
               <div className="simple-plan-grid">
                 <div><span>Entry</span><strong>{formatPrice(best.plan.entry)}</strong></div>
                 <div><span>SL</span><strong>{formatPrice(best.plan.stopLoss)}</strong></div>
                 {typeof best.plan.targets[1] === "number" && (
-                  <div><span>EQ → BE</span><strong>{formatPrice(best.plan.targets[0])}</strong></div>
+                  <div><span>T1 EQ %50</span><strong>{formatPrice(best.plan.targets[0])}</strong></div>
                 )}
-                <div><span>Çıkış{typeof best.plan.targets[1] === "number" ? " DOL" : ""}</span><strong>{formatPrice(best.plan.targets[1] ?? best.plan.targets[0])}</strong></div>
-                <div><span>Net RR</span><strong>{formatR(best.plan.rr)}</strong></div>
+                <div><span>{typeof best.plan.targets[1] === "number" ? "T2 DOL" : "Çıkış"}</span><strong>{formatPrice(best.plan.targets[1] ?? best.plan.targets[0])}</strong></div>
+                <div><span>DOL RR</span><strong>{formatR(best.plan.rr)}</strong></div>
               </div>
             )}
             <section className="simple-structure-box">

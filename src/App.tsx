@@ -422,6 +422,8 @@ function JournalView({ entries, signals, onSelectSignal, onDelete }: { entries: 
 export default function App() {
   const demoMarkets = useMemo(() => createDemoMarkets(), []);
   const [markets, setMarkets] = useState(demoMarkets);
+  // SMT-only partner data (DXY, silver, ES, YM): used for SMT, never listed or scanned.
+  const [smtMarkets, setSmtMarkets] = useState<typeof demoMarkets>([]);
   const [dataState, setDataState] = useState<Omit<MarketDataLoadResult, "markets">>({
     source: "demo",
     feedMode: "demo",
@@ -433,8 +435,11 @@ export default function App() {
   const refreshInFlightRef = useRef(false);
   const hasLoadedDataRef = useRef(false);
   const contexts = useMemo(
-    () => attachSmtDivergences(markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now()))),
-    [markets]
+    () => attachSmtDivergences(
+      markets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now())),
+      smtMarkets.map((market) => buildMarketContext(market.symbol, market.timeframes, Date.now()))
+    ),
+    [markets, smtMarkets]
   );
   const [activeView, setActiveView] = useState<ViewId>("dashboard");
   const [activeSymbol, setActiveSymbol] = useState<MarketSymbol>("XAUUSD");
@@ -507,6 +512,7 @@ export default function App() {
       await refreshLiveCalendar();
       const result = await loadYahooMarkets();
       setMarkets(result.markets);
+      setSmtMarkets(result.smtMarkets ?? []);
       setDataState({
         source: result.source,
         feedMode: result.feedMode,
@@ -664,6 +670,7 @@ export default function App() {
     };
     worker.postMessage({
       markets,
+      smtMarkets,
       strategyId: strategy.id,
       archive: loadReplayArchive(),
       settings: {

@@ -6,9 +6,11 @@ import { decideRomeoEntryAndExit, type FunnelSummary } from "../../scripts/crtFu
 
 // Romeo Entry A (entryModel "model1-close", DEFAULT since 2026-12-06): a Model #1 confirmation that
 // closes inside Candle 3 is the entry itself; no retest. entryModel "retest" = Entry B only.
+// The scenario was built so Model #1 breaks before the True MSS; with the source's last-swing True MSS
+// (default since 2026-12-07) both break on the same candle and MSS wins, so the test pins "sequence".
 function scan(options: AuditScenarioOptions, settings: Record<string, string> = {}) {
   const { context } = auditShortScenario(options);
-  return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, ...settings } })
+  return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, mssReference: "sequence", ...settings } })
     .signals.find((item) => item.crtAnchor?.rangeTf === "4h" && item.direction === "short") as TradingSignal;
 }
 const ENTRY_A = { entryModel: "model1-close" };

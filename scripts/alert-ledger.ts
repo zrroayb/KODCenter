@@ -2,8 +2,10 @@
 // Render's free plan has no persistent disk and the server keeps sent alerts only in memory (7 days,
 // lost on every restart/deploy). This script reads `${CLOUD_SCAN_URL}/api/live-alerts?scope=all`,
 // merges the records into `<dir>/alerts.json` (one entry per dedupe key, never deleted), and scores
-// every READY with the live exit rule on 15m candles from the moment it was sent:
-//   stop before EQ = −1R · EQ printed, then back to entry = 0R (BE) · DOL = full DOL R · else open.
+// every READY on 15m candles from the moment it was sent, under the exit rule the alert carried:
+//   "eq-partial-be" (2026-12-07): stop before EQ = −1R · EQ = half closed (T1), stop of the rest to
+//   entry · back to entry = 0.5 × EQ R · DOL = 0.5 × EQ R + 0.5 × DOL R.
+//   no field (older alerts, "dol-be"): stop before EQ = −1R · EQ then entry = 0R · DOL = full DOL R.
 // A candle that touches the stop and a target counts as the stop (conservative). Sends nothing.
 //   CLOUD_SCAN_URL=https://… npx tsx scripts/alert-ledger.ts --dir ledger
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,9 +28,10 @@ type AlertRecord = {
   rangeTf?: string;
   confirmTf?: string;
   entryType?: "A" | "B";
+  exitModel?: "eq-partial-be" | "dol-be";
 };
 type LedgerEntry = AlertRecord & {
-  result?: { status: "tp2" | "breakeven" | "stopped" | "open"; r: number; mfeR: number; closedAt?: number; checkedAt: number };
+  result?: { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open"; r: number; mfeR: number; closedAt?: number; checkedAt: number };
 };
 
 const args = process.argv.slice(2);
@@ -40,6 +43,9 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
   const short = alert.direction === "short";
   const risk = Math.abs(alert.entry - alert.stopLoss);
   const [eq, dol] = [alert.targets[0], alert.targets[1] ?? alert.targets[0]];
+  const half = alert.exitModel === "eq-partial-be";
+  const eqR = Math.abs(eq - alert.entry) / risk;
+  const dolR = Math.abs(dol - alert.entry) / risk;
   const start = Math.floor(alert.sentAt / M15) * M15;
   const candles = m15.filter((candle) => candle.time >= start && candle.closed !== false);
   let be = false;
@@ -48,19 +54,21 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
     mfe = Math.max(mfe, (short ? alert.entry - candle.low : candle.high - alert.entry) / risk);
     const stop = be ? alert.entry : alert.stopLoss;
     if (short ? candle.high >= stop : candle.low <= stop) {
-      return { status: be ? "breakeven" : "stopped", r: be ? 0 : -1, mfeR: mfe, closedAt: candle.time, checkedAt: now };
+      if (!be) return { status: "stopped", r: -1, mfeR: mfe, closedAt: candle.time, checkedAt: now };
+      return { status: half ? "tp1" : "breakeven", r: half ? 0.5 * eqR : 0, mfeR: mfe, closedAt: candle.time, checkedAt: now };
     }
     if (short ? candle.low <= dol : candle.high >= dol) {
-      return { status: "tp2", r: Math.abs(dol - alert.entry) / risk, mfeR: mfe, closedAt: candle.time, checkedAt: now };
+      return { status: "tp2", r: half ? 0.5 * eqR + 0.5 * dolR : dolR, mfeR: mfe, closedAt: candle.time, checkedAt: now };
     }
     if (short ? candle.low <= eq : candle.high >= eq) be = true;
   }
   const last = candles.at(-1);
   const markR = last ? (short ? alert.entry - last.close : last.close - alert.entry) / risk : 0;
-  return { status: "open", r: Math.max(-1, markR), mfeR: mfe, checkedAt: now };
+  const running = be ? Math.max(0, markR) : Math.max(-1, markR);
+  return { status: "open", r: be && half ? 0.5 * eqR + 0.5 * running : running, mfeR: mfe, checkedAt: now };
 }
 
-const STATUS_TR: Record<string, string> = { tp2: "DOL ✓", breakeven: "BE (0R)", stopped: "Stop", open: "açık" };
+const STATUS_TR: Record<string, string> = { tp1: "T1 + BE", tp2: "DOL ✓", breakeven: "BE (0R)", stopped: "Stop", open: "açık" };
 const iso = (time: number) => new Date(time).toISOString().slice(0, 16).replace("T", " ");
 
 function report(entries: LedgerEntry[]): string {
@@ -71,11 +79,12 @@ function report(entries: LedgerEntry[]): string {
   const lines = [
     "# KOD CRT alarm defteri",
     "",
-    "Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). Sonuç canlı kuralla",
-    "15m mumlardan: EQ öncesi stop −1R, EQ sonrası girişe dönüş 0R (BE), DOL = tam DOL R. Aynı mumda",
-    "stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı sistemle aynı (Yahoo / Binance).",
+    "Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). Sonuç, alarmın gönderildiği",
+    "çıkış kuralıyla 15m mumlardan. 2026-12-07'den itibaren (Romeo T1): EQ öncesi stop −1R; EQ'da %50 kâr,",
+    "kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,",
+    "tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.",
     "",
-    `**READY: ${ready.length} · sonuçlanan ${closed.length} · DOL ${count("tp2")} / BE ${count("breakeven")} / stop ${count("stopped")} · toplam ${total >= 0 ? "+" : ""}${total.toFixed(2)}R · ortalama ${closed.length ? (total / closed.length).toFixed(2) : "—"}R**`,
+    `**READY: ${ready.length} · sonuçlanan ${closed.length} · DOL ${count("tp2")} / T1+BE ${count("tp1")} / BE ${count("breakeven")} / stop ${count("stopped")} · toplam ${total >= 0 ? "+" : ""}${total.toFixed(2)}R · ortalama ${closed.length ? (total / closed.length).toFixed(2) : "—"}R**`,
     closed.length < 30 ? `\n> ${30 - closed.length} sonuçlanmış işlem daha gerekiyor (karar eşiği 30).` : "",
     "",
     "| Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |",

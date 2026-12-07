@@ -40,9 +40,10 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
   let exitCandleIndex: number | undefined;
   const afterEntry = tracked.slice(entryIndex);
 
-  // CRT exit model: the full position closes at DOL (targets[1]); EQ (targets[0]) only ARMS
-  // break-even (stop -> entry). EQ is a milestone, not an exit — after it the stop is BE, so a
-  // return to entry is a scratch ("breakeven", ~0R), never the original -1R stop.
+  // CRT exit model (owner decision 2026-12-07, CRT Secrets "always take profit at the 50%"): at EQ
+  // (targets[0], T1) half the position closes and the stop of the other half moves to entry; that
+  // half runs to DOL (targets[1], T2). After EQ a return to entry ends the trade as "tp1" (T1 taken,
+  // rest scratched), never the original -1R stop. Same rule as runtimeReplay ("eq-partial-be").
   let beArmed = false;
   for (let index = 0; index < afterEntry.length; index += 1) {
     const candle = afterEntry[index];
@@ -63,7 +64,7 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
       : executableHigh(candle, "sell") >= plan.targets[0]);
 
     if (stopHit) {
-      status = beArmed ? "breakeven" : "stopped";
+      status = beArmed ? "tp1" : "stopped";
       exitCandleIndex = setupStartIndex + entryIndex + index;
       break;
     }
@@ -72,7 +73,7 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
       exitCandleIndex = setupStartIndex + entryIndex + index;
       break;
     }
-    // EQ reached: move stop to break-even and keep running toward DOL (no exit here).
+    // EQ reached: T1 — half closes, the stop of the rest moves to break-even, the rest runs to DOL.
     if (eqTouched) beArmed = true;
   }
 
@@ -88,14 +89,16 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
     maxAdverseR: Math.min(0, safeMaxAdverse),
     candlesTracked: afterEntry.length,
     summary: status === "open"
-      ? `Entry tetiklendi; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R, adverse ${Math.min(0, safeMaxAdverse).toFixed(2)}R.`
+      ? beArmed
+        ? `T1 alındı: EQ'da %50 kâr, kalan yarım BE'de DOL'a koşuyor; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R.`
+        : `Entry tetiklendi; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R, adverse ${Math.min(0, safeMaxAdverse).toFixed(2)}R.`
       : status === "stopped"
         ? "Entry sonrası stop/invalidation görüldü."
-        : status === "breakeven"
-          ? "EQ'da stop BE'ye çekildi; DOL öncesi entry'ye dönüş — scratch (~0R)."
+        : status === "tp1"
+          ? "T1: EQ'da %50 kâr alındı; kalan yarım DOL öncesi BE'de kapandı."
           : status === "tp2"
-            ? "Entry sonrası DOL/TP hedefi görüldü."
-            : "Entry sonrası EQ (BE) görüldü."
+            ? "T1 EQ'da %50 + T2 DOL'da kalan yarım: hedef görüldü."
+            : "Entry sonrası EQ (T1) görüldü."
   };
 }
 

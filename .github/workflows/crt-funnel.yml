@@ -64,7 +64,7 @@ jobs:
           npx tsx scripts/crt-funnel.ts --yahoo --days 55 --save markets.json --variant V3 --shift 0 \
             --out out/V3-0.md --summary out/V3-0.summary.json --archive-dir .funnel-archive
 
-      - name: V3 / V4 / V7 / V8 / V9 / V10 / V11 on the same candles, shifts 0..3
+      - name: V3 + counterfactual variants on the same candles, shifts 0..3
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input markets.json --days 55 --variant "$1" --shift "$2" --out "out/$1-$2.md" --summary "out/$1-$2.summary.json" "${@:3}"; }
           for s in 1 2 3; do run V3 "$s"; done
@@ -73,10 +73,14 @@ jobs:
             run V7 "$s" --entry-model ote
             run V8 "$s" --htf-direction dwm-crt
             run V9 "$s" --key-level candles
-            run V10 "$s" --mss last-swing
+            run V10 "$s" --mss sequence
             run V11 "$s" --choch-reference pre-sweep
             run V12 "$s" --entry-model retest
             run V13 "$s" --model1-candle thick
+            # 2026-12-07 source alignment: V14 = the 2026-12-06 entry rules all together; V15/V16 = one change each.
+            run V14 "$s" --mss sequence --choch-window standard --choch-break strong --key-level-opens off
+            run V15 "$s" --choch-window standard --choch-break strong
+            run V16 "$s" --key-level-opens off
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -98,7 +102,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md; do
+            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

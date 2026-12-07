@@ -6,7 +6,7 @@
 //   npx tsx scripts/inspect-alerts.ts --symbols SOLUSD --days 4 [--out report.md]
 import { writeFileSync } from "node:fs";
 import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
-import { loadYahooMarketBatch, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
+import { loadYahooMarketBatch, YAHOO_SMT_SYMBOLS, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
 import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
@@ -93,6 +93,7 @@ async function main() {
     markets.push(...batch.markets);
     if (batch.errors.length) out(`Veri hatası: ${batch.errors.join(" | ")}`, "");
   }
+  const smtMarkets = (await loadYahooMarketBatch(YAHOO_SMT_SYMBOLS.map((item) => item.symbol), { baseUrl: "https://query2.finance.yahoo.com", fetcher: fetch, retryAttempts: 3 })).markets;
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
   const settings = { ...crtStrategy.defaultSettings };
   const seen = new Set<string>();
@@ -101,7 +102,8 @@ async function main() {
     const contexts = attachSmtDivergences(markets
       .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, time) }))
       .filter(({ timeframes }) => timeframes.m15.length >= 80 && timeframes.h1.length >= 30 && timeframes.h4.length >= 12 && timeframes.daily.length >= 20 && timeframes.weekly.length >= 3)
-      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)));
+      .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
+    smtMarkets.map((market) => buildMarketContext(market.symbol, __runtimeReplayInternals.timeframesAt(market, time))));
     for (const context of contexts.filter((item) => wanted.includes(item.symbol))) {
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
         if (signal.stage !== "ready" || !signal.crtAnchor) continue;

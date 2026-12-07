@@ -18,10 +18,10 @@ import { evaluateReferenceCandle, type ReferenceCandleScore } from "./referenceC
 import { crtKeyLevels, crtSwingKeyLevels, htfTrendBiases, readHigherCrts, type HtfCrtRead, type HtfCrtTimeframe } from "./htfCrt";
 
 const CRT_STRATEGY_ID = "crt";
-// Exit model is DOL-target with break-even at EQ: the whole position runs to DOL/TP2, and when
-// price reaches EQ/TP1 the stop moves to break-even (so a return to entry is a scratch, not -1R).
-// The READY RR gate is the DOL net RR (user rule `crtExitMinimumRR`, default 1.0); EQ is a
-// milestone only. This targets the opposite liquidity (real CRT) while BE keeps the runner honest.
+// Exit model (owner decision 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"):
+// T1 = EQ — half the position closes there and the stop of the other half moves to break-even;
+// T2 = DOL (C1's opposite end) for the rest. The READY RR gate is still the DOL net RR (user rule
+// `crtExitMinimumRR`, default 1.0; not in the source).
 const DEFAULT_EXIT_MINIMUM_RR = 1;
 const RISK_FLOOR_ATR_MULTIPLIER = 1;
 const RISK_FLOOR_AVERAGE_RANGE_MULTIPLIER = 0.8;
@@ -519,16 +519,24 @@ function internalShiftReference(
 //   confirm candle that pierced the extreme) or True MSS (the pre-sweep swing), whichever is
 //   broken FIRST by a directional body close. Post-sweep micro pivots do not count. Fixed once set.
 export type CrtChochReferenceMode = "pre-sweep" | "post-sweep-first-break" | "romeo";
-// Sweep→break window and freshness (strategy setting `chochWindow`): standard 12/16, wide 24/32.
-export type CrtChochWindow = "standard" | "wide";
-// What "True MSS" means (strategy setting `mssReference`, measured 2026-12-03):
-// - "last-swing": the last internal confirm-TF swing on the far side before the sweep.
-// - "sequence" (DEFAULT since 2026-12-03): CRT Secrets' full definition. Short: High -> Low -> Higher High (the sweep) -> the
-//   Low breaks. High = the highest price in the 24 confirm candles before the sweep (the liquidity
-//   the sweep took); the reference is the LOWEST low between that High and the sweep candle (the
-//   low that built the higher high). Long mirrors it: Low -> High -> Lower Low
-//   -> the High breaks. No prior swing the sweep exceeded, or a reference on the DOL side -> no MSS.
+// Sweep→break window and freshness (strategy setting `chochWindow`). "source" (DEFAULT since
+// 2026-12-07, owner: "kaynağa göre yap"): CRT Secrets gives no candle count for the break — the only
+// time limit is Candle 3 (the entry must fill inside it, candle3Window). "standard" 12/16 and "wide"
+// 24/32 were our own numbers and stay selectable for measurement.
+export type CrtChochWindow = "source" | "standard" | "wide";
+// What "True MSS" means (strategy setting `mssReference`):
+// - "last-swing" (DEFAULT since 2026-12-07, CRT Secrets #5: "a low, a high, a lower low, and then
+//   they blast through the high that broke the low" — the LAST swing before the sweep, where the
+//   leg into the lower low started): the last internal confirm-TF swing on the far side before the
+//   sweep.
+// - "sequence" (default 2026-12-03 → 12-07, our reading): High = the highest price in the 24 confirm
+//   candles before the sweep, the reference = the most extreme pullback between it and the sweep. With
+//   several pullbacks it picked an older, farther one than the source's "last" swing.
 export type CrtMssReference = "last-swing" | "sequence";
+// Break candle (strategy setting `chochBreak`): "close" (DEFAULT since 2026-12-07, source: a body
+// close through the level is the trigger) | "strong" (old system: body >= 50% of the range and range
+// >= 0.8 × average, a weaker close only counted with a linked FVG; not in the source).
+export type CrtChochBreak = "close" | "strong";
 
 // Model #1 needs Romeo's "thick candle" (strategy setting `model1Candle`, measured 2026-12-06):
 // "any" = the confirm candle that pierced the extreme, whatever its shape (a doji's body edge made a
@@ -537,20 +545,23 @@ export type CrtMssReference = "last-swing" | "sequence";
 // average confirm-TF range. No thick candle → no Model #1; only True MSS can confirm.
 export type CrtModel1Candle = "any" | "thick";
 
-export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number; mss: CrtMssReference; model1Candle: CrtModel1Candle } {
+export function crtChochOptions(settings: Record<string, unknown>): { reference: CrtChochReferenceMode; maxDelay: number; freshness: number; mss: CrtMssReference; model1Candle: CrtModel1Candle; strongBreak: boolean } {
   const wide = settings.chochWindow === "wide";
+  const ours = wide || settings.chochWindow === "standard";
   return {
     // Default = post-sweep-first-break since 2026-11-14 (pre-registered rule on real data: V1 ≥ 5
     // READY and ≥ 0R; True MSS gave 1 READY in 45.5 days). "pre-sweep" stays selectable.
     // Default = "romeo" since 2026-11-28 (pre-registered rule, funnel run 46199531205: V6 6.75 READY,
     // +1.46R mean over shifts 0..3). "pre-sweep" and "post-sweep-first-break" stay selectable.
     reference: settings.chochReference === "pre-sweep" || settings.chochReference === "post-sweep-first-break" ? settings.chochReference : "romeo",
-    maxDelay: wide ? 24 : CHOCH_MAX_DELAY_CANDLES,
-    freshness: wide ? 32 : CHOCH_FRESHNESS_CANDLES,
-    // Default = "sequence" since 2026-12-03 (pre-registered rule, funnel run 47213203075: V10 21.25
-    // READY, +9.80R mean over shifts 0..3). "last-swing" stays selectable.
-    mss: settings.mssReference === "last-swing" ? "last-swing" : "sequence",
-    model1Candle: settings.model1Candle === "thick" ? "thick" : "any"
+    // Default "source" since 2026-12-07: no candle limit (Candle 3 bounds the entry).
+    maxDelay: ours ? (wide ? 24 : CHOCH_MAX_DELAY_CANDLES) : Number.POSITIVE_INFINITY,
+    freshness: ours ? (wide ? 32 : CHOCH_FRESHNESS_CANDLES) : Number.POSITIVE_INFINITY,
+    // Default "last-swing" since 2026-12-07 (CRT Secrets #5, owner: "kaynağa göre yap");
+    // "sequence" (2026-12-03 → 12-07) stays selectable.
+    mss: settings.mssReference === "sequence" ? "sequence" : "last-swing",
+    model1Candle: settings.model1Candle === "thick" ? "thick" : "any",
+    strongBreak: settings.chochBreak === "strong"
   };
 }
 
@@ -685,6 +696,7 @@ export function detectCrtChoch(input: {
   freshness?: number;
   mss?: CrtMssReference;
   model1Candle?: CrtModel1Candle;
+  strongBreak?: boolean;
 }): CrtChochRead {
   const { candles, swings, range, direction, manipulationIndex, buffer, averageRange } = input;
   const maxDelay = input.maxDelay ?? CHOCH_MAX_DELAY_CANDLES;
@@ -751,9 +763,9 @@ export function detectCrtChoch(input: {
       rangeAtr,
       ...(kind ? { kind } : {})
     };
-    // A strong displacement close confirms by itself. A weaker structural close can only be
-    // promoted later when that same shift leg leaves a directional FVG.
-    if (bodyRatio < 0.5 || rangeAtr < 0.8) continue;
+    // Source (default): a directional body close through the level confirms. Old "strong" mode: a
+    // strong displacement close confirms by itself; a weaker close only with a linked shift FVG.
+    if (input.strongBreak && (bodyRatio < 0.5 || rangeAtr < 0.8)) continue;
     return {
       reference,
       structuralBreak,
@@ -771,13 +783,15 @@ export function detectCrtChoch(input: {
 }
 
 function chochForAnchor(anchor: AnchorCtx, direction: TradeDirection, manipulation: CrtSetup["manipulation"], buffer: number, options: ReturnType<typeof crtChochOptions>): CrtChochRead {
-  const manipulationIndex = manipulation?.candleIndex ?? Math.max(0, anchor.confirmCandles.length - options.freshness);
+  // No manipulation (WATCH only): read the recent structure, as before.
+  const manipulationIndex = manipulation?.candleIndex ?? Math.max(0, anchor.confirmCandles.length - (Number.isFinite(options.freshness) ? options.freshness : CHOCH_FRESHNESS_CANDLES));
   return detectCrtChoch({
     reference: options.reference,
     maxDelay: options.maxDelay,
     freshness: options.freshness,
     mss: options.mss,
     model1Candle: options.model1Candle,
+    strongBreak: options.strongBreak,
     candles: anchor.confirmCandles,
     swings: anchor.swings,
     range: anchor.range,
@@ -1012,13 +1026,13 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
   const planWarnings = [
     ...(turtleSoup ? [`${anchor.spec.confirmTf} Turtle Soup ek kalite teyidi var.`] : []),
     `CRT ${anchor.spec.rangeTf} range ${formatPrice(anchor.range.low)}-${formatPrice(anchor.range.high)}; confirmation ${anchor.spec.confirmTf}.`,
-    `EQ (BE) seviyesi ${formatPrice(tp1)}; DOL/TP hedefi ${formatPrice(tp2)}.`,
+    `T1 EQ ${formatPrice(tp1)}: %50 kâr al, kalan stop BE; T2 DOL/TP ${formatPrice(tp2)}.`,
     ...(useRiskFloor
       ? [`Structure stop gürültü bandında kaldı; risk tabanı ${formatPrice(minimumRiskFloor)} uygulandı.`]
       : [`Stop ${structuralStopSource === "manipulation" ? "manipulation wick" : "CRT structure"} dışına ${formatPrice(buffer)} buffer ile kondu.`]),
     ...(costs.netRR < minimumRR
       ? [`DOL/TP net RR ${costs.netRR.toFixed(2)}, minimum ${minimumRR}. READY değil.`]
-      : [`DOL/TP çıkış net RR ${costs.netRR.toFixed(2)}; EQ'ya gelince stop BE'ye çekilir (EQ ara RR ${managementCosts.netRR.toFixed(2)}).`]),
+      : [`T2 DOL net RR ${costs.netRR.toFixed(2)}; T1 EQ'da %50 kâr (EQ net RR ${managementCosts.netRR.toFixed(2)}), kalan stop BE'ye.`]),
     ...(!choch ? [`${anchor.spec.confirmTf} ChoCH/Just mum kapanışı bekleniyor.`] : []),
     // Retest zorunlu (retest-mandatory-for-entry): ChoCH var ama retest yoksa plan WATCH'ta bekler.
     ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması + işlem yönünde mum kapanışı bekleniyor (kapanış kovalanmaz).`] : [])
@@ -1046,8 +1060,8 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
     stopLoss,
     targets: [tp1, tp2],
     invalidation: stopLoss,
-    // Exit model: full close at DOL. rr = DOL net RR (headline + READY gate). EQ is the
-    // break-even milestone; managementRR/extensionRR carry the EQ (BE) net RR for reference.
+    // Exit model: T1 half at EQ (+ stop BE), T2 rest at DOL. rr = DOL net RR (headline + READY
+    // gate); managementRR/extensionRR carry the EQ (T1) net RR.
     rr: costs.netRR,
     grossRR: costs.grossRR,
     managementRR: managementCosts.netRR,
@@ -1244,7 +1258,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // Weekly/monthly beats daily beats HTF-FVG.
   const nearSwept = (level: number) => Math.abs(level - sweptExtreme) <= buffer * 3;
   const keyLevels = [
-    ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time),
+    // Opening prices are key levels too (CRT Secrets #6, default since 2026-12-07; keyLevelOpens
+    // "off" turns them off for measurement).
+    ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time, settings.keyLevelOpens === "off" ? undefined : direction),
     // Default since 2026-11-28 (pre-registered rule, funnel run 46201532933): Romeo's HTF swing
     // highs/lows are key levels too; keyLevel "candles" = old D/W/M candle extremes only.
     ...(settings.keyLevel === "candles" ? [] : crtSwingKeyLevels(context, anchor.spec.rangeTf, c1Time))
@@ -1299,8 +1315,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // CRT Secrets: HTF yönüne ters CRT kesinlikle işlenmez (istisna yok, 2026-10-02).
     // HTF yönü = üstteki D/W/M CRT (en az biri bu yönde, hiçbiri ters). Nötr yetmez.
     !htfAlignment.aligned ? `HTF yönü yok/ters: ${htfAlignment.summary}` : undefined,
-    // CRT Secrets: key level'a (eski D/W/M high/low, HTF FVG) denk gelmeyen CRT işlenmez.
-    !anchorAtKeyLevel && !fvgConfluence ? "Key level yok: sweep üst zaman dilimindeki eski günlük/haftalık/aylık high/low'a (C1'in kendisi sayılmaz) veya HTF FVG'ye denk gelmiyor — key level'sız CRT işlenmez." : undefined,
+    // CRT Secrets: key level'a (eski D/W/M high/low, mum açılışı, HTF FVG) denk gelmeyen CRT işlenmez.
+    !anchorAtKeyLevel && !fvgConfluence ? "Key level yok: sweep üst zaman dilimindeki eski günlük/haftalık/aylık high/low'a, mum açılış fiyatına (C1'in kendisi sayılmaz) veya HTF FVG'ye denk gelmiyor — key level'sız CRT işlenmez." : undefined,
     !hasRealTarget ? "Gerçek distribution/DOL hedefi yok; entry range'in ötesine taşmış." : undefined,
     !stopValid ? "Stop entry'nin yanlış tarafında; plan geometrisi bozuk, trade edilemez." : undefined,
     !pdAligned ? "CRT range P/D yanlış: long discounttan, short premiumdan gelmeli." : undefined,
@@ -1331,12 +1347,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     rangeTooSmall ? `CRT range mumu ortalama ${anchor.spec.rangeTf} range'in altında; küçük range, false shift riski yüksek.` : undefined,
     manipulation && displacementStrength === "none" && !linkedShiftFvg ? `Raid sonrası ${anchor.spec.confirmTf} displacement zayıf.` : undefined,
     stopInNoise ? `Stop mesafesi ${anchor.spec.confirmTf} gürültü bandının içinde; küçük boyut kullan.` : undefined,
-    !tp1Valid ? "Entry EQ seviyesini geçmiş; BE ara adımı yok, plan doğrudan DOL/TP hedefli." : undefined,
+    !tp1Valid ? "Entry EQ seviyesini geçmiş; T1 (EQ) yok, plan doğrudan DOL/TP hedefli." : undefined,
     biasConflict ? "HTF bias raid yönünün tersinde; counter-bias reversal, boyutu küçük tut." : undefined,
     dealingPdConflict ? "Global dealing range PD ters (CRT range PD doğru); geniş resimde ters yarıda, boyutu küçük tut." : undefined,
     context.regime.type === "chop" ? "Chop/low-energy rejim; fake MSS ve zayıf FVG riski, boyutu küçük tut." : undefined,
     context.regime.type === "news-expansion" ? `Haber/spike expansion rejimi: ${context.regime.summary}` : undefined,
-    eqTooClose ? `EQ/BE mesafesi ${eqDistanceR.toFixed(2)}R (0.5R altı); stop çok erken BE'ye çekilir, DOL öncesi scratch riski yüksek — boyutu küçük tut.` : undefined,
+    eqTooClose ? `EQ (T1) mesafesi ${eqDistanceR.toFixed(2)}R (0.5R altı); T1 kârı küçük, stop çok erken BE'ye çekilir — boyutu küçük tut.` : undefined,
     context.regime.tradeability === "caution" ? context.regime.summary : undefined,
     !smtAligned ? "SMT (correlated pair divergence) yok; en güçlü kurumsal teyit eksik." : undefined,
     ...plan.planWarnings
@@ -1459,7 +1475,7 @@ function crtChecklist(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup
     checklistItem("Manipulation", setup.manipulation ? "pass" : "fail", setup.manipulation ? `${anchor.spec.rangeTf.toUpperCase()} CRT ${setup.direction === "short" ? "high" : "low"} alındı: ${formatPrice(setup.manipulation.level)}. ${setup.raidClosed ? "C2 range içinde kapandı → Candle 3." : "C2 henüz kapanmadı (sadece Candle 3 işlenir)."}` : `${anchor.spec.rangeTf.toUpperCase()} CRT ${setup.direction === "short" ? "high" : "low"} alınması bekleniyor.`),
     checklistItem("ChoCH / Just", setup.choch ? "pass" : "fail", setup.choch ? `${anchor.spec.confirmTf} kapanış ${formatPrice(setup.choch.level)} seviyesini kırdı.` : `${anchor.spec.confirmTf} kapanışla kırılma bekleniyor.`),
     checklistItem("Entry", setup.plan.entryStatus === "confirmed" ? "pass" : "neutral", setup.plan.entryStatus === "confirmed" ? `${formatPrice(setup.plan.entry)} ${setup.plan.entrySource} entry aktif.` : "ChoCH kapanışı gelmeden entry yok."),
-    checklistItem("DOL RR (çıkış)", setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "fail", `Tam çıkış DOL ${formatPrice(setup.plan.targets[1])}; net RR ${formatR(setup.plan.rr)}. EQ ${formatPrice(setup.plan.targets[0])} BE ara adımı (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}).`),
+    checklistItem("T2 DOL RR", setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "fail", `T1 EQ ${formatPrice(setup.plan.targets[0])}: %50 kâr, kalan stop BE (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}). T2 DOL ${formatPrice(setup.plan.targets[1])}: net RR ${formatR(setup.plan.rr)}.`),
     checklistItem("POI", setup.poi ? "pass" : "neutral", setup.poi ? `${setup.poi.label} ${formatPrice(setup.poi.low)}-${formatPrice(setup.poi.high)} kalite bonusu.` : "FVG/OB yok; CRT yine ChoCH kapanışıyla geçerli olabilir."),
     checklistItem("CRT Bias / DOL", bias.direction === direction ? "pass" : "neutral", bias.summary),
     checklistItem("Premium / Discount", pdAligned ? "pass" : "fail", `Entry CRT range ${crtZone}; ${expectedPd(direction)} olmalı (long discount, short premium) — hard gate.`),
@@ -1476,12 +1492,12 @@ function crtDecisionSummary(context: MarketContext, anchor: AnchorCtx, setup: Cr
     `${context.symbol} ${side} CRT: ${anchor.spec.rangeTf} range ${formatPrice(anchor.range.low)}-${formatPrice(anchor.range.high)}.`,
     setup.manipulation ? `Manipulation ${formatPrice(setup.manipulation.level)} seviyesinde tamam.` : "Manipulation bekleniyor.",
     setup.choch ? `${anchor.spec.confirmTf} dağılım kapanışı ${formatPrice(setup.choch.level)} iç yapısını kırdı.` : `${anchor.spec.confirmTf} iç yapı kapanışı bekleniyor.`,
-    `Plan ${formatPrice(setup.plan.entry)} giriş, ${formatPrice(setup.plan.stopLoss)} stop; EQ ${formatPrice(setup.plan.targets[0])} görülünce stop BE'ye, tam çıkış DOL ${formatPrice(setup.plan.targets[1])}.`,
+    `Plan ${formatPrice(setup.plan.entry)} giriş, ${formatPrice(setup.plan.stopLoss)} stop; T1 EQ ${formatPrice(setup.plan.targets[0])}'da %50 kâr ve kalan stop BE'ye, T2 DOL ${formatPrice(setup.plan.targets[1])}.`,
     `Grade ${grade}, DOL net RR ${formatR(setup.plan.rr)}.`,
     ...riskWarnings
   ].join(" ");
   return {
-    shortSummary: `${context.symbol} ${setup.direction.toUpperCase()} · range → manipulation → EQ(BE) → DOL · RR ${formatR(setup.plan.rr)}.`,
+    shortSummary: `${context.symbol} ${setup.direction.toUpperCase()} · range → manipulation → T1 EQ (%50) → T2 DOL · RR ${formatR(setup.plan.rr)}.`,
     fullReasoning,
     checklist,
     warnings: Array.from(new Set([...setup.warnings, ...riskWarnings])).slice(0, 8),
@@ -1652,8 +1668,8 @@ function evidenceFor(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup)
       }
     },
     { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryModel1 ? `Giriş A: Model #1 mumu C3 içinde gövdeyle kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)} (retest beklenmedi).` : setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true, entryModel: setup.entryModel1 ? "A" : "B" } } : typeof setup.retestIndex === "number" ? { metadata: { entryModel: "B" } } : {}) },
-    { id: "eq-management", label: "EQ / BE", status: "neutral", detail: `EQ ${formatPrice(setup.plan.targets[0])} ara adımı: fiyat buraya gelince stop break-even'a çekilir (EQ ara RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
-    { id: "dol-target", label: "DOL / TP (çıkış)", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `Tam çıkış hedefi DOL ${formatPrice(setup.plan.targets[1])}, net RR ${formatR(setup.plan.rr)}; EQ'ya gelince stop BE'ye çekilir.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
+    { id: "eq-management", label: "T1 EQ (%50)", status: "neutral", detail: `T1 EQ ${formatPrice(setup.plan.targets[0])}: pozisyonun %50'si burada kapanır, kalan stop break-even'a çekilir (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
+    { id: "dol-target", label: "T2 DOL / TP", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `T2 DOL ${formatPrice(setup.plan.targets[1])}: kalan %50 burada kapanır, DOL net RR ${formatR(setup.plan.rr)}.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
   ];
 }
 
@@ -1710,7 +1726,7 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
     symbol: context.symbol,
     entry: setup.plan.entry,
     stopLoss: setup.plan.stopLoss,
-    // Exit is DOL (stop to break-even at EQ), so size/gain are measured to the DOL.
+    // Size comes from the stop distance; the gain shown is to the DOL (T2, the runner's target).
     target: setup.plan.targets[1] ?? setup.plan.targets[0],
     grade,
     minimumRR: setup.plan.minimumRR
@@ -1757,9 +1773,9 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
 // Master §6: derive the CRT lifecycle state from the setup facts + realized outcome.
 function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeStatus: SignalOutcome["status"]): CrtState {
   if (outcomeStatus === "tp2") return "COMPLETED";
-  if (outcomeStatus === "breakeven") return "COMPLETED";
+  // tp1 = T1 taken at EQ and the rest closed at break-even; breakeven = the old dol-be scratch.
+  if (outcomeStatus === "tp1" || outcomeStatus === "breakeven") return "COMPLETED";
   if (stage === "invalidated" || outcomeStatus === "stopped") return "INVALIDATED";
-  if (outcomeStatus === "tp1") return "TARGETING_OPPOSITE_EXTREME";
   if (outcomeStatus === "open") return "TARGETING_MIDPOINT";
   if (setup.plan.entryStatus === "confirmed") return "CONFIRMED";
   if (setup.choch) return "CONFIRMATION_PENDING";
@@ -1828,9 +1844,11 @@ export const crtStrategy: StrategyModule = {
     useExecutionCosts: true,
     slippageStress: "normal",
     noAutoExecution: true,
-    exitModel: "dol-be"
+    exitModel: "eq-partial-be"
   },
   scan(input: StrategyInput): StrategyResult {
+    // SMT-only data (DXY, silver, ES, YM) is a partner, never a setup.
+    if (SYMBOL_SPEC[input.context.symbol]?.smtOnly) return { signals: [], rejectedSetups: [] };
     const signals = signalsFromContext(input.context, input.settings);
     const best = signals[0];
     return {

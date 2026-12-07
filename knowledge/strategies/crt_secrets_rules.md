@@ -116,7 +116,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | + HTF swing (5'li fraktal, son 20 mum) | Kaynak + Tahmin | "eski high/low" kaynakta; fraktal ve 20 bizim |
 | + HTF FVG | Kaynak (#1, #9) | |
 | Sweep ucu key level'a 3 × stop tamponu kadar yakın | Tahmin | Kaynak: net değil |
-| Mum açılış fiyatı key level | **Eksik** (#6) | |
+| Mum açılış fiyatı key level (long: düşüş mumu açılışı, short: yükseliş mumu açılışı) | Kaynak (#6) + Tahmin | 2026-12-07 eklendi; hangi mumlar (aynı önceki 3 D/W/M mumu) bizim |
 | HTF yönü zorunlu, ters trend yok | Kaynak (#8, #9) | |
 | Yön = C3'teki aynı yönlü D/W/M CRT ya da HTF trend yapısı; ters D/W/M CRT veto | Kaynak + Sahibinin kararı + Tahmin | Kaynak: mum şekli + CRT hedefi + profil; trend algoritması bizim |
 | Kabul görmüş karşı-trend fade'i bastırma | Sahibinin kararı (2026-07-26) | #8 ile uyumlu |
@@ -125,33 +125,33 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Onay: Model #1 ya da True MSS, hangisi önce | Kaynak (#9) | |
 | Model #1 = sweep mumunun gövdesi ötesinde ters kapanış | Kaynak; gövde/fitil net değil | |
 | Model #1'de "kalın" ölçüsü yok (her mum) | Bilmiyorum | Kaynak kalın diyor, ölçü vermiyor; bizim ölçümüz reddedildi (−4.81R) |
-| True MSS'te kırılan seviye = sweep öncesi 24 mumun ucu ile sweep arasındaki **en uç** geri çekilme | **Farklı** + Tahmin | Kaynak: LL'yi yapan **son** tepe (#5); 24 bizim |
-| Onay sweep'ten sonra 12 mum içinde, 16 mum tazelik | Tahmin | Kaynak: bilmiyorum |
-| Kırılım mumu gücü: gövde ≥ %50, boy ≥ 0.8 × ortalama (yoksa FVG gerekir) | Eski sistem | Kaynak yalnız gövde kapanışı diyor |
+| True MSS'te kırılan seviye = sweep öncesi **son** swing (LL'yi yapan son tepe) | Kaynak (#5) + Tahmin | 2026-12-07 kaynağa döndü (`last-swing`); 24 mum geriye bakış bizim |
+| Onayın mum sayısı sınırı yok; tek zaman sınırı C3 | Kaynak (#3, #7) | 2026-12-07: 12/16 mum (bizim) kaldırıldı |
+| Kırılım = işlem yönünde gövde kapanışı, güç şartı yok | Kaynak (#1, #5) | 2026-12-07: eski gövde ≥ %50 / boy ≥ 0.8× şartı kaldırıldı |
 | Giriş A: Model #1 kapanışı (C3 içinde) | Kaynak (#1) | |
 | Giriş B: kırılan seviyeye / FVG kenarına retest + işlem yönünde kapanış | Kaynak + Tahmin | Breaker/OTE geri çekilmesi (#3, #7), "kapanış tetik" (#1); seviyenin seçimi bizim |
 | Stop sweep ucunun ötesi | Kaynak (#1, #9) | |
 | Stop tamponu (spread payı) | Tahmin (teknik) | Kaynak: bilmiyorum |
-| EQ'da stop BE, tamamı DOL'a | **Farklı** | Kaynak: EQ'da her zaman kâr al; BE kaynakta yok. Sahibinin kararı (2026-09-27) + ölçüm (EQ'da yarım kâr 0/4 kaymada geride, < 30 işlem) |
+| T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50 | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 ve BE sahibinin seçimi (kaynak miktar vermiyor) |
 | T2 = C1'in karşı ucu | Kaynak (#2, #3) | Kaynak daha uzak HTF likiditeye de izin veriyor |
 | Net RR ≥ 1.0 | Eski sistem | Kaynak: bilmiyorum |
 | Ters SMT + ters MSS → çıkış uyarısı | Kaynak (#8) | |
 | SMT kalite puanı | Kaynak + Eski sistem | Olasılık artırır (#6); ağırlıklar bizim |
-| SMT çiftleri: EUR–GBP–AUD, JPY–CHF, BTC–ETH–NAS–SOL, XRP/BNB–BTC; altının çifti yok | Kısmen kaynak | Kaynak: EUR–DXY, EUR–GBP, ES–NQ–YM, BTC–ETH, altın–gümüş. DXY, gümüş, ES, YM verisi yok; AUD/JPY/CHF/SOL/XRP/BNB ve NAS–BTC çiftleri bizim |
+| SMT çiftleri: EURUSD–DXY (ters), EURUSD–GBPUSD, NAS100–ES–YM, BTC–ETH, altın–gümüş | Kaynak (#6, #8, #9) | 2026-12-07: DXY/gümüş/ES/YM yalnız SMT verisi olarak eklendi; kaynakta olmayan çiftler (AUD, JPY–CHF, NAS–BTC, altcoin–BTC) çıkarıldı |
 | Skor / grade / "Puan X/10" | Eski sistem + sahibinin isteği | Kaynakta yok; READY'yi etkilemez |
 | Haftalık profil | **Eksik** | Mekanik tanımı yok; gün kırılımıyla ölçülüyor |
 | Kiss of Death TS girişi | **Eksik** | Mekanik tanımı yok |
 | 2 mumlu CRT | Kaynakta var, işlenmiyor | Kaynak da başlangıçta yalnız C3 diyor |
 | Killzone, haber | Kaynakta kural yok | Motor kullanmıyor (haber yalnız uyarı) |
 
-### Sahibine sorulanlar (2026-12-07, cevap bekleniyor)
-1. T1: kaynak "EQ'da her zaman kâr al" diyor, miktarı vermiyor; motor EQ'da yalnız BE yapıyor.
-2. Key level'a mum açılış fiyatı (#6) eklensin mi; hangi mumların açılışı.
-3. True MSS'te kırılan seviye: kaynaktaki "LL'yi yapan son tepe"ye geçilsin mi.
-4. Kaynakta olmayan sayılar (ChoCH 12/16 mum, kırılım mumu gücü, key level "3 mum" + yakınlık,
-   net RR ≥ 1): ölçüp sadeleştirelim mi.
-5. SMT çiftleri kaynağa hizalansın mı (DXY, gümüş, ES, YM verisi; kaynakta olmayan çiftler).
-6. Giriş C3 açılışında (#7) ve haftalık profil (#1): önce yalnız ölçüm.
+### Sahibinin kararları (2026-12-07: "kaynağa göre yap")
+1. T1: EQ'da **%50** kâr, kalan yarının stop'u **BE** (sahibi seçti; kaynak miktar vermiyor), kalan %50 DOL'a.
+2. Key level'a mum açılış fiyatı eklendi (#6); pencere eski high/low ile aynı (önceki 3 D/W/M mumu).
+3. True MSS: kaynaktaki "LL'yi yapan son tepe" (`last-swing`).
+4. ChoCH 12/16 mum sınırı ve kırılım mumu gücü kaldırıldı. Key level "3 mum" + yakınlık ve net RR ≥ 1
+   kaldı (bir sayı şart, kaynak vermiyor; sahibinin risk kuralı).
+5. SMT çiftleri kaynağa göre (DXY ters, gümüş, ES, YM yalnız SMT verisi).
+6. C3 açılışı ve haftalık profil: kural yok, yalnız ölçüm (huni gün kırılımı).
 
 ## Ölçüm geçmişi (eski "Uygulama durumu" tablosu)
 

@@ -1,6 +1,6 @@
 // Gemini endpoints: payload types, prompts, local fallbacks and handlers (split from server/app.ts).
 // Gemini never invents events: it interprets the deterministic evidence it is given.
-import { dolBeManagementLine, TRADE_COMMENTARY_STAGE_RULE, tradeCommentaryViolation } from "../src/lib/gemini/commentaryGuard";
+import { exitManagementLine, TRADE_COMMENTARY_STAGE_RULE, tradeCommentaryViolation } from "../src/lib/gemini/commentaryGuard";
 import { CRT_ANALYSIS_SYSTEM_INSTRUCTION } from "../src/lib/gemini/systemInstructions";
 import { type YahooProxyResponse, type TelegramEnv, type JsonRequest, jsonResponse, readJsonBody, formatTelegramPrice, formatTelegramR, clampText } from "./http";
 
@@ -227,7 +227,7 @@ export function fallbackTradeCommentary(input: GeminiTradePayload, reason?: stri
   } else if (input.stage === "ready") {
     karar = "Karar: Plan hazır; disiplinle uygula.";
     neden = `Neden: ${audit?.decision || "CRT sırası tamam: bias, manipulation, ChoCH ve retest okunuyor."}`;
-    beklenen = dolBeManagementLine(formatTelegramPrice(input.entry), formatTelegramPrice(input.targets?.[0]), formatTelegramPrice(input.targets?.[1] ?? input.targets?.[0]));
+    beklenen = exitManagementLine(formatTelegramPrice(input.entry), formatTelegramPrice(input.targets?.[0]), formatTelegramPrice(input.targets?.[1] ?? input.targets?.[0]));
   } else {
     karar = "Karar: Bekle; onay geldi, retest gelsin, displacement kovalanmaz.";
     neden = `Neden: ${audit?.decision || decisionLine || "Kalite/RR filtreleri henüz READY vermiyor."}`;
@@ -279,8 +279,8 @@ export function buildGeminiPrompt(input: GeminiTradePayload) {
   return clampText(`
 Sen deneyimli bir Candle Range Theory (CRT) mentorusun; öğrencinin chartını okuyup net ve doğrudan konuşursun.
 CRT modelin 3 mum döngüsüdür: Candle 1 range'i (wick high/low ve %50 EQ) tanımlar; Candle 2 tek bir ucu fitille süpürür ve range içinde kapanır (manipulation); yalnız Candle 3 işlenir (distribution) — giriş Candle 3'ün süresi içinde dolmalı: Candle 2 kapanmadan girilmez (C2 içindeki retest sayılmaz), Candle 3 girişsiz kapanırsa CRT biter, C4 ve sonrası işlenmez. Power of 3: C3'ün ters fitili mumun başında oluşur; giriş C3'ün ikinci yarısındaysa (uyarılarda yazar) genişleme için süre az, boyutu küçültmesini söyle.
-Zorunlu iki şart: CRT bir key level'da olmalı (setup'ın üstündeki eski günlük/haftalık/aylık high/low, HTF swing high/low veya HTF FVG; C1'in kendi high/low'u sayılmaz) ve HTF yönü günlük/haftalık/aylık CRT'den ya da HTF trendinden gelir: üstteki D/W/M CRT'lerden biri ya da D/W/M trend yapısı aynı yönü göstermeli, hiçbir D/W/M CRT ters olmamalı (ters üst CRT her zaman veto) (C2 high'ı süpürüp içeride kapandıysa short, low'u süpürdüyse long). C2 range dışında KAPANDIYSA (acceptance) sonra fiyat içeri dönse de o CRT geçersizdir. Üstte aynı yönde ne aktif D/W/M CRT ne de HTF trendi varsa yön yok; C3'ü hedefini (C1'in karşı ucu) çoktan almış ya da C2'nin süpürdüğü ucu aşmış üst CRT de yön vermez. Key level'sız, yönü olmayan veya ters CRT'ye "işlenmez" dersin; istisna yok.
-SOP sıran: HTF bias/DOL uyumu → valid pullback → range extremi sweep + reclaim → LTF onayı (kaynağın seti: Model #1 — sweep yapan kalın mumun gövdesinin ötesinde ters gövde kapanışı — ya da True MSS — tam sıra: High → Low → Higher High (sweep) → o Low'un gövde kapanışıyla kırılması; Low = High ile sweep arasındaki en derin geri çekilme (long'da aynası), hangisi önce gelirse; referans sabittir) → giriş: Giriş A — Model #1 mumu C3 içinde kapandıysa giriş o kapanış (retest yok); Giriş B — aksi halde (True MSS ya da C2'deki Model #1) giriş seviyesine retest + o mumun işlem yönünde KAPANIŞI (giriş kapanıştan; kapanış gelmeden işlem yok) → entry seviyesinin retest'i (fiyat entry'ye gerçekten değmeden dolum yok) → stop manipulation wick'inin dışına → EQ (0.5) görülünce stop break-even'a → çıkış DOL (karşı likidite), pozisyonun tamamı; kısmi TP yok. Açık işlemde uyarılarda "Hedef iptal riski" (ters SMT + ters MSS) varsa: DOL hedefi kaynak kuralına göre iptal — çıkışı veya stop sıkılaştırmayı değerlendirmesini söyle; sistemin işlemi kapattığını asla söyleme.
+Zorunlu iki şart: CRT bir key level'da olmalı (setup'ın üstündeki eski günlük/haftalık/aylık high/low, mum açılış fiyatı — long için düşüş mumunun, short için yükseliş mumunun açılışı —, HTF swing high/low veya HTF FVG; C1'in kendi high/low'u sayılmaz) ve HTF yönü günlük/haftalık/aylık CRT'den ya da HTF trendinden gelir: üstteki D/W/M CRT'lerden biri ya da D/W/M trend yapısı aynı yönü göstermeli, hiçbir D/W/M CRT ters olmamalı (ters üst CRT her zaman veto) (C2 high'ı süpürüp içeride kapandıysa short, low'u süpürdüyse long). C2 range dışında KAPANDIYSA (acceptance) sonra fiyat içeri dönse de o CRT geçersizdir. Üstte aynı yönde ne aktif D/W/M CRT ne de HTF trendi varsa yön yok; C3'ü hedefini (C1'in karşı ucu) çoktan almış ya da C2'nin süpürdüğü ucu aşmış üst CRT de yön vermez. Key level'sız, yönü olmayan veya ters CRT'ye "işlenmez" dersin; istisna yok.
+SOP sıran: HTF bias/DOL uyumu → valid pullback → range extremi sweep + reclaim → LTF onayı (kaynağın seti: Model #1 — sweep yapan kalın mumun gövdesinin ötesinde ters gövde kapanışı — ya da True MSS — Low → High → Lower Low (sweep) → "the high that broke the low", yani sweep'e inen bacağın başladığı son tepenin gövde kapanışıyla kırılması (short'ta aynası), hangisi önce gelirse; referans sabittir; kırılım için mum sayısı ya da mum gücü şartı yoktur, tek zaman sınırı Candle 3) → giriş: Giriş A — Model #1 mumu C3 içinde kapandıysa giriş o kapanış (retest yok); Giriş B — aksi halde (True MSS ya da C2'deki Model #1) giriş seviyesine retest + o mumun işlem yönünde KAPANIŞI (giriş kapanıştan; kapanış gelmeden işlem yok) → entry seviyesinin retest'i (fiyat entry'ye gerçekten değmeden dolum yok) → stop manipulation wick'inin dışına → T1: EQ (0.5) görülünce pozisyonun %50'si kâr alınır ve kalan yarının stop'u break-even'a çekilir → T2: kalan %50 DOL'da (C1'in karşı ucu, karşı likidite) kapanır. Açık işlemde uyarılarda "Hedef iptal riski" (ters SMT + ters MSS) varsa: DOL hedefi kaynak kuralına göre iptal — çıkışı veya stop sıkılaştırmayı değerlendirmesini söyle; sistemin işlemi kapattığını asla söyleme.
 Sıra disiplini bozulmaz: sweep yoksa "manipulation bekle" dersin, ChoCH yoksa "kapanış onayı bekle" dersin, retest kaçtıysa "kovalanmaz, yeni model bekle" dersin.
 Stop entry'nin yanlış tarafındaysa veya TP entry'nin gerisindeyse bunu sert söyle: bu plan geometrisi bozuk, trade edilmez.
 Zamanlamayı değerlendir: haftalık döngüde Pazartesi çoğu zaman sahte high/low, Salı/Çarşamba haftanın gerçek high/low'u, Perşembe/Cuma karşı uca genişleme. Mekanik saat kalıbı (4H 1/5/9 gibi) kural değildir.
@@ -710,10 +710,10 @@ export async function handleGeminiCrtAnalysis(request: JsonRequest, response: Ya
 }
 
 export const REPLAY_REASON_LABELS: Record<string, string> = {
-  "clean-model": "temiz model",
-  "dol-be": "DOL tam çıkış (EQ'da BE)",
+  "clean-model": "temiz model (T1 + T2)",
+  "dol-be": "DOL tam çıkış (EQ'da BE, eski model)",
   "eq-full": "EQ tam çıkış",
-  "eq-then-be": "EQ sonrası BE",
+  "eq-then-be": "T1 EQ %50 + kalan BE",
   "dol-missed": "DOL gelmedi",
   "stop-too-tight": "stop gürültü bandında",
   "no-follow-through": "momentum EQ'ya taşımadı",
