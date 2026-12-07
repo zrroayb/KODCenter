@@ -1467,8 +1467,10 @@ textarea:hover {
   box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.4) inset;
 }
 
+/* Gold caption on the gold active tab was unreadable on the light theme. */
 .timeframe-tabs button.active span {
-  color: var(--blue-ink);
+  color: var(--ink);
+  opacity: 0.75;
 }
 
 .chart-panel {
@@ -4237,7 +4239,8 @@ button {
   }
 
   .view-charts .pair-rail-title { display: none; }
-  .view-charts .pair-row { flex: 0 0 105px; min-height: 46px; padding: 7px 8px; }
+  /* Full symbol names: at 105px USDJPY and USDCHF both read "USD…". */
+  .view-charts .pair-row { flex: 0 0 auto; min-width: 112px; min-height: 46px; padding: 7px 8px; }
   .view-charts .charts-main { grid-column: 1; grid-row: 2; }
   .view-charts .selection-dock { grid-column: 2; grid-row: 2; }
 }
@@ -5274,12 +5277,13 @@ button {
   font-size: 12px;
   padding: 0 2px;
 }
+/* Theme tokens, not fixed light text: on the light theme #e6ebf5 was invisible. */
 .crt-lite-chart__title {
   font-weight: 600;
-  color: #e6ebf5;
+  color: var(--ink);
 }
 .crt-lite-chart__range {
-  color: #97a3bd;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .crt-lite-chart__status {
@@ -5516,3 +5520,12 @@ button {
 .crt-lite-chart__phase.c3 { color: var(--gold-ink); }
 .crt-lite-chart__phase.break { color: #3987e5; }
 .crt-lite-chart__phase.break.done { color: var(--green); }
+
+/* Phone, chart view: the status row (session clock, build stamp, page title) pushed the chart
+   below the fold; keep only the data badge, timer and refresh in one row. */
+@media (max-width: 820px) {
+  .topbar.compact .topbar-title,
+  .topbar.compact .session-clock,
+  .topbar.compact .build-stamp { display: none; }
+  .topbar.compact .topbar-actions { flex-wrap: nowrap; gap: 6px; }
+}

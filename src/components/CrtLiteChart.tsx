@@ -10,6 +10,7 @@ import {
 } from "lightweight-charts";
 import type { ChartBreakLevel, ChartCrtRange } from "../lib/charts/crtRange";
 import type { Candle } from "../lib/ict/types";
+import { closedHtfCandles } from "../lib/strategies/crt/htfCrt";
 import { formatPrice } from "../lib/ict/format";
 
 type CrtLiteChartProps = {
@@ -29,6 +30,9 @@ type CrtLiteChartProps = {
   // The confirmation-TF level a candle must close beyond (ChoCH / True MSS) and its header text.
   breakLevel?: ChartBreakLevel;
   breakText?: string;
+  // Mark Candle 1 / 2 / 3 on the candles — only when this chart IS the range timeframe (on a lower
+  // timeframe a "C1" marker would sit on one small candle of the higher candle).
+  cycleMarkers?: boolean;
 };
 
 // App Candle.time is ms; lightweight-charts wants seconds.
@@ -63,8 +67,12 @@ const RANGE_COLOR = "#ffd700";
 const BREAK_COLOR = "#3987e5";
 // Open zoomed on the recent bars (not the whole history): last N candles + the right pad.
 const VISIBLE_BARS = 90;
+// With a CRT range the view opens on THAT cycle: a few candles of context before Candle 1, never
+// fewer than MIN_VISIBLE_BARS in view. 90 bars of trend squeezed a 4H/1D range into a few pixels.
+const CONTEXT_BARS_BEFORE_C1 = 20;
+const MIN_VISIBLE_BARS = 40;
 
-export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, rangeLabel, phaseText, plan, breakLevel, breakText }: CrtLiteChartProps) {
+export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, rangeLabel, phaseText, plan, breakLevel, breakText, cycleMarkers }: CrtLiteChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -129,18 +137,50 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
     };
   }, []);
 
-  // Candles.
+  // Candles. The view opens on the active CRT (Candle 1 with some context), else the last bars.
+  const focusTime = crtRange ? toSeconds(crtRange.time) : undefined;
+  useEffect(() => {
+    const series = seriesRef.current;
+    const timeScale = chartRef.current?.timeScale();
+    if (!series || !timeScale) return;
+    series.setData(padded);
+    const last = padded.length - 1;
+    let from = last - RIGHT_PAD_BARS - VISIBLE_BARS;
+    if (focusTime !== undefined) {
+      const c1 = padded.findIndex((bar) => bar.time >= focusTime);
+      if (c1 >= 0) from = Math.min(c1 - CONTEXT_BARS_BEFORE_C1, last - MIN_VISIBLE_BARS);
+    }
+    if (from > 0) timeScale.setVisibleLogicalRange({ from, to: last });
+    else timeScale.fitContent();
+  }, [padded, focusTime]);
+
+  // Candle 1 / 2 / 3 markers (range timeframe only). C3: C1 = the range candle, C2 = the last closed
+  // candle (the sweep), C3 = the forming one. C2 phase: C1 = the last closed, C2 = the forming one.
+  const markers = useMemo(() => {
+    if (!cycleMarkers || !crtRange || !candles.length) return [];
+    const sorted = [...candles].sort((a, b) => a.time - b.time);
+    const lastClosed = closedHtfCandles(sorted).at(-1);
+    const forming = sorted.at(-1) !== lastClosed ? sorted.at(-1) : undefined;
+    const marks: Array<{ time: number; text: string }> = [{ time: crtRange.time, text: "C1" }];
+    if (crtRange.phase === "c3") {
+      if (lastClosed && lastClosed.time !== crtRange.time) marks.push({ time: lastClosed.time, text: "C2" });
+      if (forming) marks.push({ time: forming.time, text: "C3" });
+    } else if (forming) {
+      marks.push({ time: forming.time, text: "C2" });
+    }
+    return marks;
+  }, [cycleMarkers, crtRange?.time, crtRange?.phase, candles]);
   useEffect(() => {
     const series = seriesRef.current;
     if (!series) return;
-    series.setData(padded);
-    const total = padded.length;
-    if (total > VISIBLE_BARS + RIGHT_PAD_BARS) {
-      chartRef.current?.timeScale().setVisibleLogicalRange({ from: total - RIGHT_PAD_BARS - VISIBLE_BARS, to: total - 1 });
-    } else {
-      chartRef.current?.timeScale().fitContent();
-    }
-  }, [padded]);
+    series.setMarkers(markers.map((mark) => ({
+      time: toSeconds(mark.time),
+      position: "aboveBar" as const,
+      color: mark.text === "C3" ? "#3987e5" : RANGE_COLOR,
+      shape: "arrowDown" as const,
+      text: mark.text
+    })));
+  }, [markers, padded]);
 
   // This tab's CRT range: High / EQ / Low from the reference candle to the right edge.
   useEffect(() => {
