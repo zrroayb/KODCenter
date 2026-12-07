@@ -109,3 +109,25 @@ NotebookLM özeti (videoların kendisi değil). Tam kaynak (NotebookLM'in madde 
 | Kabul görmüş karşı-trend fade'i bastırma (continuation acceptance) | Eski sistem | |
 | Haftalık profil (Pzt sahte, Salı/Çrş gerçek, Prş/Cuma karşı uç) | Kaynakta var, UYGULANMADI | Mekanik tanımı bilmiyorum |
 | Killzone / seans saati | Kaynakta mekanik kural yok | Motor kullanmıyor |
+
+### #3 ile karşılaştırma (2026-12-07, `crt_secrets_source_03.md`)
+
+Yukarıdaki "Kaynak" satırları Ekim özetine dayanıyordu. Sahibinin NotebookLM'inde şu an yalnız video #3
+var; ona göre:
+
+| Kural | #3 ne diyor |
+|---|---|
+| 3 mum, yalnız C3 | **Doğruladı** |
+| C2 fitille süpürüp içeride kapanır | #3'te yok |
+| 1W → 4H | **Doğruladı (tek somut eşleşme)** |
+| 1M → 1D, 1D → 1H, 4H → 15m | #3'te yok |
+| HTF bias zorunlu | Kısmen: HTF yön için kullanılır; nasıl belirleneceği yok |
+| Key level zorunlu | Net değil (likidite ya da gap hedeflenir) |
+| True MSS sırası | **Doğruladı**, LTF'de (Weekly için 4H) |
+| Model #1 tanımı | Model #1 bir giriş modeli; tanımı #3'te yok |
+| Giriş modelleri | #3: Turtle Soup, Model #1, Breaker, OTE, Kiss of Death TS (motorda Breaker ve Kiss of Death yok) |
+| Kapanış gelmeden işlem yok | #3'te yok |
+| Stop yeri | #3'te yok |
+| T1 = %50, T2 = CRT karşı ucu | **Doğruladı**; EQ'da BE/kâr kısmı yok |
+| SMT, çıkış uyarısı, haftalık profil, killzone | #3'te yok |
+| **C2, C1 ile aynı yönde başlar** | **#3'te var, motorda YOK** |
