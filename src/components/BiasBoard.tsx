@@ -3,8 +3,10 @@ import { formatPrice } from "../lib/ict/format";
 import { CLUSTER_LABEL, CLUSTER_ORDER, clusterOf, type SymbolCluster } from "../lib/ict/symbols";
 import type { ICTBias, MarketContext, MarketSymbol, StructuralBiasRead } from "../lib/ict/types";
 
-// "Bugün yönüm neresi" şeridi: her sembolün yapısal HTF okuması tek bakışta.
-// Kaynak `detectStructuralBias` — yön uydurmaz, yapı çelişkiliyse NÖTR der (Master §8).
+// Yapı şeridi: her sembolün 1D/4H yapısal okuması (HH/HL, LH/LL) tek bakışta. Bu bir BİLGİDİR, işlem
+// yönü değildir: CRT'de yön motorun (D/W/M CRT + HTF trend, CLAUDE.md §6 "tek yön kaynağı = motor"),
+// bu yüzden metin "LONG/SHORT tarafı" değil "yükseliş/düşüş yapısı" der (2026-12-07).
+// Kaynak `detectStructuralBias` — yapı çelişkiliyse NÖTR der.
 
 const TF_ORDER: Array<{ key: keyof MarketContext["biasDetail"]; label: string }> = [
   { key: "monthly", label: "1M" },
@@ -67,12 +69,12 @@ export function BiasBoard({
       const long = items.filter((item) => item.day.bias === "bullish").length;
       const short = items.filter((item) => item.day.bias === "bearish").length;
       const consensus = long && !short
-        ? { text: `${long} long — tek yönlü`, className: "bullish" }
+        ? { text: `${long} yükseliş — tek yönlü`, className: "bullish" }
         : short && !long
-          ? { text: `${short} short — tek yönlü`, className: "bearish" }
+          ? { text: `${short} düşüş — tek yönlü`, className: "bearish" }
           : long || short
-            ? { text: `${long} long / ${short} short — karışık`, className: "mixed" }
-            : { text: "yön yok", className: "neutral" };
+            ? { text: `${long} yükseliş / ${short} düşüş — karışık`, className: "mixed" }
+            : { text: "yapı net değil", className: "neutral" };
       return { cluster: cluster as SymbolCluster, items, consensus };
     })
     .filter((group) => group.items.length);
@@ -88,15 +90,15 @@ export function BiasBoard({
     <article className="panel bias-board">
       <header className="bias-board-head">
         <div>
-          <span className="eyebrow">Bugünün yönü</span>
+          <span className="eyebrow">1D + 4H yapı · bilgi (yön motordan)</span>
           <h2 className={biasClass(active.day.bias)}>
-            <BiasIcon bias={active.day.bias} /> {active.context.symbol} · {active.day.bias === "bullish" ? "LONG tarafı" : active.day.bias === "bearish" ? "SHORT tarafı" : "YÖN YOK"}
+            <BiasIcon bias={active.day.bias} /> {active.context.symbol} · {active.day.bias === "bullish" ? "yükseliş yapısı" : active.day.bias === "bearish" ? "düşüş yapısı" : "yapı net değil"}
           </h2>
           <p>{active.day.note}. {activeDaily.reasons[0]}</p>
         </div>
         <div className="bias-board-counts">
-          <span className="bullish"><strong>{bullish}</strong> long</span>
-          <span className="bearish"><strong>{bearish}</strong> short</span>
+          <span className="bullish"><strong>{bullish}</strong> yükseliş</span>
+          <span className="bearish"><strong>{bearish}</strong> düşüş</span>
           <span className="neutral"><strong>{neutral}</strong> nötr</span>
         </div>
       </header>
@@ -113,7 +115,7 @@ export function BiasBoard({
         })}
         {invalidation !== undefined && (
           <span className="bias-invalidation">
-            <small>Bu yön biter</small>
+            <small>Yapı bozulur</small>
             <strong>{formatPrice(invalidation)}</strong>
           </span>
         )}

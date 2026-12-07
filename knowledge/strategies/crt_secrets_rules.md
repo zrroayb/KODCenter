@@ -154,6 +154,17 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 5. SMT çiftleri kaynağa göre (DXY ters, gümüş, ES, YM yalnız SMT verisi).
 6. C3 açılışı ve haftalık profil: kural yok, yalnız ölçüm (huni gün kırılımı).
 
+### Açık sorular (sahibine, 2026-12-07 — cevap gelene kadar motor değişmez)
+1. **Çok bacaklı sweep'te "sweep mumu" hangisi?** Motor: kenarı İLK aşan onay mumu (Model #1 gövdesi
+   ve True MSS'in "son tepe"si buna göre). Alternatif: en uç noktayı yapan mum. Kaynak #5 "LL'yi yapan
+   son tepe" diyor ama LL birkaç bacakta oluşursa hangi mumun sayılacağını söylemiyor. Örnek:
+   NAS100 1W→4H (30 Kasım – 3 Aralık), sıra düzeltmesinden sonra Model #1 referansı 30 Kasım mumunun
+   gövdesi; gerçek tepe 3 Aralık 14:00.
+2. **C3, C2'nin ucunu aşarsa CRT geçerli mi?** Kaynak #7 örneğinde stop = C2 tepesi; C3 o tepeyi aşsa
+   stop dolardı. Motor bugün aşımı "aynı raid bacağı" sayıp stop'u yeni uca taşıyor (D/W/M yön
+   okumasında ise "C2 ucu aşıldı" = yön yok). Örnek: XAUUSD 4H short, 7 Aralık: C2 tepesi 3821.80, C3
+   3847.80'e çıktı, motor yeni uçtan Model #1 ile girdi (giriş 3817.90, stop 3851.00).
+
 ## Ölçüm geçmişi (eski "Uygulama durumu" tablosu)
 
 Aşağıdaki "Kaynak" kelimeleri 2026-12-07 öncesindeki doğrulanmamış özete göredir; güncel köken yukarıdaki tabloda.
@@ -175,3 +186,4 @@ Aşağıdaki "Kaynak" kelimeleri 2026-12-07 öncesindeki doğrulanmamış özete
 | Hedefe giderken ters SMT + ters MSS → hedef iptal | ✅ uyarı (`targetInvalidation.ts`, Telegram ÇIKIŞ UYARISI; otomatik kapatma yok) |
 | Power of 3: C3 girişi erken olmalı | ✅ kalite uyarısı (C3'ün ikinci yarısında giriş), ayrıntı `power_of_3.md` |
 | Gemini bilgi tabanı + talimatlar | ✅ `src/lib/gemini/crtKnowledge.ts`, `systemInstructions.ts`, trade mentoru prompt'u |
+| True MSS sırası: kırılım sweep ucundan sonra (yeni uç → sıra yeniden) | ✅ 2026-12-07 varsayılan (Çıkarım #5). Huni 47903898030 (48.2 gün, 12 sembol, kayma 0..3 ort.): 46.75 READY / +2.54R brüt; korumasız eski okuma (V17) 43.25 / +2.06R. Fark küçük; örnek < 30. |

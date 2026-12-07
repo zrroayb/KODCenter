@@ -124,6 +124,13 @@ export type ArchivedReady = {
   tags: Record<string, string>;
 };
 
+// Resolved = everything but "open" / "not-filled". Under the Romeo T1/T2 exit (2026-12-07) "tp1" is a
+// resolved winner (T1 at EQ, rest closed at BE); a hand-written status list missed it and showed only
+// tp2 + stops in the archive.
+export function isResolvedReady(record: Pick<ArchivedReady, "status">): boolean {
+  return record.status !== "open" && record.status !== "not-filled";
+}
+
 export function mergeReadyArchive(existing: ArchivedReady[], incoming: ArchivedReady[]): ArchivedReady[] {
   const byKey = new Map(existing.map((record) => [record.key, record]));
   for (const record of incoming) {
