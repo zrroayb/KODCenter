@@ -114,7 +114,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   Sayısal eşikler (mum sayısı, yüzde, oran), zaman dilimi eşleşmeleri ve "hangi mum / hangi seviye"
   seçimleri de buna dahil. Ölçüm (huni) yalnız onaylanmış adayı sınar; seçeneği kendisi icat etmez.
   Teknik işler (veri, alarm, test, hata düzeltme) sormadan yapılır. Her kuralın kökeni aynı dosyanın
-  "Kaynak denetimi" tablosunda tutulur (Kaynak / Sahibinin kararı / Tahmin / Bilmiyorum).
+  "Motor ↔ kaynak" tablosunda tutulur (Kaynak #n / Çıkarım / Sahibinin kararı / Tahmin / Farklı / Eksik); tam kaynak dökümü `crt_secrets_source_all.md`.
 - **Tek yön kaynağı = motor** (`context.crt.selectedBias.direction` veya seçili
   `signal.direction`). UI/grafik yardımcıları buna TABİ olmalı, asla ters yön
   göstermemeli (bkz. `CrtLiteChart` — geometrik etiketler motora tabi kılındı).
@@ -319,3 +319,5 @@ Rules:
 - 2026-12-07 — Romeo kaynağı: sahibinin NotebookLM'inden katı kurallarla döküm alındı; notebook'ta yalnız video **#3** vardı. `knowledge/strategies/crt_secrets_source_03.md` (döküm) + `crt_secrets_rules.md`'ye "#3 ile karşılaştırma" tablosu. #3 doğruladı: 3 mum / yalnız C3, **Weekly → 4H** (tek somut eşleşme), True MSS sırası, T1 %50 + T2 karşı uç. #3'te yok: 1M→1D, 1D→1H, 4H→15m, C2 kapanış kuralı, Model #1 tanımı, kapanış onayı, stop, SMT, killzone, haftalık profil. #3'te olup motorda olmayan: "C2, C1 ile aynı yönde başlar", Breaker ve Kiss of Death Turtle Soup girişleri. Motor değişmedi; sahibine soruldu.
 
 - 2026-12-07 — Sahibinin kararı: **4H → 15m READY'leri Telegram'a gitmez** (`ALERT_DISABLED_RANGE_TFS`, `scanRuntime.ts` `alertableReadySignals`). Gerekçe: #3'teki tek somut eşleşme Weekly → 4H; 4H → 15m kaynakta yok ve ölçümde zararda (20 işlem, −5.2R). Motor bu setup'ları bulmaya, sitede göstermeye devam eder; huni ölçmeye devam eder. 1D/1W/1M alarmları aynı. Kaynak araştırması için `www.youtube.com` erişimli kişisel ortam "KODCenter" oluşturuldu (bu oturum taşınamadı; sonraki oturumlar seçebilir).
+
+- 2026-12-07 — Romeo kaynağının tamamı (10 video) NotebookLM'den katı kurallarla alındı: `knowledge/strategies/crt_secrets_source_all.md` (7 parça döküm). `crt_secrets_rules.md` tam döküme göre yeniden yazıldı (her kural video numarasıyla) + "Motor ↔ kaynak" tablosu. Bulgular: TF eşleşmesi 1M→1D / 1W→4H / 1D→1H doğrulandı, 4H'nin onay TF'si kaynakta net değil (15m "ileri düzey"); kaynakla FARKLI: T1'de "her zaman kâr al" (motor yalnız BE yapıyor, BE kaynakta yok), True MSS'te kırılan seviye "LL'yi yapan son tepe" (motor aradaki en uç noktayı alıyor), giriş C3 açılışında (motor C3'ün tamamı); EKSİK: mum açılış fiyatı key level, haftalık profil, Kiss of Death, kaynaktaki SMT çiftleri (DXY, gümüş, ES, YM); kaynakta YOK (bizim sayılarımız): ChoCH 12/16 mum, kırılım mumu gücü, key level "3 mum" + yakınlık, net RR ≥ 1, range fitili, PD kapısı (T1'den çıkarım). Motor DEĞİŞMEDİ; 6 karar sahibine soruldu.
