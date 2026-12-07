@@ -42,7 +42,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 342 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 344 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -335,4 +335,6 @@ Rules:
 - 2026-12-07 — Fazlalık/eksik turu (kural değişmedi): grafik ekranındaki "Piyasa bağlamı" kutusundan motorun kullanmadığı DOL / PD Zone / Killzone / Rejim kutucukları çıktı, yerine "Haber" ve **haftalık profil notu** (CRT Secrets #1, NY günü; `src/lib/session/weeklyProfile.ts`, yalnız bilgi — kapı/puan değil) geldi. Ana sayfa: sinyal kutucuğu "N READY · M WATCH" + "erken aday (radarda)"; replay kutucuğu 30 işlemden azken PF göstermiyor ("karar için yetersiz"). Backtest ekranındaki sabit "seed" metrikleri "ön tahmin" diye etiketlendi. Tarama ekranı: son setup nedeni sembol/TF önekli, "DOL RR". Açık işlem metni T1/T2. Journal ekranına Romeo'nun evrensel journal kuralı (#7). Ölü kod: hiçbir yerde import edilmeyen `intelligence/biasEngine.ts` ve `intelligence/setupGovernance.ts` silindi (yalnız kendi testleri kullanıyordu). 342 test + 1 atlanan.
 
 - 2026-12-07 — Ana sayfadaki "Bugünün yönü" şeridi motordan bağımsız 1D+4H yapı okumasıyla "SHORT tarafı / LONG tarafı" diyordu; CRT'de yön motorun (D/W/M CRT + HTF trend) olduğu için §6'daki "tek yön kaynağı = motor" kuralına aykırıydı ve motorun READY yönüyle çelişebiliyordu. Şerit artık bilgi: "1D + 4H yapı · bilgi (yön motordan)", "yükseliş/düşüş yapısı", "Yapı bozulur". Hesap değişmedi.
+
+- 2026-12-07 — Alarm defteri sunucu sağlığını da yazıyor: `alert-ledger` her koşuda `/api/health` okur, README'nin başına "tarama açık, son koşu N dk önce (çıkış 0)" / "tarama KAPALI (neden)" / "HATA" / "GECİKMİŞ" + eksik ayar adları (değer yok) satırını koyar (`healthLine`). Render logu olmadan alarm akışının çalıştığı defterden görülür. 344 test + 1 atlanan.
 

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAlertStore } from "../../server/alertGate";
 import { telegramCaption } from "../../server/telegram";
-import { scoreAlert } from "../../scripts/alert-ledger";
+import { healthLine, scoreAlert } from "../../scripts/alert-ledger";
 import type { Candle } from "../lib/ict/types";
 
 // Alert ledger + /10 rating + entry type in the message (2026-12-07).
@@ -71,5 +71,22 @@ describe("Telegram message: rating out of 10 and entry type", () => {
     expect(caption).toContain("T1 EQ");
     expect(caption).toContain("%50 kâr al");
     expect(caption).toContain("T2 DOL");
+  });
+});
+
+describe("alert ledger server health line", () => {
+  const now = Date.parse("2026-12-07T20:00:00Z");
+  it("says the scan runs and when it last ran", () => {
+    const line = healthLine({ uptimeSec: 3600, scan: { enabled: true, lastRunAt: "2026-12-07T19:57:00Z", lastExit: 0, intervalMin: 5, lastResult: "READY 0" }, config: { scanToken: true, telegramBot: true } }, now);
+    expect(line).toContain("tarama açık, son koşu 3 dk önce (çıkış 0)");
+    expect(line).toContain("ayarlar tam");
+    expect(line).not.toContain("HATA");
+  });
+  it("flags a stopped, failing or late scan and missing settings", () => {
+    expect(healthLine({ scan: { enabled: false, disabledReason: "SCAN_TOKEN missing on the server" }, config: { scanToken: false } }, now))
+      .toContain("tarama KAPALI (SCAN_TOKEN missing on the server)");
+    expect(healthLine({ scan: { enabled: true, lastRunAt: "2026-12-07T19:00:00Z", lastExit: 1, intervalMin: 5 }, config: { telegramChat: false } }, now))
+      .toMatch(/HATA — GECİKMİŞ · .*eksik ayar: telegramChat/);
+    expect(healthLine(undefined, now)).toContain("okunamadı");
   });
 });

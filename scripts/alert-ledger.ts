@@ -71,7 +71,33 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
 const STATUS_TR: Record<string, string> = { tp1: "T1 + BE", tp2: "DOL ✓", breakeven: "BE (0R)", stopped: "Stop", open: "açık" };
 const iso = (time: number) => new Date(time).toISOString().slice(0, 16).replace("T", " ");
 
-function report(entries: LedgerEntry[]): string {
+// Server health from /api/health: is the 5-minute scan loop running, and did its last run work?
+// Shown at the top of the ledger so the owner can check alerts are flowing without Render's logs.
+export type ServerHealth = {
+  startedAt?: string;
+  uptimeSec?: number;
+  scan?: { enabled?: boolean; disabledReason?: string; lastRunAt?: string; lastExit?: number | null; lastResult?: string; intervalMin?: number };
+  config?: Record<string, boolean>;
+};
+
+export function healthLine(health: ServerHealth | undefined, now: number): string {
+  if (!health) return "**Sunucu:** /api/health okunamadı (sunucu kapalı ya da uyuyor olabilir).";
+  const scan = health.scan ?? {};
+  const missing = Object.entries(health.config ?? {}).filter(([, ok]) => !ok).map(([key]) => key);
+  const age = scan.lastRunAt ? Math.round((now - Date.parse(scan.lastRunAt)) / 60000) : undefined;
+  const scanText = !scan.enabled
+    ? `tarama KAPALI (${scan.disabledReason ?? "neden yok"})`
+    : scan.lastRunAt
+      ? `tarama açık, son koşu ${age} dk önce (çıkış ${scan.lastExit ?? "?"})${scan.lastExit === 0 ? "" : " — HATA"}${typeof age === "number" && age > 3 * (scan.intervalMin ?? 5) ? " — GECİKMİŞ" : ""}`
+      : "tarama açık, henüz koşmadı";
+  const uptime = typeof health.uptimeSec === "number" ? `${Math.round(health.uptimeSec / 60)} dk açık` : "açık kalma süresi yok";
+  return [
+    `**Sunucu (${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC):** ${scanText} · ${uptime}${missing.length ? ` · eksik ayar: ${missing.join(", ")}` : " · ayarlar tam"}`,
+    scan.lastResult ? `\n> Son tarama: ${scan.lastResult.replace(/\n/g, " ").slice(0, 200)}` : ""
+  ].join("");
+}
+
+function report(entries: LedgerEntry[], health?: ServerHealth): string {
   const ready = entries.filter((entry) => (entry.alertKind ?? "ready") === "ready");
   const closed = ready.filter((entry) => entry.result && entry.result.status !== "open");
   const total = closed.reduce((sum, entry) => sum + (entry.result?.r ?? 0), 0);
@@ -83,6 +109,8 @@ function report(entries: LedgerEntry[]): string {
     "çıkış kuralıyla 15m mumlardan. 2026-12-07'den itibaren (Romeo T1): EQ öncesi stop −1R; EQ'da %50 kâr,",
     "kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,",
     "tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.",
+    "",
+    healthLine(health, Date.now()),
     "",
     `**READY: ${ready.length} · sonuçlanan ${closed.length} · DOL ${count("tp2")} / T1+BE ${count("tp1")} / BE ${count("breakeven")} / stop ${count("stopped")} · toplam ${total >= 0 ? "+" : ""}${total.toFixed(2)}R · ortalama ${closed.length ? (total / closed.length).toFixed(2) : "—"}R**`,
     closed.length < 30 ? `\n> ${30 - closed.length} sonuçlanmış işlem daha gerekiyor (karar eşiği 30).` : "",
@@ -102,6 +130,7 @@ async function main() {
   mkdirSync(dir, { recursive: true });
   const ledger: LedgerEntry[] = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
   const byKey = new Map(ledger.map((entry) => [entry.dedupeKey, entry]));
+  const health = await fetch(`${base}/api/health`).then((res) => res.ok ? res.json() as Promise<ServerHealth> : undefined).catch(() => undefined);
   const response = await fetch(`${base}/api/live-alerts?scope=all`);
   const body = await response.json() as { alerts?: AlertRecord[] };
   let added = 0;
@@ -121,7 +150,7 @@ async function main() {
     if (batch.errors.length) console.error(`Veri hatası: ${batch.errors.join(" | ")}`);
   }
   writeFileSync(file, `${JSON.stringify(entries.sort((a, b) => a.sentAt - b.sentAt), null, 1)}\n`);
-  writeFileSync(join(dir, "README.md"), `${report(entries)}\n`);
+  writeFileSync(join(dir, "README.md"), `${report(entries, health)}\n`);
   console.log(`Defter: ${entries.length} kayıt (${added} yeni), ${pending.length} sonuç güncellendi.`);
 }
 
