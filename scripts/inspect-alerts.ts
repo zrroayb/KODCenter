@@ -115,6 +115,20 @@ async function main() {
     }
   }
   if (!seen.size) out("Bu pencerede READY yok.");
+  // Current state (2026-12-07): what the engine says NOW for each symbol — stage, entry, the first
+  // blockers and the outcome — so "why is X not READY / not alerted" is answered from the same data.
+  out("", "## Şu an motor ne diyor (son tarama)", "", "| Sembol | Anchor | Yön | Aşama | Giriş | Sonuç | İlk engeller |", "|---|---|---|---|---|---|---|");
+  const lastContexts = attachSmtDivergences(markets
+    .map((market) => ({ market, timeframes: __runtimeReplayInternals.timeframesAt(market, end) }))
+    .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
+  smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, end) })));
+  for (const context of lastContexts.filter((item) => wanted.includes(item.symbol))) {
+    for (const signal of crtStrategy.scan({ context, settings }).signals) {
+      if (!signal.crtAnchor) continue;
+      const blockers = signal.governance.blockers.slice(0, 3).map((item) => item.replace(/\|/g, "/").slice(0, 110)).join(" · ") || "—";
+      out(`| ${signal.symbol} | ${signal.crtAnchor.rangeTf}→${signal.crtAnchor.confirmTf} | ${signal.direction} | ${signal.stage} | ${px(signal.plan.entry)} (${signal.plan.entryStatus}) | ${signal.outcome?.status ?? "-"}: ${(signal.outcome?.summary ?? "").replace(/\|/g, "/").slice(0, 90)} | ${blockers} |`);
+    }
+  }
   const report = lines.join("\n");
   console.log(report);
   if (option("out")) writeFileSync(option("out")!, report);
