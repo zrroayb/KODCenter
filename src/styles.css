@@ -5034,7 +5034,7 @@ button {
   }
 }
 
-/* Bugünün yönü şeridi — dashboard'un en üstünde tek bakışta HTF yön okuması. */
+/* 1D + 4H yapı şeridi — bilgi; işlem yönü motordan (CLAUDE.md §6). */
 .bias-board {
   display: grid;
   gap: 12px;
