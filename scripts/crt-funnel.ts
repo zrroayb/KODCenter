@@ -16,6 +16,7 @@
 //   seçenekler: --days 30  --every 4  --out funnel.md  --json funnel.json
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadBinanceLongMarket } from "./binanceLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
 import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
@@ -165,6 +166,19 @@ async function loadMarkets(): Promise<DemoMarket[]> {
   if (input) {
     if (SMT_SYMBOLS.length && existsSync(smtSidecar(input))) smtMarkets = JSON.parse(readFileSync(smtSidecar(input), "utf8")) as DemoMarket[];
     return JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
+  }
+  if (option("binance-long")) {
+    // Long crypto history (Binance pages back past Yahoo's 60-day 15m window). Crypto SMT pair BTC–ETH
+    // is inside the set itself; no smt-only symbols needed.
+    const longDays = Number(option("binance-long"));
+    const symbols = (option("symbols") ?? "BTCUSD,ETHUSD,XRPUSD,BNBUSD,SOLUSD").split(",") as MarketSymbol[];
+    const markets: DemoMarket[] = [];
+    for (const symbol of symbols) {
+      markets.push(await loadBinanceLongMarket(symbol, longDays));
+      console.error(`${symbol}: ${markets.at(-1)!.timeframes.m15.length} m15 mumu`);
+    }
+    if (option("save")) writeFileSync(option("save")!, JSON.stringify(markets));
+    return markets;
   }
   if (flag("yahoo")) {
     // Small sequential batches, like cloud-scan: Yahoo is more stable that way.

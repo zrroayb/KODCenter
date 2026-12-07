@@ -133,3 +133,16 @@ describe("New York-close daily (FX/futures CRT Candle 1)", () => {
     expect(merged[2].high).toBe(150);
   });
 });
+
+describe("last week closes when the new week's first session opens (2026-12-07)", () => {
+  it("marks last week closed on Monday while Monday's New York session is still forming", () => {
+    // NY-close daily sessions open 22:00 UTC the evening before their trade day.
+    const sessions = [
+      Date.UTC(2026, 10, 29, 22), Date.UTC(2026, 10, 30, 22), Date.UTC(2026, 11, 1, 22), Date.UTC(2026, 11, 2, 22), Date.UTC(2026, 11, 3, 22), // Mon–Fri week of Nov 30
+      Date.UTC(2026, 11, 6, 22) // Monday Dec 7 session, opened Sunday 22:00 UTC, still forming
+    ];
+    const daily = sessions.map((time, index) => ({ time, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1, closed: index < sessions.length - 1 }));
+    const weekly = aggregateCandles(daily, "1w", { sundayOpensWeek: true });
+    expect(weekly.map((candle) => [new Date(candle.time).toISOString().slice(0, 10), candle.closed])).toEqual([["2026-11-30", true], ["2026-12-07", false]]);
+  });
+});

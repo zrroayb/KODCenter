@@ -45,7 +45,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 354 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 355 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -352,4 +352,6 @@ Rules:
 - 2026-12-07 — **NAS100 haftalık CRT neden gelmedi** (sahibi sordu): READY 7 Aralık 02:00'de doldu (1W→4H short, giriş 26887). O saatte canlı motor eskiydi (12/16 mum penceresi, onay 30 Kasım'da kaldığı için reddetti); yeni motor ~16:20'de deploy olunca READY oldu ama sunucu döngüsü yeniden başlamadan sonra yalnız son 90 dk'da dolan READY'leri gönderiyordu; GitHub yedek taraması 16:13'ten sonra koşmadı (cron günde ~4). Hiçbir yol göndermedi. Düzeltme: sunucu döngüsü her taramada herkese açık alarm defterinden gönderilmiş anahtarları okur (`seedSentStateFromLedger`, `ALERT_LEDGER_URL`); okunduysa yaş sınırı yok, geç görülen READY "GEÇ ALARM: giriş … UTC'de doldu (X sa önce) — fiyatı kontrol et, kovalama" satırıyla gider (`lateLine`, payload `filledAt`). Defter okunamazsa eski 90 dk sınırı. 353 test + 1 atlanan.
 
 - 2026-12-07 — **Kaçan alarm kontrolü** (sahibinin onayıyla, NAS100 dersi): `alert-ledger` her koşuda güncel motoru son 3 günde 15 dk adımla canlı tarama gibi oynatır (`replayReadys`), Telegram'a gitmesi gereken her READY'yi (`ALERT_DISABLED_RANGE_TFS` dışı) defterdeki dedupe anahtarlarıyla karşılaştırır (`missedAlerts`; son 30 dk'da ilk görülenler hariç) ve gönderilmemişleri README'nin başına "⚠ KAÇAN ALARM" tablosu olarak yazar (`missed.json`). Böyle bir kaçırmayı artık sistem söyler. 354 test + 1 atlanan.
+
+- 2026-12-07 — **Asıl kök neden (NAS100 haftalık CRT canlıda hiç oluşmadı):** `aggregateCandles` bir kovayı yalnız "son kaynak mumun kapanışı kovanın nominal bitişini geçti mi" diye kapalı sayıyordu. FX/vadeli haftası Pazartesi 00:00 UTC etiketli ama yeni haftanın ilk NY seansı Pazar 22:00 UTC açılıp Pazartesi 22:00'ye kadar oluşuyor → geçen hafta bütün Pazartesi `closed=false`, motor C2'yi "henüz kapanmadı" sayıp haftalık CRT'yi ve D/W/M yönünü görmüyordu (replay yolu `withFormingCandle` ile doğruydu → inceleme READY dedi, canlı demedi). Düzeltme: arkasından yeni kova başlamışsa önceki kova kapanmış (tüm zaman dilimleri). `alert-inspect` canlı tarama yolunu (cloud-scan ile aynı) ve iki yolun 1w/1d/4h mumlarını da döküyor; doğrulama koşusu 47916661353: canlı yol "Telegram'a gidecek READY: NAS100 1w short". Ayrıca ölçüm: `crt-long-backtest.yml` (Binance'ten 1 yıl kripto, sayfalı; `scripts/binanceLongHistory.ts`, huni `--binance-long`). 355 test + 1 atlanan.
 

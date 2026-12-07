@@ -21,7 +21,7 @@ function sourceStep(candles: Candle[]): number {
   return diffs[Math.floor(diffs.length / 2)] ?? 0;
 }
 
-function mergeBucket(bucket: Candle[], bucketTime: number, targetTimeframe: Timeframe, latestSourceClose: number): Candle {
+function mergeBucket(bucket: Candle[], bucketTime: number, targetTimeframe: Timeframe, latestSourceClose: number, laterBucketExists = false): Candle {
   const first = bucket[0];
   const last = bucket[bucket.length - 1];
   return {
@@ -31,7 +31,12 @@ function mergeBucket(bucket: Candle[], bucketTime: number, targetTimeframe: Time
     low: Math.min(...bucket.map((candle) => candle.low)),
     close: last.close,
     volume: bucket.reduce((sum, candle) => sum + candle.volume, 0),
-    closed: bucket.every((candle) => candle.closed !== false) && bucketEnd(bucketTime, targetTimeframe) <= latestSourceClose
+    // A bucket is over once a LATER bucket has started, whatever its nominal end says: an FX/futures
+    // week labeled Monday 00:00 UTC ends at its nominal end, but the next week's first New York
+    // session opens Sunday 22:00 UTC and stays forming until Monday 22:00 — the old end-only test kept
+    // LAST week "forming" all Monday, so every weekly CRT was blind on Candle 3's first day (2026-12-07,
+    // NAS100 1W→4H READY never alerted).
+    closed: bucket.every((candle) => candle.closed !== false) && (laterBucketExists || bucketEnd(bucketTime, targetTimeframe) <= latestSourceClose)
   };
 }
 
@@ -104,9 +109,8 @@ export function aggregateCandles(candles: Candle[], targetTimeframe: Timeframe, 
     buckets.set(bucketTime, bucket);
   }
 
-  return [...buckets.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([bucketTime, bucket]) => mergeBucket(bucket, bucketTime, targetTimeframe, latestSourceClose));
+  const entries = [...buckets.entries()].sort(([a], [b]) => a - b);
+  return entries.map(([bucketTime, bucket], index) => mergeBucket(bucket, bucketTime, targetTimeframe, latestSourceClose, index < entries.length - 1));
 }
 
 export function trimCandles(candles: Candle[], count: number): Candle[] {
