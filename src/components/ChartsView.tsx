@@ -88,13 +88,13 @@ function MarketContextPanel({ context, signals }: { context: MarketContext; sign
         <div><span>PD Zone</span><strong>{context.premiumDiscount.zone}</strong></div>
         <div><span>Killzone</span><strong>{activeKillzone}</strong></div>
         <div><span>SMT</span><strong>{smt ? `${smt.direction} vs ${smt.partner}` : "yok"}</strong></div>
-        <div><span>Sinyal</span><strong>{signals.length} / {ready} ready</strong></div>
+        <div><span>Sinyal</span><strong>{signals.length} sinyal · {ready} READY</strong></div>
         <div><span>Rejim</span><strong>{context.regime.type}</strong></div>
         <div><span>Event</span><strong>{context.eventRisk.level}</strong></div>
         <div><span>Veri güveni</span><strong>{context.dataConfidence.grade} · {context.dataConfidence.score}</strong></div>
       </div>
       <section className="details-section">
-        <h3>CRT Range</h3>
+        <h3>4H CRT range (genel bağlam)</h3>
         <p>High {formatPrice(context.crt.activeRange.high)} · EQ {formatPrice(context.crt.activeRange.midpoint)} · Low {formatPrice(context.crt.activeRange.low)}</p>
         <p>{context.crt.selectedBias.summary}</p>
         <p>{context.regime.summary}</p>
@@ -235,6 +235,7 @@ export function ChartsView({
           plan={activeSelectedSignal?.plan}
           breakLevel={breakLevel}
           breakText={breakLevel ? breakLevelText(breakLevel, formatPrice) : undefined}
+          cycleMarkers={!showSignalRange && RANGE_SOURCE[activeTab].tab === activeTab}
         />
       </div>
       <div className={activeSelectedSignal ? "selection-dock" : "selection-dock context-strip"}>
