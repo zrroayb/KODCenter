@@ -18,6 +18,7 @@ export type ReadyTelegramPayload = {
   raidClosed?: boolean;
   grade?: string;
   score?: number;
+  entryType?: "A" | "B";
   stage?: string;
   entry?: number;
   stopLoss?: number;
@@ -56,7 +57,9 @@ export function telegramCaption(payload: ReadyTelegramPayload) {
   return [
     `<b>${priorityTag}</b> ${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())}`,
     // plan.rr is the EXIT's net RR (CRT: full close at DOL, stop to break-even at EQ).
-    `${escapeHtml(payload.grade ?? "-")} · Score ${payload.score ?? "-"} · Net RR ${formatTelegramR(payload.rr)}${(payload.strategyId ?? "crt") === "crt" ? " (çıkış DOL)" : ""}`,
+    // Rating out of 10 = the engine score / 10 (quality only; it sets the grade, not READY).
+    `Puan <b>${typeof payload.score === "number" ? (payload.score / 10).toFixed(1) : "-"}/10</b> · ${escapeHtml(payload.grade ?? "-")} · Net RR ${formatTelegramR(payload.rr)}${(payload.strategyId ?? "crt") === "crt" ? " (çıkış DOL)" : ""}`,
+    ...(payload.entryType === "A" ? ["Giriş A: Model #1 kapanışı (C3 içinde, retest yok)"] : payload.entryType === "B" ? ["Giriş B: seviyeye retest + işlem yönünde kapanış"] : []),
     ...(riskLine ? [riskLine] : []),
     "",
     `Entry: <b>${formatTelegramPrice(payload.entry)}</b>`,
@@ -205,5 +208,8 @@ export function handleLiveAlerts(request: JsonRequest, response: YahooProxyRespo
     jsonResponse(response, 405, { status: "error", error: "Method not allowed" });
     return;
   }
-  jsonResponse(response, 200, { status: "ok", alerts: alertStoreFor(env).recent() });
+  // ?scope=all → every sent alert still held (7 days), for the alert ledger; default = last 24h.
+  const all = /[?&]scope=all\b/.test(request.url ?? "");
+  const store = alertStoreFor(env);
+  jsonResponse(response, 200, { status: "ok", alerts: all ? store.history() : store.recent() });
 }

@@ -28,6 +28,8 @@ export type TelegramReadyAlertPayload = {
   managementRR?: number;
   extensionRR?: number;
   reasons: string[];
+  // Romeo entry path: "A" = Model #1 close inside Candle 3, "B" = retest + close.
+  entryType?: "A" | "B";
   riskPct?: number;
   priority?: "high" | "normal" | "low";
   rangeTf?: string;
@@ -57,6 +59,7 @@ export type TelegramAlertRecord = {
   rr: number;
   reasons: string[];
   alertKind: "ready" | "exit";
+  entryType?: "A" | "B";
   rangeTf?: string;
   confirmTf?: string;
   currentStage?: SignalStage;
@@ -121,6 +124,11 @@ function genericReadyReasons(signal: TradingSignal): string[] {
   return Array.from(new Set(reasons)).slice(0, 6);
 }
 
+function entryTypeOf(signal: TradingSignal): "A" | "B" | undefined {
+  const value = signal.evidence.find((item) => item.id === "entry")?.metadata?.entryModel;
+  return value === "A" || value === "B" ? value : undefined;
+}
+
 function readyReasons(signal: TradingSignal): string[] {
   const reasons = signal.strategyId === "crt" ? crtReadyReasons(signal) : genericReadyReasons(signal);
   const correlation = correlationNote(signal);
@@ -156,6 +164,7 @@ export function buildTelegramReadyAlertPayload(signal: TradingSignal): TelegramR
     managementRR: signal.plan.managementRR,
     extensionRR: signal.plan.extensionRR,
     reasons: readyReasons(signal),
+    entryType: entryTypeOf(signal),
     riskPct,
     priority,
     tradeContext: buildGeminiTradeCommentaryPayload(signal)
@@ -202,6 +211,7 @@ export function telegramAlertRecordFromPayload(
     alertKind: payload.alertKind ?? "ready",
     rangeTf: payload.rangeTf,
     confirmTf: payload.confirmTf,
+    entryType: payload.entryType,
     currentStage: payload.stage,
     lastSeenAt: sentAt
   };

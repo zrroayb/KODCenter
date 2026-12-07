@@ -21,6 +21,7 @@
     "scripts/crt-funnel.ts",
     "scripts/crt-funnel-summary.ts",
     "scripts/crt-quality.ts",
-    "scripts/inspect-alerts.ts"
+    "scripts/inspect-alerts.ts",
+    "scripts/alert-ledger.ts"
   ]
 }

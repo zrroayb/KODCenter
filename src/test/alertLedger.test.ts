@@ -1,0 +1,54 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createAlertStore } from "../../server/alertGate";
+import { telegramCaption } from "../../server/telegram";
+import { scoreAlert } from "../../scripts/alert-ledger";
+import type { Candle } from "../lib/ict/types";
+
+// Alert ledger + /10 rating + entry type in the message (2026-12-07).
+const M15 = 15 * 60 * 1000;
+const t0 = Date.UTC(2026, 11, 7, 10);
+const bar = (i: number, high: number, low: number, close = (high + low) / 2): Candle =>
+  ({ time: t0 + i * M15, open: close, high, low, close, volume: 1, closed: true });
+const shortAlert = { dedupeKey: "k", symbol: "XRPUSD", direction: "short", sentAt: t0 + 60_000, entry: 100, stopLoss: 102, targets: [98, 94], rr: 3 };
+
+describe("alert ledger scoring (live exit rule)", () => {
+  it("DOL reached = full DOL R", () => {
+    const result = scoreAlert(shortAlert, [bar(0, 100.5, 99), bar(1, 99.5, 97.5), bar(2, 98, 93.8)]);
+    expect(result.status).toBe("tp2");
+    expect(result.r).toBe(3);
+  });
+  it("EQ printed then back to entry = 0R", () => {
+    expect(scoreAlert(shortAlert, [bar(0, 100.5, 97.9), bar(1, 100.2, 99)]).status).toBe("breakeven");
+  });
+  it("stop before EQ = −1R; stop and target in one candle counts as stop", () => {
+    expect(scoreAlert(shortAlert, [bar(0, 102.1, 99.5)]).r).toBe(-1);
+    expect(scoreAlert(shortAlert, [bar(0, 102.1, 93)]).status).toBe("stopped");
+  });
+  it("no result yet = open, marked to the last close", () => {
+    const result = scoreAlert(shortAlert, [bar(0, 100.5, 99.4, 99)]);
+    expect(result.status).toBe("open");
+    expect(result.r).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe("server keeps the full 7-day history for the ledger", () => {
+  it("history() returns sent records older than the 24h UI window", () => {
+    const store = createAlertStore(join(mkdtempSync(join(tmpdir(), "ledger-")), "log.json"));
+    store.claim("old", 1_000);
+    store.markSent("old", { dedupeKey: "old" }, 1_000);
+    const twoDays = 1_000 + 2 * 24 * 60 * 60 * 1000;
+    expect(store.recent(twoDays)).toHaveLength(0);
+    expect(store.history(twoDays)).toHaveLength(1);
+  });
+});
+
+describe("Telegram message: rating out of 10 and entry type", () => {
+  it("shows Puan x/10 and Giriş A/B", () => {
+    const caption = telegramCaption({ symbol: "XRPUSD", direction: "short", grade: "A", score: 84, rr: 1.88, strategyId: "crt", entry: 1, stopLoss: 1.1, targets: [0.9, 0.8], entryType: "B" } as never);
+    expect(caption).toContain("Puan <b>8.4/10</b>");
+    expect(caption).toContain("Giriş B");
+  });
+});
