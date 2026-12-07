@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAlertStore } from "../../server/alertGate";
 import { telegramCaption } from "../../server/telegram";
-import { healthLine, scoreAlert } from "../../scripts/alert-ledger";
-import type { Candle } from "../lib/ict/types";
+import { healthLine, missedAlerts, scoreAlert } from "../../scripts/alert-ledger";
+import { readyTelegramDedupeKey } from "../lib/telegram/alertPayload";
+import type { Candle, TradingSignal } from "../lib/ict/types";
 
 // Alert ledger + /10 rating + entry type in the message (2026-12-07).
 const M15 = 15 * 60 * 1000;
@@ -92,5 +93,28 @@ describe("alert ledger server health line", () => {
     expect(healthLine({ scan: { enabled: true, lastRunAt: "2026-12-07T19:00:00Z", lastExit: 1, intervalMin: 5 }, config: { telegramChat: false } }, now))
       .toMatch(/HATA — GECİKMİŞ · .*eksik ayar: telegramChat/);
     expect(healthLine(undefined, now)).toContain("okunamadı");
+  });
+});
+
+describe("missed-alert check", () => {
+  const now = Date.parse("2026-12-07T21:00:00Z");
+  const signal = (symbol: string, rangeTf: string, stage = "ready") => ({
+    symbol, direction: "short", stage, strategyId: "crt",
+    crtAnchor: { rangeTf, confirmTf: "4h", rangeHigh: 27137, rangeLow: 25027.5 },
+    plan: { entry: 26887 }
+  }) as unknown as TradingSignal;
+  it("lists an alertable READY whose key is not in the ledger, once", () => {
+    const nas = signal("NAS100", "1w");
+    const sent = signal("XAUUSD", "1d");
+    const readys = [
+      { signal: nas, time: Date.parse("2026-12-07T02:00:00Z") },
+      { signal: nas, time: Date.parse("2026-12-07T02:15:00Z") },
+      { signal: sent, time: Date.parse("2026-12-07T03:00:00Z") },
+      { signal: signal("BNBUSD", "4h"), time: Date.parse("2026-12-07T03:00:00Z") },
+      { signal: signal("EURUSD", "1d"), time: now - 10 * 60000 },
+      { signal: signal("GBPUSD", "1d", "watch"), time: Date.parse("2026-12-07T03:00:00Z") }
+    ];
+    const missed = missedAlerts(readys, new Set([readyTelegramDedupeKey(sent)]), now);
+    expect(missed.map((item) => [item.symbol, item.rangeTf, item.firstReady])).toEqual([["NAS100", "1w", Date.parse("2026-12-07T02:00:00Z")]]);
   });
 });
