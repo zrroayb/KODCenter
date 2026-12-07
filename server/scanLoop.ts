@@ -30,9 +30,12 @@ export function startServerScanLoop(env: { SCAN_TOKEN?: string }, port?: number)
         CLOUD_SCAN_URL: baseUrl,
         SCAN_TOKEN: env.SCAN_TOKEN,
         ALERT_STATE_PATH: ".data/sent-alerts.json",
-        // After a restart the sent-alert memory is gone; only READYs filled in the last 90 minutes
-        // are posted, so an old still-READY setup is not sent twice.
-        ALERT_MAX_AGE_MIN: "90"
+        // After a restart the sent-alert memory is gone. Normally it is re-seeded from the public
+        // ledger below; only if the ledger cannot be read are READYs limited to fills of the last 90
+        // minutes, so an old still-READY setup is not sent twice.
+        ALERT_MAX_AGE_MIN: "90",
+        // Public ledger of sent alerts (alert-ledger branch): dedupe memory that survives restarts.
+        ALERT_LEDGER_URL: process.env.ALERT_LEDGER_URL ?? "https://raw.githubusercontent.com/zrroayb/KODCenter/alert-ledger/alerts.json"
       },
       stdio: ["ignore", "pipe", "pipe"]
     });
