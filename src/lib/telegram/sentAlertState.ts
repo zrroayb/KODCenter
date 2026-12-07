@@ -21,6 +21,21 @@ export function parseSentAlertState(raw: string | undefined, now = Date.now()): 
   }
 }
 
+// The public alert ledger (alert-ledger branch, alerts.json) holds every alert ever sent. The in-server
+// scan loses its own memory on every Render restart; seeding from the ledger lets it send a READY it
+// first sees late (e.g. after a deploy) without re-sending one Telegram already has (2026-12-07).
+export function seedSentStateFromLedger(state: SentAlertState, ledger: unknown, now = Date.now()): number {
+  if (!Array.isArray(ledger)) return 0;
+  let added = 0;
+  for (const entry of ledger as Array<{ dedupeKey?: unknown; sentAt?: unknown }>) {
+    if (typeof entry?.dedupeKey !== "string" || typeof entry.sentAt !== "number") continue;
+    if (now - entry.sentAt > SENT_ALERT_RETENTION_MS || state[entry.dedupeKey]) continue;
+    state[entry.dedupeKey] = entry.sentAt;
+    added += 1;
+  }
+  return added;
+}
+
 // Server answers that mean "Telegram has this alert": record it so the next run never re-posts.
 export function alertWasDelivered(status: string | undefined): boolean {
   return status === "sent" || status === "duplicate";

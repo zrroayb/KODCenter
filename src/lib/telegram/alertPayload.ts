@@ -33,6 +33,8 @@ export type TelegramReadyAlertPayload = {
   // Exit rule the alert was sent under (2026-12-07): "eq-partial-be" = T1 half at EQ + stop BE,
   // rest to DOL. Older alerts have no field = "dol-be" (all to DOL, BE at EQ).
   exitModel?: "eq-partial-be" | "dol-be";
+  // When the entry filled (ms). A first send long after the fill is marked LATE in the caption.
+  filledAt?: number;
   riskPct?: number;
   priority?: "high" | "normal" | "low";
   rangeTf?: string;
@@ -169,6 +171,7 @@ export function buildTelegramReadyAlertPayload(signal: TradingSignal): TelegramR
     extensionRR: signal.plan.extensionRR,
     reasons: readyReasons(signal),
     entryType: entryTypeOf(signal),
+    filledAt: signal.evidence.find((item) => item.id === "entry")?.time,
     ...(signal.strategyId === "crt" || signal.crtAnchor ? { exitModel: "eq-partial-be" as const } : {}),
     riskPct,
     priority,

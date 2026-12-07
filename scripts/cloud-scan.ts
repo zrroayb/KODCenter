@@ -12,7 +12,7 @@ import { Resvg } from "@resvg/resvg-js";
 import type { TradingSignal } from "../src/lib/ict/types";
 import { defaultRules } from "../src/lib/userRules/defaultRules";
 import { FF_CALENDAR_URL, refreshLiveCalendar } from "../src/lib/data/economicCalendar";
-import { alertWasDelivered, parseSentAlertState } from "../src/lib/telegram/sentAlertState";
+import { alertWasDelivered, parseSentAlertState, seedSentStateFromLedger } from "../src/lib/telegram/sentAlertState";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -32,6 +32,19 @@ function saveSentState() {
 }
 // Write once up front so the cache-save step always finds the file, even if the scan fails.
 saveSentState();
+
+async function seedFromLedger(): Promise<boolean> {
+  const url = process.env.ALERT_LEDGER_URL;
+  if (!url) return false;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return false;
+    seedSentStateFromLedger(sentState, await response.json());
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function chunks<T>(items: T[], size: number): T[][] {
   const result: T[][] = [];
@@ -98,8 +111,12 @@ async function run() {
   // Default rules: the live site has no server-side rules store. Change defaultRules to change
   // what the scanner alerts on.
   const result = scanContexts(contexts, "crt", defaultRules);
-  // In-server loop (server/scanLoop.ts): only fresh fills, so a restart does not resend old READYs.
-  const maxAgeMin = Number(process.env.ALERT_MAX_AGE_MIN ?? 0);
+  // In-server loop (server/scanLoop.ts): its memory is lost on every restart. With the public alert
+  // ledger read (ALERT_LEDGER_URL) it knows what Telegram already has, so a READY first seen late (a
+  // deploy, a rule change) is still sent — marked LATE in the caption. Without the ledger only fresh
+  // fills go out (ALERT_MAX_AGE_MIN), so a restart cannot resend old READYs.
+  const ledgerSeeded = await seedFromLedger();
+  const maxAgeMin = ledgerSeeded ? 0 : Number(process.env.ALERT_MAX_AGE_MIN ?? 0);
   const readySignals = alertableReadySignals(result).filter((signal) => {
     if (!maxAgeMin) return true;
     const filledAt = signal.evidence.find((item) => item.id === "entry")?.time;

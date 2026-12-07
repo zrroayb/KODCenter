@@ -27,11 +27,20 @@ export type ReadyTelegramPayload = {
   grossRR?: number;
   reasons?: string[];
   riskPct?: number;
+  filledAt?: number;
   priority?: string;
   aiCommentary?: string;
   tradeContext?: GeminiTradePayload;
   charts?: Array<{ label?: string; dataUrl?: string }>;
 };
+
+// A READY first sent well after its fill (a deploy, a rule change): say so, price may have moved.
+export function lateLine(filledAt: number | undefined, now = Date.now()): string[] {
+  if (typeof filledAt !== "number" || now - filledAt <= 90 * 60 * 1000) return [];
+  const hours = (now - filledAt) / 3600000;
+  const when = new Date(filledAt).toISOString().slice(0, 16).replace("T", " ");
+  return [`<b>GEÇ ALARM</b>: giriş ${when} UTC'de doldu (${hours < 1.5 ? `${Math.round(hours * 60)} dk` : `${hours.toFixed(1)} sa`} önce) — fiyatı kontrol et, kovalama.`];
+}
 
 export function telegramCaption(payload: ReadyTelegramPayload) {
   const reasons = (payload.reasons ?? []).slice(0, 5).map((reason) => `- ${escapeHtml(reason)}`).join("\n");
@@ -61,6 +70,7 @@ export function telegramCaption(payload: ReadyTelegramPayload) {
     `Puan <b>${typeof payload.score === "number" ? (payload.score / 10).toFixed(1) : "-"}/10</b> · ${escapeHtml(payload.grade ?? "-")} · ${(payload.strategyId ?? "crt") === "crt" ? "DOL RR" : "Net RR"} ${formatTelegramR(payload.rr)}`,
     ...(payload.entryType === "A" ? ["Giriş A: Model #1 kapanışı (C3 içinde, retest yok)"] : payload.entryType === "B" ? ["Giriş B: seviyeye retest + işlem yönünde kapanış"] : []),
     ...(riskLine ? [riskLine] : []),
+    ...lateLine(payload.filledAt),
     "",
     `Entry: <b>${formatTelegramPrice(payload.entry)}</b>`,
     `Stop: <b>${formatTelegramPrice(payload.stopLoss)}</b>`,

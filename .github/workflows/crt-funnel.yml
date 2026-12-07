@@ -83,6 +83,9 @@ jobs:
             run V16 "$s" --key-level-opens off
             # 2026-12-07 True MSS order guard: V17 = the old reading (a break before the sweep's real extreme counted).
             run V17 "$s" --sweep-restart off
+            # 2026-12-07 owner decisions: V18 = sweep candle = first pierce (old), V19 = C3 beyond C2 allowed (old).
+            run V18 "$s" --sweep-candle first-pierce
+            run V19 "$s" --c3-beyond-c2 allow
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -104,7 +107,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md; do
+            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md out/V18-0.md out/V19-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
