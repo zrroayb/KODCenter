@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "../lib/ict/types";
-import { detectDriftBias } from "../lib/intelligence/biasEngine";
 import { detectEqualLevels, equalLevelObjectives } from "../lib/intelligence/equalLevels";
 import { detectStructuralBias } from "../lib/intelligence/structuralBias";
 import { createDemoMarkets } from "../data/demoData";
@@ -59,7 +58,6 @@ describe("structural HTF bias (Master §3/§8)", () => {
     expect(structural.bias).toBe("bullish");
     expect(structural.confidence).toBe("weak");            // major belirsiz → weak
     expect(structural.lastEvent?.kind).toBe("choch");       // iç-MSB karakter değişimi
-    expect(detectDriftBias(candles)).not.toBe("neutral");
   });
 
   it("still returns an honest neutral when there is no holding internal break (contracting, mid-range)", () => {

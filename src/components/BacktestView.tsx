@@ -64,12 +64,10 @@ export function BacktestView({ result, onRun, loading = false, strategyId = "crt
     ["Win rate", `${result.winRate.toFixed(1)}%`],
     ["Veri güveni", sampleReliable ? "Ölçülebilir" : "Ön sonuç"]
   ] : [
-    ["Toplam işlem", result.totalTrades],
-    ["Win rate", `${result.winRate.toFixed(1)}%`],
-    ["Ortalama RR", result.averageRR.toFixed(2)],
-    ["Profit factor", result.profitFactor.toFixed(2)],
-    ["Max drawdown", `${result.maxDrawdown.toFixed(2)}R`],
-    ["En iyi symbol", result.bestSymbol]
+    // Before the replay worker answers there is only the first-paint seed (the visible signals'
+    // own outcomes): a handful of trades, never a result. It used to read "3 işlem · %100 · PF 2.85".
+    ["Ön tahmin", `${result.totalTrades} işlem`],
+    ["Durum", loading ? "Replay hesaplanıyor" : "Replay henüz çalışmadı"]
   ];
   const runAiReview = async () => {
     if (!replay || aiLoading) return;
@@ -86,7 +84,7 @@ export function BacktestView({ result, onRun, loading = false, strategyId = "crt
       <header className="panel-head">
         <div>
           <span className={`eyebrow playbook-eyebrow ${strategyId}`}>{playbookLabel(strategyId)} · Backtest</span>
-          <h2>{replay ? "Son 1 ay runtime replay" : "Strategy bazlı runtime replay"}</h2>
+          <h2>{replay ? "Son 1 ayın replay'i (canlı kurallar)" : "Replay: son 1 ay, canlı kurallarla"}</h2>
         </div>
         <div className="panel-actions">
           {replay && <button className="ghost-btn" onClick={runAiReview} type="button" disabled={aiLoading}>{aiLoading ? "Gemini okuyor" : "AI replay yorumu"}</button>}

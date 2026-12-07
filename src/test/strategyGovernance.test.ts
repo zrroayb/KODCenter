@@ -3,7 +3,6 @@ import { buildDataConfidence } from "../lib/intelligence/dataConfidenceEngine";
 import { buildEventRisk } from "../lib/intelligence/eventRiskEngine";
 import { classifyMarketRegime } from "../lib/intelligence/marketRegimeEngine";
 import { evaluateSignalOutcome } from "../lib/intelligence/outcomeEngine";
-import { buildSetupGovernance } from "../lib/intelligence/setupGovernance";
 import type { Candle, TradePlan } from "../lib/ict/types";
 import { createStructureContext } from "./strategyFixtures";
 
@@ -117,34 +116,5 @@ describe("strategy governance engines", () => {
     const outcome = evaluateSignalOutcome(context, "long", plan(), 0);
     expect(outcome.status).toBe("stopped");
     expect(outcome.entryTouched).toBe(true);
-  });
-
-  it("converts event risk into governance block", () => {
-    const context = createStructureContext({
-      eventRisk: {
-        level: "high",
-        noTrade: true,
-        activeEvents: ["NFP"],
-        upcomingEvents: [],
-        summary: "NFP active",
-        warnings: ["NFP active"]
-      }
-    });
-    const governance = buildSetupGovernance({
-      context,
-      plan: plan(),
-      outcome: {
-        status: "not-triggered",
-        entryTouched: false,
-        maxFavorableR: 0,
-        maxAdverseR: 0,
-        candlesTracked: 10,
-        summary: "waiting"
-      },
-      sequenceStatus: "ready",
-      avoidNews: true
-    });
-    expect(governance.status).toBe("block");
-    expect(governance.blockers.join(" ")).toContain("Haber");
   });
 });

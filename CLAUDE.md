@@ -42,7 +42,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 334 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 335 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -329,3 +329,6 @@ Rules:
 - 2026-12-07 — Kaynağa hizalı motorun ilk ölçümü (huni koşusu 47864874080, 55 gün, 12 sembol + 4 SMT veri sembolü, kayma 0..3 ort.; karar kuralı yok, sahibinin kararı): varsayılan V3 44.25 READY / +1.34R (−1.23 – +2.29) canlı çıkışla (EQ'da %50 + BE); aynı dolumlarda eski DOL+BE çıkışı −2.26R, EQ'da tam +4.94R. Önceki giriş kuralları (V14) 22.25 / −1.77R; READY'nin ikiye katlanması 12/16 mum + kırılım gücünün kalkmasından (V15 22.75 / +0.19R); açılış fiyatsız (V16) 42.25 / +0.88R; eski True MSS (V10) 44.25 / +0.84R; yalnız Giriş B (V12) 44.50 / +4.18R; ilk-kırılım (V4) 38.00 / +8.81R; eski motor (V0) 11.50 / +1.90R. Kayma 0: 45 işlem → 7 DOL / 16 T1+BE / 20 stop / 2 açık, +2.29R (ort. +0.05R); 4H 39 işlem +1.83R, 1D 3 / +0.49R, 1W 3 / −0.03R (Telegram'a giden 1D/1W ≈ 6 işlem / 55 gün); short +4.62R / long −2.33R; C3 ilk yarı +3.36R (38) / ikinci yarı −1.07R (7); Perşembe +5.67R. İşlem başı ≈ +0.03R: avantaj görünmüyor, yeni çıkış eski çıkıştan iyi. Motor değişmedi.
 
 - 2026-12-07 — Grafik düzeltmeleri (sahibi: "çartları düzgün yapamıyosun, siteyi açıp bak"; site bu oturumda yerelde demo veriyle Playwright'la açılıp masaüstü + telefon ekran görüntüsüyle incelendi — canlı siteye ve Yahoo/Binance'e bu oturumdan erişim yok): (1) grafik artık aktif CRT'ye odaklanıyor (C1'den 20 mum önce → şimdi, en az 40 mum; önce son 90 mumu gösterdiği için 4H/1D range'i birkaç piksele sıkışıyordu), (2) range zaman diliminde C1 / C2 / C3 mumları işaretli (`cycleMarkers`; alt TF sekmelerinde değil), (3) açık temada görünmeyen grafik başlığı ve aktif sekme alt yazısı tema renklerine çevrildi, (4) parite şeridinde isimler kesilmiyor (USDJPY/USDCHF ikisi de "USD…" görünüyordu), (5) telefonda grafik ekranında saat/sürüm/başlık satırı gizlendi, grafik yukarı çıktı, (6) "CRT Range" kutusu "4H CRT range (genel bağlam)", sinyal sayısı "N sinyal · M READY". Motor kuralı değişmedi. 334 test + 1 atlanan.
+
+- 2026-12-07 — Fazlalık/eksik turu (kural değişmedi): grafik ekranındaki "Piyasa bağlamı" kutusundan motorun kullanmadığı DOL / PD Zone / Killzone / Rejim kutucukları çıktı, yerine "Haber" ve **haftalık profil notu** (CRT Secrets #1, NY günü; `src/lib/session/weeklyProfile.ts`, yalnız bilgi — kapı/puan değil) geldi. Ana sayfa: sinyal kutucuğu "N READY · M WATCH" + "erken aday (radarda)"; replay kutucuğu 30 işlemden azken PF göstermiyor ("karar için yetersiz"). Backtest ekranındaki sabit "seed" metrikleri "ön tahmin" diye etiketlendi. Tarama ekranı: son setup nedeni sembol/TF önekli, "DOL RR". Açık işlem metni T1/T2. Journal ekranına Romeo'nun evrensel journal kuralı (#7). Ölü kod: hiçbir yerde import edilmeyen `intelligence/biasEngine.ts` ve `intelligence/setupGovernance.ts` silindi (yalnız kendi testleri kullanıyordu). 335 test + 1 atlanan.
+

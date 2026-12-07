@@ -54,7 +54,7 @@ export function signalDecisionReason(signal: TradingSignal): string {
   const decision = signalDecisionClass(signal);
   if (decision === "tradeable") return "READY: entry, stop ve TP planı aktif.";
   if (signalIsOpenTrade(signal)) {
-    return "İşlem açık; giriş penceresi kapandı — yeni giriş yok. Stop (EQ'dan sonra BE) ve DOL çıkışını yönet.";
+    return "İşlem açık; giriş penceresi kapandı — yeni giriş yok. T1: EQ'da %50 kâr al, kalan stop BE; T2: kalan %50 DOL'da.";
   }
   if (decision === "inactive") {
     return signal.stage === "invalidated"
