@@ -145,6 +145,15 @@ async function main() {
       out(`| ${signal.symbol} | ${signal.crtAnchor!.rangeTf}→${signal.crtAnchor!.confirmTf} | ${list} | ${signal.stage} | ${context?.dataConfidence.score ?? "?"}${context?.dataConfidence.stale ? " (ESKİ)" : ""} | ${blockers} |`);
     }
   }
+  // Weekly / daily candles of both paths side by side (2026-12-07: the live path lost the NAS100 weekly CRT).
+  for (const market of markets.filter((item) => wanted.includes(item.symbol))) {
+    const replayTf = __runtimeReplayInternals.timeframesAt(market, end);
+    const row = (candle: Candle) => `${iso(candle.time)} O ${px(candle.open)} H ${px(candle.high)} L ${px(candle.low)} C ${px(candle.close)} closed=${String(candle.closed)}`;
+    out("", `### ${market.symbol} mumları: canlı yükleyici vs replay`, "");
+    for (const [label, live, replay] of [["1w", market.timeframes.weekly, replayTf.weekly], ["1d", market.timeframes.daily, replayTf.daily], ["4h", market.timeframes.h4, replayTf.h4]] as const) {
+      out(`**${label} canlı** (${live.length} mum):`, ...live.slice(-4).map((candle) => `- ${row(candle)}`), `**${label} replay** (${replay.length} mum):`, ...replay.slice(-4).map((candle) => `- ${row(candle)}`), "");
+    }
+  }
   const report = lines.join("\n");
   console.log(report);
   if (option("out")) writeFileSync(option("out")!, report);
