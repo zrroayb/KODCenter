@@ -149,4 +149,13 @@ describe("Telegram alert visibility parity", () => {
 
     expect(alertable.map((signal) => signal.id)).toEqual(["xau-ready"]);
   });
+
+  it("4H → 15m READYs never page the phone (owner decision 2026-12-07); 1D/1W/1M still do", () => {
+    const ready = (id: string, rangeTf: string) => ({ id, stage: "ready", crtAnchor: { rangeTf } }) as unknown as import("../lib/ict/types").TradingSignal;
+    const result = {
+      signals: [ready("h4", "4h"), ready("d1", "1d"), ready("w1", "1w"), ready("m1", "1M")],
+      hiddenSignals: [], inactiveSignals: [], rejected: []
+    } as unknown as Parameters<typeof alertableReadySignals>[0];
+    expect(alertableReadySignals(result).map((signal) => signal.id)).toEqual(["d1", "w1", "m1"]);
+  });
 });

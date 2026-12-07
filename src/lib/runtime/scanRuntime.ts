@@ -135,10 +135,16 @@ export function scanContexts(
 // Telegram parity gate: an alert may only fire for a READY signal the site actually lists.
 // hiddenSignals hold what the rules/cap/decision-class deliberately rejected — alerting on
 // them produces "the bot pinged but the site shows nothing".
+// Range timeframes that never page the phone (owner decision 2026-12-07): 4H → 15m is not in the
+// Romeo source (CRT Secrets #3 names only Weekly → 4H) and lost in measurement (20 trades, −5.2R).
+// The engine still finds and shows these setups and the funnel keeps measuring them.
+export const ALERT_DISABLED_RANGE_TFS: ReadonlyArray<string> = ["4h"];
+
 export function alertableReadySignals(result: ScanRuntimeResult): TradingSignal[] {
   const seen = new Set<string>();
   return result.signals
     .filter((signal) => signal.stage === "ready")
+    .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""))
     .filter((signal) => {
       if (seen.has(signal.id)) return false;
       seen.add(signal.id);
