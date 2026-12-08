@@ -14,7 +14,7 @@
 //   npx tsx scripts/crt-funnel.ts --yahoo                (Yahoo/Binance; ağ gerekir — GitHub Actions)
 //   npx tsx scripts/crt-funnel.ts --input markets.json   (DemoMarket[] JSON)
 //   seçenekler: --days 30  --every 4  --out funnel.md  --json funnel.json
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
 import { loadYahooLongMarket } from "./yahooLongHistory";
@@ -164,11 +164,28 @@ const SMT_SYMBOLS = (((yahooProvider as Record<string, unknown>).YAHOO_SMT_SYMBO
 let smtMarkets: DemoMarket[] = [];
 const smtSidecar = (path: string) => path.replace(/\.json$/, "") + ".smt.json";
 
+// Long histories (2026-12-08): one JSON string for all markets overflowed V8's string limit (4 years of
+// crypto 15m). Save one JSON line per market and leave out m5 when it is the same series as m15.
+function saveMarkets(path: string, markets: DemoMarket[]) {
+  writeFileSync(path, "");
+  for (const market of markets) {
+    const sameM5 = market.timeframes.m5 === market.timeframes.m15 || market.timeframes.m5.length === market.timeframes.m15.length;
+    const slim = sameM5 ? { ...market, timeframes: { ...market.timeframes, m5: [] }, m5IsM15: true } : market;
+    appendFileSync(path, `${JSON.stringify(slim)}\n`);
+  }
+}
+
+function loadSavedMarkets(path: string): DemoMarket[] {
+  const raw = readFileSync(path, "utf8");
+  const rows = raw.trimStart().startsWith("[") ? JSON.parse(raw) as Array<DemoMarket & { m5IsM15?: boolean }> : raw.split("\n").filter(Boolean).map((line) => JSON.parse(line) as DemoMarket & { m5IsM15?: boolean });
+  return rows.map(({ m5IsM15, ...market }) => (m5IsM15 ? { ...market, timeframes: { ...market.timeframes, m5: market.timeframes.m15 } } : market));
+}
+
 async function loadMarkets(): Promise<DemoMarket[]> {
   const input = option("input");
   if (input) {
     if (SMT_SYMBOLS.length && existsSync(smtSidecar(input))) smtMarkets = JSON.parse(readFileSync(smtSidecar(input), "utf8")) as DemoMarket[];
-    return JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
+    return loadSavedMarkets(input);
   }
   if (option("long-1h")) {
     // 1D / 1W / 1M families on up to ~2 years of Yahoo 1h (all tradeable symbols + SMT data symbols).
@@ -187,7 +204,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     }
     smtMarkets = smt;
     if (option("save")) {
-      writeFileSync(option("save")!, JSON.stringify(markets));
+      saveMarkets(option("save")!, markets);
       writeFileSync(smtSidecar(option("save")!), JSON.stringify(smtMarkets));
     }
     return markets;
@@ -202,7 +219,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
       markets.push(await loadBinanceLongMarket(symbol, longDays));
       console.error(`${symbol}: ${markets.at(-1)!.timeframes.m15.length} m15 mumu`);
     }
-    if (option("save")) writeFileSync(option("save")!, JSON.stringify(markets));
+    if (option("save")) saveMarkets(option("save")!, markets);
     return markets;
   }
   if (flag("yahoo")) {
@@ -225,7 +242,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     if (smtBatch.errors.length) console.error(`SMT verisi eksik: ${smtBatch.errors.join(" | ")}`);
     smtMarkets = smtBatch.markets;
     if (option("save")) {
-      writeFileSync(option("save")!, JSON.stringify(markets));
+      saveMarkets(option("save")!, markets);
       writeFileSync(smtSidecar(option("save")!), JSON.stringify(smtMarkets));
     }
     return markets;
