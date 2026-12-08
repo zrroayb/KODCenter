@@ -1,0 +1,54 @@
+name: CRT long test 1D/1W/1M (Yahoo 1h, all symbols)
+
+# Measurement only (2026-12-08): no secrets, sends nothing. 1D/1W/1M families on ~2 years of Yahoo 1h
+# for every tradeable symbol (+ SMT data symbols). The 4H family is off (live default since 2026-12-08).
+on:
+  workflow_dispatch:
+    inputs:
+      days: { description: "Gün", default: "700" }
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/long1h-trigger]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crt-long-1h
+  cancel-in-progress: false
+
+jobs:
+  long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Fetch ~2 years of Yahoo 1h + V3 (current engine, no 4H)
+        env:
+          DAYS: ${{ inputs.days || '700' }}
+        run: |
+          mkdir -p out
+          npx tsx scripts/crt-funnel.ts --long-1h 730 --days "$DAYS" --every 4 --save long.json --variant V3 --shift 0 \
+            --out out/V3-0.md --summary out/V3-0.summary.json
+      - name: Counterfactuals on the same candles
+        env:
+          DAYS: ${{ inputs.days || '700' }}
+        run: |
+          run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every 4 --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
+          run V4 --choch-reference post-sweep-first-break
+          run V18 --sweep-candle first-pierce
+          run V19 --c3-beyond-c2 allow
+      - name: Summary
+        if: always()
+        run: |
+          npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
+          {
+            echo "# Uzun test — 1D/1W/1M, Yahoo 1h, tüm semboller"
+            [ -f out/summary.md ] && cat out/summary.md
+            for f in out/V3-0.md out/V4-0.md out/V18-0.md out/V19-0.md; do
+              [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"

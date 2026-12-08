@@ -86,6 +86,8 @@ jobs:
             # 2026-12-07 owner decisions: V18 = sweep candle = first pierce (old), V19 = C3 beyond C2 allowed (old).
             run V18 "$s" --sweep-candle first-pierce
             run V19 "$s" --c3-beyond-c2 allow
+            # 2026-12-08: V20 = with the 4H→15m family (old live set).
+            run V20 "$s" --anchor4h on
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3

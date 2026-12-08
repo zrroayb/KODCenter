@@ -97,7 +97,7 @@ async function main() {
   }
   const smtMarkets = (await loadYahooMarketBatch(YAHOO_SMT_SYMBOLS.map((item) => item.symbol), { baseUrl: "https://query2.finance.yahoo.com", fetcher: fetch, retryAttempts: 3 })).markets;
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
-  const settings = { ...crtStrategy.defaultSettings };
+  const settings = { ...crtStrategy.defaultSettings, anchor4h: "off" };
   const seen = new Set<string>();
   out(`## Motor tekrar oynatması: ${wanted.join(", ")} · son ${days} gün · her 15 dk`, "");
   for (let time = end - days * 24 * 60 * 60 * 1000; time <= end; time += M15) {
