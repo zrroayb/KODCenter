@@ -9,6 +9,7 @@ import type { JournalEntry } from "../lib/journal/types";
 import { compareSignalsByDecision } from "../lib/runtime/scanRuntime";
 import { signalIsOpenTrade } from "../lib/signals/signalClassification";
 import { weeklyProfileNote } from "../lib/session/weeklyProfile";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { CrtLiteChart } from "./CrtLiteChart";
 import { SignalDetail } from "./SignalDetail";
 import { DirTag, StageBadge, pairingText, stageKey } from "./ui";
@@ -162,19 +163,22 @@ export function ChartView({
           })}
         </div>
         <div className="chart-bar-row">
-          <div className="seg tfs" role="tablist" aria-label="Zaman dilimi">
-            {TABS.map((item) => {
-              const hint = tabHint(item.id, selected);
-              return (
-                <button key={item.id} type="button" className={tab === item.id ? "on" : ""} onClick={() => setTab(item.id)}>
-                  {item.label}{hint && <small>{hint}</small>}
-                </button>
-              );
-            })}
+          <div className="tfs">
+            <GlassTabs
+              aria-label="Zaman dilimi"
+              size="md"
+              value={tab}
+              onValueChange={setTab}
+              highlightClassName="bg-white/15"
+              options={TABS.map((item) => {
+                const hint = tabHint(item.id, selected);
+                return { value: item.id, label: hint ? `${item.label} · ${hint}` : item.label };
+              })}
+            />
           </div>
           <span className="grow" />
-          <button className="icon-btn" type="button" onClick={() => onStep(-1)} disabled={!signals.length} aria-label="Önceki setup"><ChevronLeft size={16} /></button>
-          <button className="icon-btn" type="button" onClick={() => onStep(1)} disabled={!signals.length} aria-label="Sonraki setup"><ChevronRight size={16} /></button>
+          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronLeft />} onClick={() => onStep(-1)} disabled={!signals.length} aria-label="Önceki setup" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronRight />} onClick={() => onStep(1)} disabled={!signals.length} aria-label="Sonraki setup" />
         </div>
       </div>
       <div className="chart-layout">

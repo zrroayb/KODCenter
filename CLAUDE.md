@@ -19,6 +19,7 @@ katman/soyutlama eklemeden önce mevcut olanı sadeleştirmeyi düşün. Şüphe
 
 - **React + TypeScript + Vite** (SPA). Grafikler: `lightweight-charts` (TradingView).
 - İkonlar: `lucide-react`. Ekstra ağır bağımlılık yok — sade tut.
+- **Liquid Glass UI** (`src/components/liquid-glass/`, bilalgursen/liquid-glass, MIT, birebir kopya — DOSYALARI DEĞİŞTİRME; skill `.claude/skills/liquid-glass`): kontroller (ekran sekmeleri, zaman dilimi, karar seçimi, ikon butonlar) `GlassTabs` / `GlassButton`. Bunun için Tailwind v4 (`src/tailwind.css`, yalnız kit için; `dark:` = `<html class="dark">`), `@/` = `src` alias'ı ve `@ui-sdk/core` + `@ui-sdk/react` 0.1.0-beta.13 (tam sürüm). Paneller düz; `styles.css` element sıfırlamaları `@layer base` içinde (yoksa kit'in Tailwind sınıflarını ezer).
 - `vite preview` hem SPA'yı **hem de** `/api/gemini/*` ve Telegram endpoint'lerini
   serve eder (Vite plugin'i `server/app.ts` → `configurePreviewServer`/`configureServer`; Gemini
   `server/gemini.ts`, Telegram `server/telegram.ts`;
@@ -155,7 +156,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
 
 - Arayüz dili **Türkçe**; teknik terimler İngilizce kalır (yukarıdaki gibi).
 - Kullanıcıya gösterilen sayılar okunur olsun: güven `0.8` değil **`%80`**.
-- Tema (2026-12-08): koyu terminal + liquid glass (yarı saydam paneller, backdrop blur/saturate, üst kenar ışığı; grafik yüzeyi düz), tek token katmanı `src/styles.css` `:root` (zemin `#0b0e14`, panel `#131824`,
+- Tema (2026-12-08): koyu terminal; cam yalnız kontrollerde (Liquid Glass kit, WebGL2), paneller düz, arkada renk bulutları; tek token katmanı `src/styles.css` `:root` (zemin `#0b0e14`, panel `#131824`,
   grafik `#0f131c`). `dataviz` paleti: bull `#089981`, bear `#f23645`, accent `#3987e5`; yeşil/kırmızı yalnız yön/sonuç.
 - 3 ekran (Sinyaller · Grafik · Geçmiş) + Ayarlar çekmecesi; yeni ekran eklemeden önce sor.
 - Telefon genişliğinde çalışmalı (responsive).
@@ -386,3 +387,5 @@ Rules:
 - 2026-12-08 — Liquid glass görünümü (sahibi bir "liquid glass" sitesi gönderdi; site bu ortamdan açılamadı, Apple tarzı liquid glass tekniğiyle yapıldı): paneller, kartlar, satırlar, üst bar, ayarlar çekmecesi yarı saydam cam (`backdrop-filter: blur + saturate`, üst kenar ışığı, parlama katmanı); arkada hafif mavi/yeşil/mor renk bulutları; iç içe camda ikinci blur yok (telefonda performans); backdrop-filter desteklemeyen tarayıcıda düz panel. Telefonda alt menü ayrı, yüzen cam sekme çubuğu (`.tabbar`; üst barın blur'u sabit menüyü içine hapsediyordu). Grafik yüzeyi düz kaldı (okunurluk). Masaüstü + iPhone 13 ekran görüntüsüyle kontrol edildi. 362 test + 1 atlanan.
 
 - 2026-12-08 — Liquid Glass UI skill'i kuruldu (sahibi: `npx skills add bilalgursen/liquid-glass`): `.claude/skills/liquid-glass/` (SKILL.md + references, MIT, commit 54339a3; `npx skills` yerine dosyalar incelenip birebir kopyalandı, kaynak `SOURCE.md`). Skill'in bileşenleri (WebGL2 cam) Tailwind v4 + `@/` alias + `@ui-sdk` beta ister; site henüz bunları kullanmıyor — uygulanması sahibinin kararı. Kod değişmedi.
+
+- 2026-12-08 — **Liquid Glass UI kit'i uygulandı** (sahibinin seçimi: "Uygula, kontrollerde kullan"): `src/components/liquid-glass/` repodan birebir kopya (diff boş); Tailwind v4 + `@tailwindcss/vite`, `@/` alias, `@ui-sdk/*` 0.1.0-beta.13. Üst menü + telefon alt menüsü, grafik zaman dilimleri, Geçmiş sekmeleri ve "Aldım / Almadım / Stop oldu" → `GlassTabs`; yenile/ayarlar/önceki/sonraki/kapat → `GlassButton`. Önceki kendi CSS cam (backdrop-filter) panellerden kaldırıldı (kit kuralı: paneller düz, cam kontrollerde). Element sıfırlamaları `@layer base`'e taşındı (kit butonlarının dolgusunu eziyordu). Masaüstü + iPhone 13'te WebGL2 açık, konsol hatası yok. 362 test + 1 atlanan.

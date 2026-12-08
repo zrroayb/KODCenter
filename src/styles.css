@@ -5,7 +5,7 @@
 :root {
   --bg: #0b0e14;
   --surface: #0f131c;
-  --panel: rgba(22, 28, 42, 0.52);
+  --panel: rgba(19, 24, 36, 0.86);
   --panel-2: rgba(255, 255, 255, 0.07);
   --glass-border: rgba(255, 255, 255, 0.11);
   --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
@@ -29,16 +29,20 @@
   background: var(--bg);
 }
 
+/* Element resets live in the base layer so the kit's Tailwind utilities (padding, colours on its
+   buttons) win over them; unlayered rules would beat every layer. */
+@layer base {
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; min-height: 100%; background: var(--bg); }
-body { -webkit-font-smoothing: antialiased; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; padding: 0; }
-button:disabled { cursor: default; opacity: 0.45; }
-a { color: var(--accent); }
-h1, h2, h3, h4, p { margin: 0; }
-dl, dd { margin: 0; }
-ul { margin: 4px 0 0; padding-left: 18px; }
+  html, body, #root { margin: 0; min-height: 100%; background: var(--bg); }
+  body { -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  a { color: var(--accent); }
+  h1, h2, h3, h4, p { margin: 0; }
+  dl, dd { margin: 0; }
+  ul { margin: 4px 0 0; padding-left: 18px; }
+}
 li { margin: 2px 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
@@ -63,36 +67,20 @@ li { margin: 2px 0; }
     var(--bg);
 }
 
-/* ---------- Liquid glass ---------- */
-.topbar, .tabbar, .card, .rows, .more, .detail, .market-cell, .stats > div, .sheet,
-.banner, .ai-note, .table-wrap, .chip, .seg button, .icon-btn, .callout, .ai-box {
-  background: var(--panel);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-edge);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+/* Panels are plain (Liquid Glass kit rule: glass is for the controls). The colour clouds behind
+   (.app::before) are there for the kit's clear glass to bend. */
+.card, .rows, .more, .detail, .market-cell, .stats > div, .sheet, .banner, .ai-note, .table-wrap, .callout, .ai-box {
+  background: var(--panel); border: 1px solid var(--glass-border);
 }
-.card, .detail, .sheet, .rows, .more, .tabbar { box-shadow: var(--glass-edge), var(--glass-shadow); }
-.detail .rows, .detail .more, .detail .ai-box, .detail .callout, .sheet .chip {
-  /* Nested glass: no second blur (costly on phones, and it muddies the panel). */
-  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--glass-edge);
-  background: rgba(255, 255, 255, 0.035);
-}
-/* Specular sheen along the top of the big surfaces. */
-.card, .detail, .sheet, .tabbar { position: relative; }
-.card::after, .detail::after, .sheet::after, .tabbar::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 38%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --panel: #151b28; --panel-2: #1b2231; }
-}
+.detail .rows, .detail .more, .detail .ai-box, .detail .callout { background: rgba(255, 255, 255, 0.03); }
+.chip, .seg button, .icon-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border); }
+
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 20px;
   height: 52px; padding: 0 var(--gutter);
-  background: rgba(11, 14, 20, 0.55);
-  border-width: 0 0 1px;
+  background: rgba(11, 14, 20, 0.82);
+  border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: 0.08em; }
 .brand-mark {
@@ -250,6 +238,8 @@ button.row:hover { background: var(--panel-2); }
 .symbols { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .symbols::-webkit-scrollbar { display: none; }
 .chart-bar-row { display: flex; align-items: center; gap: 8px; }
+.tfs { min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+.tfs::-webkit-scrollbar { display: none; }
 .chart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
 .chart-box { border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-border); background: var(--surface); box-shadow: var(--glass-shadow); }
 
@@ -370,17 +360,11 @@ button.row:hover { background: var(--panel-2); }
   .build { display: none; }
   .nav { display: none; }
   .tabbar {
-    display: flex; position: fixed; z-index: 30;
-    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
-    padding: 6px; gap: 4px; border-radius: 24px;
-    background: rgba(18, 24, 37, 0.74);
-    -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+    display: flex; justify-content: center; position: fixed; z-index: 30;
+    left: 0; right: 0; bottom: 0;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, rgba(11, 14, 20, 0.92) 40%);
   }
-  .tabbar button {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    height: 50px; border-radius: 18px; color: var(--muted); font-size: 11px; font-weight: 600; position: relative; z-index: 1;
-  }
-  .tabbar button .count.accent { position: absolute; top: 4px; left: calc(50% + 8px); }
   .main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   .hero h1 { font-size: 20px; }
   .cards { grid-template-columns: 1fr; }
@@ -392,9 +376,6 @@ button.row:hover { background: var(--panel-2); }
 
   /* Chart screen: one scrolling row for timeframes, prev/next stay on the same line. */
   .chart-bar-row { gap: 6px; }
-  .seg.tfs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
-  .seg.tfs::-webkit-scrollbar { display: none; }
-  .seg.tfs button { flex: none; padding: 0 9px; }
   .chart-bar-row .grow { display: none; }
   .chart-box { margin: 0 calc(-1 * var(--gutter)); border-radius: 0; border-left: 0; border-right: 0; }
   .crt-lite-chart__head { padding: 8px 12px; font-size: 11px; }

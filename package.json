@@ -21,19 +21,23 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "tsx": "^4.23.1",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "@vitejs/plugin-react": "^4.3.4",
     "lightweight-charts": "^4.2.3",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "tsx": "^4.23.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.0",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.2",
+    "tailwindcss": "^4.3.5",
     "vitest": "^3.2.6"
   }
 }
