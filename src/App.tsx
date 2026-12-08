@@ -393,22 +393,22 @@ export default function App() {
           : "demo";
   const buildText = new Date(__BUILD_TIME__).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
+  const navButtons = NAV.map((item) => {
+    const Icon = item.icon;
+    return (
+      <button key={item.id} type="button" className={activeView === item.id ? "on" : ""} onClick={() => setActiveView(item.id)}>
+        <Icon size={16} />
+        <span>{item.label}</span>
+        {item.id === "signals" && readyCount > 0 && <span className="count accent">{readyCount}</span>}
+      </button>
+    );
+  });
+
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />KOD</div>
-        <nav className="nav" aria-label="Ekranlar">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button key={item.id} type="button" className={activeView === item.id ? "on" : ""} onClick={() => setActiveView(item.id)}>
-                <Icon size={16} />
-                <span>{item.label}</span>
-                {item.id === "signals" && readyCount > 0 && <span className="count accent">{readyCount}</span>}
-              </button>
-            );
-          })}
-        </nav>
+        <nav className="nav" aria-label="Ekranlar">{navButtons}</nav>
         <div className="status">
           <span className={`live ${dataState.source}`} title={`Veri: ${dataLabel}. Sayfa açıkken her dakika yenilenir.`}>
             <span className="pulse" />{dataLabel}{!dataLoading && !dataRefreshing ? ` · ${secondsToAutoRefresh}s` : ""}
@@ -478,6 +478,8 @@ export default function App() {
         </Suspense>
         <footer className="footnote">Analiz ve eğitim aracıdır; finansal tavsiye vermez, işlem açmaz.</footer>
       </main>
+      {/* Phones: the same three screens as a floating glass tab bar at the bottom. */}
+      <nav className="tabbar" aria-label="Ekranlar (telefon)">{navButtons}</nav>
 
       {settingsOpen && (
         <div className="sheet-backdrop" onClick={() => setSettingsOpen(false)}>
