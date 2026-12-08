@@ -105,13 +105,23 @@ function candleCloseTime(time: number, timeframe: Timeframe): number {
   return time + 5 * 60 * 1000;
 }
 
+// First index whose value(candle) is > limit, for a series sorted by time (value monotone in time).
+function upperBound(candles: Candle[], limit: number, value: (candle: Candle) => number): number {
+  let lo = 0;
+  let hi = candles.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (value(candles[mid]) <= limit) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Binary search instead of filtering and copying the whole history on every scan (2026-12-08: a 4-year
+// 15m replay spent hours here). Same result: the last `count` candles closed by `time`.
 function sliceByTime(candles: Candle[], time: number, count: number, timeframe: Timeframe): Candle[] {
-  return trimCandles(
-    candles
-      .filter((candle) => candleCloseTime(candle.time, timeframe) <= time)
-      .map((candle) => ({ ...candle, closed: true })),
-    count
-  );
+  const end = upperBound(candles, time, (candle) => candleCloseTime(candle.time, timeframe));
+  return trimCandles(candles.slice(Math.max(0, end - count), end).map((candle) => ({ ...candle, closed: true })), count);
 }
 
 // Live == replay (2026-09-26): the live feed always carries the still-forming HTF candle
@@ -122,9 +132,11 @@ function withFormingCandle(closed: Candle[], series: Candle[], source15m: Candle
   const last = closed[closed.length - 1];
   if (!last) return closed;
   // The forming bucket is the source series' next candle (exact across weekend gaps).
-  const bucketStart = series.find((candle) => candle.time > last.time)?.time;
+  const bucketStart = series[upperBound(series, last.time, (candle) => candle.time)]?.time;
   if (typeof bucketStart !== "number" || bucketStart > time) return closed;
-  const parts = source15m.filter((candle) => candle.time >= bucketStart && candleCloseTime(candle.time, "15m") <= time);
+  const from = upperBound(source15m, bucketStart - 1, (candle) => candle.time);
+  const to = upperBound(source15m, time, (candle) => candleCloseTime(candle.time, "15m"));
+  const parts = source15m.slice(from, Math.max(from, to));
   if (!parts.length) return closed;
   const forming: Candle = {
     time: bucketStart,

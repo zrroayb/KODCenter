@@ -368,3 +368,5 @@ Rules:
 
 - 2026-12-08 — Oracle Cloud'a taşıma paketi (sahibi: "siteyi Oracle'a taşıyalım"): `deploy/oracle/` — `setup.sh` (Ubuntu 22.04/24.04, ARM/x86: Node 22, git, Caddy, `kodcenter` sistem kullanıcısı, `/opt/kodcenter` klon + `npm ci && npm run build`, systemd `kodcenter.service` (`npm start`, `/etc/kodcenter.env`), `kodcenter-update.timer` + `update.sh` (main değişince çek/derle/yeniden başlat, başarısızsa geri al), Caddy otomatik HTTPS (`<ip>.sslip.io` ya da `KOD_DOMAIN`), iptables 80/443), `README.md` (adım adım Türkçe), `kodcenter.env.example`. Betikler `bash -n` ile denetlendi; gerçek Oracle makinesinde HENÜZ çalıştırılmadı (bu oturumdan erişim yok).
 
+- 2026-12-08 — Replay hızlandı (ölçüm aracı, sonuç değişmedi): `runtimeReplay.ts` `sliceByTime` / `withFormingCandle` her taramada tüm geçmişi süzüp kopyalıyordu (4 yıllık 15m kripto koşusu 4,5 saatte ilk varyantı bitiremedi, iptal edildi); artık sıralı seride ikili arama (`upperBound`) ile yalnız gereken mumlar. Demo huni çıktısı eski kodla birebir aynı. 359 test + 1 atlanan.
+
