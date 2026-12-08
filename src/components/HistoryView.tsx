@@ -6,6 +6,7 @@ import { journalSetupKey } from "../lib/journal/journalEntry";
 import { journalInsights } from "../lib/journal/journalAnalyzer";
 import type { JournalEntry } from "../lib/journal/types";
 import type { TelegramAlertRecord } from "../lib/telegram/alertPayload";
+import { GlassTabs } from "@/components/liquid-glass";
 import { AlertRow } from "./SignalsView";
 import { DirTag, priceText, timeText } from "./ui";
 
@@ -85,10 +86,19 @@ export function HistoryView({
   const [tab, setTab] = useState<HistoryTab>("alerts");
   return (
     <div className="page">
-      <div className="seg page-tabs" role="tablist">
-        <button type="button" className={tab === "alerts" ? "on" : ""} onClick={() => setTab("alerts")}>Alarmlar <span className="count">{telegramAlerts.length}</span></button>
-        <button type="button" className={tab === "replay" ? "on" : ""} onClick={() => setTab("replay")}>Replay</button>
-        <button type="button" className={tab === "journal" ? "on" : ""} onClick={() => setTab("journal")}>Notlar <span className="count">{journalEntries.length}</span></button>
+      <div className="page-tabs">
+        <GlassTabs
+          aria-label="Geçmiş"
+          size="md"
+          value={tab}
+          onValueChange={setTab}
+          highlightClassName="bg-white/15"
+          options={[
+            { value: "alerts", label: `Alarmlar · ${telegramAlerts.length}` },
+            { value: "replay", label: "Replay" },
+            { value: "journal", label: `Notlar · ${journalEntries.length}` }
+          ]}
+        />
       </div>
       {tab === "alerts" && (
         <div className="stack">

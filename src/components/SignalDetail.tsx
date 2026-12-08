@@ -9,6 +9,7 @@ import type { JournalEntry, TradeAction } from "../lib/journal/types";
 import { buildStructureAudit } from "../lib/signals/structureAudit";
 import { signalDecisionReason, signalIsOpenTrade } from "../lib/signals/signalClassification";
 import { waitingRequirementsForMinimumRR } from "../lib/signals/waitingRequirements";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { DirTag, PlanGrid, StageBadge, pairingText, timeText } from "./ui";
 
 function optionalNumber(value: string): number | undefined {
@@ -137,7 +138,7 @@ export function SignalDetail({
           <DirTag direction={signal.direction} />
           <StageBadge signal={signal} />
           <span className="grow" />
-          <button className="icon-btn" type="button" onClick={onClear} aria-label="Seçimi kapat"><X size={16} /></button>
+          <GlassButton size="sm" className="w-8 !px-0" icon={<X />} onClick={onClear} aria-label="Seçimi kapat" />
         </div>
         <p className="muted">
           {pairingText(signal)} · kalite {signal.grade} ({signal.score}/100)
@@ -165,11 +166,22 @@ export function SignalDetail({
 
       <div className="journal-quick">
         <span className="muted">Bu setup için</span>
-        <div className="seg">
-          <button type="button" className={action === "taken" && result === "open" ? "on" : ""} onClick={() => save("open", "taken")}>Aldım</button>
-          <button type="button" className={action === "skipped" ? "on" : ""} onClick={() => save("open", "skipped")}>Almadım</button>
-          <button type="button" className={result === "loss" ? "on neg" : ""} onClick={() => save("loss", "taken", true)}>Stop oldu</button>
-        </div>
+        <GlassTabs
+          aria-label="Bu setup için kararım"
+          size="md"
+          value={result === "loss" ? "loss" : action === "taken" ? "taken" : action === "skipped" ? "skipped" : null}
+          onValueChange={(next) => {
+            if (next === "taken") save("open", "taken");
+            else if (next === "skipped") save("open", "skipped");
+            else save("loss", "taken", true);
+          }}
+          highlightClassName="bg-white/15"
+          options={[
+            { value: "taken", label: "Aldım" },
+            { value: "skipped", label: "Almadım" },
+            { value: "loss", label: "Stop oldu" }
+          ]}
+        />
       </div>
 
       <details className="more">

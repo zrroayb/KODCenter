@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { CandlestickChart, History, ListChecks, RefreshCcw, Settings, X } from "lucide-react";
 import type { ComponentType } from "react";
 import { SignalsView } from "./components/SignalsView";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 // The chart and history screens are not needed on first paint; they get their own chunks.
 const ChartView = lazy(() => import("./components/ChartView").then((m) => ({ default: m.ChartView })));
 const HistoryView = lazy(() => import("./components/HistoryView").then((m) => ({ default: m.HistoryView })));
@@ -393,33 +394,37 @@ export default function App() {
           : "demo";
   const buildText = new Date(__BUILD_TIME__).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
-  const navButtons = NAV.map((item) => {
-    const Icon = item.icon;
-    return (
-      <button key={item.id} type="button" className={activeView === item.id ? "on" : ""} onClick={() => setActiveView(item.id)}>
-        <Icon size={16} />
-        <span>{item.label}</span>
-        {item.id === "signals" && readyCount > 0 && <span className="count accent">{readyCount}</span>}
-      </button>
-    );
-  });
+  // Screen switch: the kit's GlassTabs (a lens travels to the chosen screen).
+  const navTabs = (size: "md" | "lg") => (
+    <GlassTabs
+      aria-label="Ekranlar"
+      size={size}
+      value={activeView}
+      onValueChange={setActiveView}
+      highlightClassName="bg-white/15"
+      options={NAV.map((item) => {
+        const Icon = item.icon;
+        return {
+          value: item.id,
+          icon: <Icon size={16} />,
+          label: item.id === "signals" && readyCount > 0 ? `${item.label} · ${readyCount}` : item.label
+        };
+      })}
+    />
+  );
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand"><span className="brand-mark" aria-hidden="true" />KOD</div>
-        <nav className="nav" aria-label="Ekranlar">{navButtons}</nav>
+        <nav className="nav">{navTabs("md")}</nav>
         <div className="status">
           <span className={`live ${dataState.source}`} title={`Veri: ${dataLabel}. Sayfa açıkken her dakika yenilenir.`}>
             <span className="pulse" />{dataLabel}{!dataLoading && !dataRefreshing ? ` · ${secondsToAutoRefresh}s` : ""}
           </span>
           <span className="build" title={`Bu sürüm ${new Date(__BUILD_TIME__).toLocaleString("tr-TR")} tarihinde derlendi.`}>sürüm {buildText}</span>
-          <button className="icon-btn" type="button" onClick={() => void refreshAndScan()} disabled={dataLoading || dataRefreshing} aria-label="Yenile ve tara" title="Yenile ve tara">
-            <RefreshCcw size={16} className={dataRefreshing ? "spin" : ""} />
-          </button>
-          <button className="icon-btn" type="button" onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar">
-            <Settings size={16} />
-          </button>
+          <GlassButton size="md" className="w-10 !px-0" icon={<RefreshCcw className={dataRefreshing ? "spin" : ""} />} onClick={() => void refreshAndScan()} disabled={dataLoading || dataRefreshing} aria-label="Yenile ve tara" title="Yenile ve tara" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<Settings />} onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar" />
         </div>
       </header>
 
@@ -479,14 +484,14 @@ export default function App() {
         <footer className="footnote">Analiz ve eğitim aracıdır; finansal tavsiye vermez, işlem açmaz.</footer>
       </main>
       {/* Phones: the same three screens as a floating glass tab bar at the bottom. */}
-      <nav className="tabbar" aria-label="Ekranlar (telefon)">{navButtons}</nav>
+      <nav className="tabbar">{navTabs("lg")}</nav>
 
       {settingsOpen && (
         <div className="sheet-backdrop" onClick={() => setSettingsOpen(false)}>
           <div className="sheet" role="dialog" aria-label="Ayarlar" onClick={(event) => event.stopPropagation()}>
             <header className="sheet-head">
               <h2>Ayarlar</h2>
-              <button className="icon-btn" type="button" onClick={() => setSettingsOpen(false)} aria-label="Kapat"><X size={16} /></button>
+              <GlassButton size="md" className="w-10 !px-0" icon={<X />} onClick={() => setSettingsOpen(false)} aria-label="Kapat" />
             </header>
             <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
               <SettingsView rules={rules} onRulesChange={setRules} />

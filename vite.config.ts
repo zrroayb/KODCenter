@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
 import process from "node:process";
 import { yahooFinanceProxy } from "./server/app";
@@ -8,7 +10,9 @@ export default defineConfig(({ mode }) => {
   const env = { ...process.env, ...loadEnv(mode, process.cwd(), "") };
 
   return {
-    plugins: [yahooFinanceProxy(env), react()],
+    plugins: [yahooFinanceProxy(env), react(), tailwindcss()],
+    // `@/` = src (the Liquid Glass kit's import convention).
+    resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     // Baked at build time so the running site can show exactly which build is live — the
     // top-right stamp updates only when a new bundle is deployed.
     define: {

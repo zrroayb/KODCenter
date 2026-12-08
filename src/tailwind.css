@@ -1,0 +1,5 @@
+/* Tailwind v4 — only for the Liquid Glass kit (src/components/liquid-glass). The site's own look is
+   styles.css; that file is unlayered, so it wins over Tailwind's layers wherever both set a rule. */
+@import "tailwindcss";
+/* The site is always dark: `dark:` follows the .dark class on <html>, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
