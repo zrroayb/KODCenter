@@ -101,7 +101,7 @@ function registerRoutes(server: { middlewares: { use: (path: string, handler: (r
   server.middlewares.use("/api/health", (_request, response) => {
     jsonResponse(response, 200, { status: "ok", startedAt: SERVER_STARTED_AT, uptimeSec: Math.round(process.uptime()), scan: scanLoopStatus,
       // Presence only (never values): which settings actually reached the server.
-      config: { scanToken: Boolean(env.SCAN_TOKEN), telegramBot: Boolean(env.TELEGRAM_BOT_TOKEN), telegramChat: Boolean(env.TELEGRAM_CHAT_ID), gemini: Boolean(env.GEMINI_API_KEY), externalUrl: Boolean(process.env.RENDER_EXTERNAL_URL) } });
+      config: { scanToken: Boolean(env.SCAN_TOKEN), telegramBot: Boolean(env.TELEGRAM_BOT_TOKEN), telegramChat: Boolean(env.TELEGRAM_CHAT_ID), gemini: Boolean(env.GEMINI_API_KEY), ai: Boolean(env.AI_API_KEY && env.AI_MODEL), externalUrl: Boolean(process.env.RENDER_EXTERNAL_URL) } });
   });
   server.middlewares.use("/api/calendar", guarded("yahoo", (request, response) => handleCalendar(request, response)));
   server.middlewares.use("/api/live-alerts", (request, response) => {

@@ -15,6 +15,10 @@ export type TelegramEnv = {
   GEMINI_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   GEMINI_MODEL?: string;
+  // OpenAI-compatible provider (DeepSeek, OpenRouter, ...): wins over Gemini when AI_API_KEY is set.
+  AI_API_KEY?: string;
+  AI_BASE_URL?: string;
+  AI_MODEL?: string;
 };
 
 export type JsonRequest = IncomingMessage;
