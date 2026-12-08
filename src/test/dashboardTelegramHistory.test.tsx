@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { FinanceDashboard } from "../App";
+import { SignalsView } from "../components/SignalsView";
 import type { TelegramAlertRecord } from "../lib/telegram/alertPayload";
 
-describe("dashboard Telegram history", () => {
+describe("signals screen Telegram history", () => {
   it("keeps a previously sent XAUUSD SHORT visible with its latest status", () => {
     const alert: TelegramAlertRecord = {
       dedupeKey: "xau-short",
@@ -23,28 +23,28 @@ describe("dashboard Telegram history", () => {
       currentStage: "missed"
     };
     const html = renderToStaticMarkup(
-      <FinanceDashboard
+      <SignalsView
+        markets={[]}
         signals={[]}
-      contexts={[]}
-      activeSymbol="XAUUSD"
-      onSelectSymbol={() => undefined}
-        hiddenSignals={[]}
+        earlySignals={[]}
+        inactiveSignals={[]}
         rejectedSetups={[]}
-        backtestResult={{ profitFactor: 0, totalTrades: 0 } as never}
-        journalEntries={[]}
-        dataHealth={{ status: "ok" } as never}
-        sessionName="Outside"
         telegramAlerts={[alert]}
-        onOpenChart={vi.fn()}
-        onOpenTelegramAlert={vi.fn()}
-        onRunScan={vi.fn()}
-        onRunBacktest={vi.fn()}
+        dataHealth={{ status: "ok", source: "yahoo-live", feedMode: "synthetic-bid-ask", loadedAt: Date.now(), rows: [], issues: [] } as never}
+        dataSource="yahoo-live"
+        dataLoading={false}
+        dataErrors={[]}
+        minimumRR={1}
+        onOpenSignal={vi.fn()}
+        onOpenSymbol={vi.fn()}
+        onOpenAlert={vi.fn()}
       />
     );
 
-    expect(html).toContain("Son uyarılar");
-    expect(html).toContain("XAUUSD SHORT");
+    expect(html).toContain("Telegram alarmları");
+    expect(html).toContain("XAUUSD");
+    expect(html).toContain("SHORT");
     expect(html).toContain("Giriş 2,400");
-    expect(html).toContain("Kaçtı");
+    expect(html).toContain("giriş penceresi kapandı");
   });
 });

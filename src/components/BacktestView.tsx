@@ -3,7 +3,6 @@ import { RefreshCcw } from "lucide-react";
 import type { BacktestResult } from "../lib/analytics/performance";
 import { fetchGeminiReplayReview, type GeminiReplayReviewResponse } from "../lib/gemini/replayReview";
 import { formatPrice } from "../lib/ict/format";
-import { playbookLabel } from "../lib/strategies/playbookLabels";
 
 function reasonText(reason: string) {
   if (reason === "clean-model") return "Temiz model";
@@ -50,7 +49,7 @@ function plainAiCommentary(value: string): string {
     .trim();
 }
 
-export function BacktestView({ result, onRun, loading = false, strategyId = "crt" }: { result: BacktestResult; onRun: (strategyId?: string) => void; loading?: boolean; strategyId?: string }) {
+export function BacktestView({ result, onRun, loading = false }: { result: BacktestResult; onRun: (strategyId?: string) => void; loading?: boolean; strategyId?: string }) {
   const [aiReview, setAiReview] = useState<GeminiReplayReviewResponse>({ status: "disabled", reason: "Henüz yorum alınmadı." });
   const [aiLoading, setAiLoading] = useState(false);
   const replay = result.replay;
@@ -80,99 +79,74 @@ export function BacktestView({ result, onRun, loading = false, strategyId = "crt
     }
   };
   return (
-    <article className="panel">
-      <header className="panel-head">
+    <div className="replay">
+      <div className="replay-head">
         <div>
-          <span className={`eyebrow playbook-eyebrow ${strategyId}`}>{playbookLabel(strategyId)} · Backtest</span>
-          <h2>{replay ? "Son 1 ayın replay'i (canlı kurallar)" : "Replay: son 1 ay, canlı kurallarla"}</h2>
+          <h2>{replay ? `Son ${replay.availableDays.toFixed(0)} günün replay'i` : "Replay: son 1-2 ay, canlı kurallarla"}</h2>
+          <p className="muted">Motor geçmiş mumlarda canlı tarama gibi oynatılır; her READY canlı çıkış kuralıyla (T1 EQ %50 + BE, T2 DOL) puanlanır.</p>
         </div>
-        <div className="panel-actions">
-          {replay && <button className="ghost-btn" onClick={runAiReview} type="button" disabled={aiLoading}>{aiLoading ? "Gemini okuyor" : "AI replay yorumu"}</button>}
-          <button className="ghost-btn" onClick={() => onRun()} type="button" disabled={loading}><RefreshCcw className={loading ? "spin" : ""} size={15} /> {loading ? "Replay çalışıyor" : "Son 1 ayı replay et"}</button>
+        <div className="seg">
+          {replay && <button type="button" onClick={runAiReview} disabled={aiLoading}>{aiLoading ? "AI okuyor…" : "AI yorumu"}</button>}
+          <button type="button" className="on" onClick={() => onRun()} disabled={loading}><RefreshCcw className={loading ? "spin" : ""} size={14} /> {loading ? "Çalışıyor…" : "Replay çalıştır"}</button>
         </div>
-      </header>
-      <div className="metric-grid">{metrics.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+      </div>
+      <dl className="stats">{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {replay && (
         <>
-          <div className={`replay-confidence-strip ${sampleReliable ? "reliable" : "building"}`}>
-            <strong>{sampleReliable ? "Örneklem yeterli" : `Ön sonuç · ${replay.triggeredTrades}/${minimumReliableSample}`}</strong>
-            <span>{sampleReliable ? "Kural karşılaştırmaları değerlendirilebilir." : "Bu veriyle sembol kapatılmaz veya strateji kuralı değiştirilmez."}</span>
-          </div>
-          <div className="replay-run-strip" aria-label="Replay çalışma özeti">
-            <span><strong>{replay.availableDays.toFixed(0)} gün</strong> pencere</span>
-            <span><strong>{replay.liveReadyEntries}</strong> READY</span>
-            <span><strong>{replay.watchAlerts}</strong> WATCH</span>
-            <span><strong>{replay.tp1Trades + replay.tp2Trades}/{replay.stoppedTrades}</strong> hedef/stop</span>
-            <span><strong>{replay.totalR.toFixed(2)}R</strong> toplam</span>
-          </div>
-          {replay.sampleWarning && <p className="provider-warning">{replay.sampleWarning}</p>}
-          <div className="strategy-learning-list replay-ai-review">
-            <strong>AI replay yorumu</strong>
+          <p className={`banner ${sampleReliable ? "" : "warn"}`}>
+            <strong>{sampleReliable ? "Örneklem yeterli" : `Ön sonuç · ${replay.triggeredTrades}/${minimumReliableSample}`}</strong>{" "}
+            {sampleReliable ? "Kural karşılaştırmaları değerlendirilebilir." : "Bu veriyle sembol kapatılmaz veya strateji kuralı değiştirilmez."}
+          </p>
+          <p className="muted">
+            {replay.liveReadyEntries} READY · {replay.watchAlerts} WATCH · {replay.tp1Trades + replay.tp2Trades} hedef / {replay.stoppedTrades} stop · toplam {replay.totalR.toFixed(2)}R
+          </p>
+          {replay.sampleWarning && <p className="banner warn">{replay.sampleWarning}</p>}
+          <div className="ai-box">
+            <h3>AI replay yorumu</h3>
             {aiReview.commentary
               ? <p>{plainAiCommentary(aiReview.commentary)}</p>
-              : <p className="muted-note">{aiReview.reason ?? "Son 1 ayı replay et, sonra Geminiye yorumlat."}</p>}
+              : <p className="muted">{aiReview.reason ?? "Replay çalıştır, sonra AI'a yorumlat."}</p>}
           </div>
           <div className="exit-compare">
-            <strong>Çıkış modeli karşılaştırması</strong>
-            <small className="exit-compare__lead">Aynı girişler, aynı mumlar — sadece çıkış kuralı farklı.</small>
+            <h3>Çıkış modeli karşılaştırması</h3>
+            <p className="muted">Aynı girişler, aynı mumlar — yalnız çıkış kuralı farklı.</p>
             {replay.exitSample?.archived && (
-              <small className="exit-compare__lead">
+              <p className="muted">
                 Örnek: bu tarayıcıda biriken {replay.exitSample.trades} kapanmış işlem
-                {replay.exitSample.since ? ` (${new Date(replay.exitSample.since).toLocaleDateString("tr-TR")} itibarıyla)` : ""} — tek replay'in 60 günlük sınırı aşıldı.
-              </small>
+                {replay.exitSample.since ? ` (${new Date(replay.exitSample.since).toLocaleDateString("tr-TR")} itibarıyla)` : ""}.
+              </p>
             )}
             {replay.managementDecision && (
-              <div className={`exit-compare__decision ${replay.managementDecision.ready ? "ready" : "building"}`}>
-                <div className="exit-compare__progress" aria-label="Karar için örnek">
-                  <span style={{ width: `${Math.min(100, (replay.managementDecision.sample / replay.managementDecision.required) * 100)}%` }} />
-                </div>
-                <b>{replay.managementDecision.sample}/{replay.managementDecision.required} işlem</b>
-                <p>{replay.managementDecision.summary}</p>
+              <div className="progress-line">
+                <div className="progress"><span style={{ width: `${Math.min(100, (replay.managementDecision.sample / replay.managementDecision.required) * 100)}%` }} /></div>
+                <strong>{replay.managementDecision.sample}/{replay.managementDecision.required} işlem</strong>
+                <p className="muted">{replay.managementDecision.summary}</p>
               </div>
             )}
             {(replay.managementScenarios ?? []).length > 0 ? (
-              <div className="exit-compare__table" role="table">
-                <div className="exit-compare__row head" role="row">
-                  <span role="columnheader">Model</span>
-                  <span role="columnheader">Beklenti</span>
-                  <span role="columnheader">Toplam</span>
-                  <span role="columnheader">Kazanç / BE / Kayıp</span>
-                  <span role="columnheader">Max DD</span>
-                  <span role="columnheader">En iyi gün payı</span>
-                  <span role="columnheader">Günlük σ</span>
-                </div>
-                {(replay.managementScenarios ?? []).map((item) => {
-                  const decision = replay.managementDecision;
-                  return (
-                    <div key={item.id} className={`exit-compare__row${item.live ? " live" : ""}`} role="row">
-                      <span role="cell" className="exit-compare__name">
-                        <b>{item.label}</b>
-                        <small>{item.description}</small>
-                        <span className="exit-compare__tags">
-                          {item.live && <em className="tag live">canlı</em>}
-                          {decision?.bestExpectancyId === item.id && <em className="tag best">en yüksek beklenti</em>}
-                          {decision?.mostConsistentId === item.id && <em className="tag steady">en tutarlı</em>}
-                          {!item.live && item.verdict !== "needs-data" && <em className={`tag ${item.verdict}`}>{managementVerdictText(item)}</em>}
-                        </span>
-                      </span>
-                      <span role="cell" data-label="Beklenti">{item.expectancyR.toFixed(2)}R</span>
-                      <span role="cell" data-label="Toplam">{item.totalR.toFixed(2)}R</span>
-                      <span role="cell" data-label="Kazanç / BE / Kayıp">%{item.winRate.toFixed(0)} / %{item.scratchRate.toFixed(0)} / %{item.lossRate.toFixed(0)}</span>
-                      <span role="cell" data-label="Max DD">{item.maxDrawdown.toFixed(2)}R</span>
-                      <span role="cell" data-label="En iyi gün payı">{typeof item.bestDayShare === "number" ? `%${Math.round(item.bestDayShare * 100)}` : "—"}</span>
-                      <span role="cell" data-label="Günlük σ">{item.dailyStdR.toFixed(2)}R</span>
-                    </div>
-                  );
-                })}
+              <div className="table-wrap">
+                <table className="table">
+                  <thead><tr><th>Model</th><th>Beklenti</th><th>Toplam</th><th>Kazanç / BE / Kayıp</th><th>Max DD</th></tr></thead>
+                  <tbody>
+                    {(replay.managementScenarios ?? []).map((item) => (
+                      <tr key={item.id} className={item.live ? "live" : ""}>
+                        <td><strong>{item.label}</strong>{item.live && <span className="badge stage-ready">canlı</span>}<small className="muted block">{item.description}</small></td>
+                        <td>{item.expectancyR.toFixed(2)}R</td>
+                        <td>{item.totalR.toFixed(2)}R</td>
+                        <td>%{item.winRate.toFixed(0)} / %{item.scratchRate.toFixed(0)} / %{item.lossRate.toFixed(0)}</td>
+                        <td>{item.maxDrawdown.toFixed(2)}R{!item.live && item.verdict !== "needs-data" ? <small className="muted block">{managementVerdictText(item)}</small> : null}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             ) : (
-              <p className="muted-note">Karşılaştırma için tetiklenen CRT işlemi yok.</p>
+              <p className="muted">Karşılaştırma için tetiklenen CRT işlemi yok.</p>
             )}
-            <small className="exit-compare__note">En iyi gün payı = en iyi günün R'ı / toplam R. Funded consistency kuralında düşük olan iyidir. Günlük σ düşükse günler daha dengelidir.</small>
           </div>
-          <details className="replay-deep-dive">
+          <details className="more">
             <summary>Detaylı replay analizi</summary>
-            <div className="replay-deep-dive-body">
+            <div className="more-body deep">
           <div className="strategy-learning-list replay-diagnosis-list">
             <strong>Replay teşhisi</strong>
             {replay.replayDiagnosis.map((item) => (
@@ -328,9 +302,6 @@ export function BacktestView({ result, onRun, loading = false, strategyId = "crt
           </details>
         </>
       )}
-      <div className="equity-curve">
-        {result.equityCurve.map((point, index) => <span key={`${point}-${index}`} style={{ height: `${Math.max(8, 30 + point * 8)}px` }} title={`${point}R`} />)}
-      </div>
-    </article>
+    </div>
   );
 }

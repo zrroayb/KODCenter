@@ -1,30 +1,22 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
-import { BiasBoard } from "./components/BiasBoard";
-import { BrandLogo } from "./components/BrandLogo";
-import { NAV_ITEMS, Sidebar } from "./components/Sidebar";
-// Dashboard dışındaki görünümler ilk yüklemede gerekmez; kendi chunk'larına bölünür
-// (ChartsView en ağır parça). named export'lar default'a sarılır.
-const BacktestView = lazy(() => import("./components/BacktestView").then((m) => ({ default: m.BacktestView })));
-const ChartsView = lazy(() => import("./components/ChartsView").then((m) => ({ default: m.ChartsView })));
-const ScannerView = lazy(() => import("./components/ScannerView").then((m) => ({ default: m.ScannerView })));
+import { CandlestickChart, History, ListChecks, RefreshCcw, Settings, X } from "lucide-react";
+import type { ComponentType } from "react";
+import { SignalsView } from "./components/SignalsView";
+// The chart and history screens are not needed on first paint; they get their own chunks.
+const ChartView = lazy(() => import("./components/ChartView").then((m) => ({ default: m.ChartView })));
+const HistoryView = lazy(() => import("./components/HistoryView").then((m) => ({ default: m.HistoryView })));
 const SettingsView = lazy(() => import("./components/SettingsView").then((m) => ({ default: m.SettingsView })));
 import { createDemoMarkets } from "./data/demoData";
 import { runDemoBacktest } from "./lib/backtest/backtestEngine";
 import { focusChartOnSignal, type SelectedSignalState } from "./lib/charts/selectedSignal";
 import { buildDataHealthReport } from "./lib/data/dataHealth";
 import { loadYahooMarkets, type MarketDataLoadResult } from "./lib/data/yahooProvider";
-import type { MarketContext, MarketSymbol, TradingSignal } from "./lib/ict/types";
+import type { MarketSymbol, TradingSignal } from "./lib/ict/types";
 import { buildMarketContext } from "./lib/intelligence/marketContext";
 import { attachSmtDivergences } from "./lib/intelligence/smtEngine";
 import { loadJournalEntries, saveJournalEntries, upsertJournalEntry } from "./lib/journal/localJournal";
-import { journalSetupKey } from "./lib/journal/journalEntry";
-import { journalInsights } from "./lib/journal/journalAnalyzer";
-import { journalLearningInsights } from "./lib/journal/strategyLearning";
 import type { JournalEntry } from "./lib/journal/types";
 import { compareSignalsByDecision, scanContexts } from "./lib/runtime/scanRuntime";
-import { formatTurkeySessionTime } from "./lib/session/sessionClock";
-import { buildProfileSessionClock } from "./lib/session/sessionRangeEngine";
 import { mergeReadyHoldSignals, type ReadyHoldRecord } from "./lib/signals/readyHold";
 import type { RejectedSetup } from "./lib/strategies/types";
 import { getStrategy, strategyRegistry } from "./lib/strategies/registry";
@@ -45,379 +37,20 @@ import { loadReplayArchive, saveReplayArchive, type ReplayArchive } from "./lib/
 import { MIN_VISIBLE_SIGNAL_SCORE } from "./lib/userRules/scorePolicy";
 import type { UserRules } from "./lib/userRules/userRules";
 
-export type ViewId = "dashboard" | "charts" | "scanner" | "backtest" | "journal" | "settings";
+export type ViewId = "signals" | "chart" | "history";
 
-const VIEW_TITLES: Record<ViewId, string> = {
-  charts: "Chart",
-  dashboard: "Bugün",
-  scanner: "Setups",
-  backtest: "Replay",
-  journal: "Notlar",
-  settings: "Ayar"
-};
+// Three screens (2026-12-08 redesign): signals (today + setups + alerts), chart (with the selected
+// setup's detail and note beside it) and history (alerts, replay, notes). Settings is a sheet.
+const NAV: Array<{ id: ViewId; label: string; icon: ComponentType<{ size?: number }> }> = [
+  { id: "signals", label: "Sinyaller", icon: ListChecks },
+  { id: "chart", label: "Grafik", icon: CandlestickChart },
+  { id: "history", label: "Geçmiş", icon: History }
+];
 const AUTO_REFRESH_MS = 60_000;
 function bestScanSignal(signals: TradingSignal[]): TradingSignal | undefined {
   return [...signals]
     .filter((signal) => signal.stage === "ready" || signal.stage === "watch")
     .sort(compareSignalsByDecision)[0];
-}
-
-function decisionText(signal: TradingSignal | undefined) {
-  if (!signal) return "Temiz trade yok.";
-  if (signal.stage === "ready") return `${signal.symbol} hazır.`;
-  if (signal.stage === "watch") return `${signal.symbol} bekle.`;
-  return `${signal.symbol} geçersiz.`;
-}
-
-function stageText(signal: TradingSignal) {
-  if (signal.stage === "ready") return "Hazır";
-  if (signal.stage === "watch") return "Bekle";
-  if (signal.stage === "invalidated") return "Geçersiz";
-  return "Kaçtı";
-}
-
-function aiCardHint(signal: TradingSignal, rank: number) {
-  if (signal.stage === "ready" && rank === 0) return "Öncelik";
-  if (signal.stage === "ready") return "Plan var";
-  if (signal.governance.blockers.length === 1 && signal.plan.rr >= 1.5) return "1 adım kaldı";
-  if (signal.crtAnchor?.setupPhase === "raid") return "Onay bekle";
-  if (signal.crtAnchor?.setupPhase === "model") return "Planı kontrol et";
-  return "Radar";
-}
-
-function shortReason(text: string | undefined, fallback = "Bekle"): string {
-  const clean = (text ?? fallback)
-    .replace(/^AI:\s*/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const lower = clean.toLocaleLowerCase("tr-TR");
-  if (lower.includes("uzak") || lower.includes("kovalanmaz")) return "Giriş kaçtı; kovalama.";
-  if (lower.includes("retest")) return "POI dönüşü yalnızca kalite bonusu.";
-  if (lower.includes("minimumun altında")) return "RR yetersiz.";
-  if (lower.includes("shift") && lower.includes("fvg")) return "Shift var; o harekete ait FVG yok.";
-  if (lower.includes("origin mumu henüz kapanmadı")) return "CRT mumu kapanmadı.";
-  if (lower.includes("turtle soup") || lower.includes("purge") || lower.includes("sweep")) return "Likidite alındı, onay bekle.";
-  if (lower.includes("raid")) return "Raid var, onay bekle.";
-  if (lower.includes("dealing range") || lower.includes("premium") || lower.includes("discount")) return "Bölge uygun değil.";
-  if (lower.includes("htf") || lower.includes("anlatı")) return "Üst zaman ters.";
-  if (lower.includes("killzone") || lower.includes("session")) return "Saat zayıf.";
-  if (lower.includes("choch") || lower.includes("mss") || lower.includes("kapan")) return "Kapanış onayı yok.";
-  if (lower.includes("rr") || lower.includes("risk")) return "RR yetmiyor.";
-  if (lower.includes("anchor") || lower.includes("key seviye")) return "Key seviye yok.";
-  if (lower.includes("poi")) return "POI yalnızca kalite notu.";
-  if (lower.includes("entry") || lower.includes("giriş")) return "Plan geometrisi uygun değil.";
-  return clean.length > 46 ? `${clean.slice(0, 43)}...` : clean;
-}
-
-function signalReason(signal: TradingSignal): string {
-  if (signal.stage === "ready") return "Giriş, stop ve DOL hazır.";
-  const blocker = signal.governance.blockers[0];
-  const lower = blocker?.toLocaleLowerCase("tr-TR") ?? "";
-  if (lower.includes("uzak") || lower.includes("kovalanmaz")) return "Giriş kaçtı; bu hareket kovalanmaz.";
-  if (lower.includes("manipulation")) return "CRT kenarı sweep edilip range içine dönmeli.";
-  if (lower.includes("minimumun altında")) return `RR ${signal.plan.rr.toFixed(2)}; işlem için yetersiz.`;
-  if (lower.includes("shift") && lower.includes("fvg")) return "Shift var; o harekete ait FVG yok.";
-  if (lower.includes("choch")) return `${signal.timeframe} ChoCH kapanışı bekleniyor.`;
-  return shortReason(blocker ?? signal.plan.planWarnings[0] ?? signal.decisionSummary.shortSummary, "Onay bekle");
-}
-
-function rankedDecisionSignals(signals: TradingSignal[]) {
-  return [...signals]
-    .filter((signal) => signal.stage === "ready" || signal.stage === "watch")
-    .sort(compareSignalsByDecision);
-}
-
-function alertStageText(record: TelegramAlertRecord) {
-  if (record.currentStage === "ready") return "Aktif";
-  if (record.currentStage === "watch") return "Şimdi bekle";
-  if (record.currentStage === "missed") return "Kaçtı";
-  if (record.currentStage === "invalidated") return "Geçersiz";
-  return "Gönderildi";
-}
-
-function alertPrice(value: number | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
-  if (Math.abs(value) >= 1000) return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (Math.abs(value) >= 10) return value.toFixed(2);
-  return value.toFixed(5);
-}
-
-export function FinanceDashboard({
-  signals,
-  hiddenSignals,
-  contexts,
-  activeSymbol,
-  onSelectSymbol,
-  rejectedSetups,
-  backtestResult,
-  journalEntries,
-  dataHealth,
-  sessionName,
-  telegramAlerts,
-  onOpenChart,
-  onOpenTelegramAlert,
-  onRunScan,
-  onRunBacktest
-}: {
-  signals: TradingSignal[];
-  hiddenSignals: TradingSignal[];
-  contexts: MarketContext[];
-  activeSymbol: MarketSymbol;
-  onSelectSymbol: (symbol: MarketSymbol) => void;
-  rejectedSetups: RejectedSetup[];
-  backtestResult: ReturnType<typeof runDemoBacktest>;
-  journalEntries: JournalEntry[];
-  dataHealth: ReturnType<typeof buildDataHealthReport>;
-  sessionName: string;
-  telegramAlerts: TelegramAlertRecord[];
-  onOpenChart: (signal: TradingSignal) => void;
-  onOpenTelegramAlert: (record: TelegramAlertRecord) => void;
-  onRunScan: () => void;
-  onRunBacktest: () => void;
-}) {
-  const best = bestScanSignal(signals);
-  const ready = signals.filter((signal) => signal.stage === "ready").length;
-  const watch = signals.filter((signal) => signal.stage === "watch").length;
-  const ranked = rankedDecisionSignals(signals).slice(0, 5);
-  const lowQualitySignals = rankedDecisionSignals(hiddenSignals).slice(0, 5);
-  const nearMisses = [...rejectedSetups].sort((a, b) => b.score - a.score).slice(0, 5);
-  const displayedCount = ranked.length || lowQualitySignals.length || nearMisses.length;
-  return (
-    <section className="finance-dashboard simple-dashboard">
-      <BiasBoard activeSymbol={activeSymbol} contexts={contexts} onSelectSymbol={onSelectSymbol} />
-      <article className={`panel decision-hero simple-hero ${best?.stage ?? "empty"}`}>
-        <div>
-          <span className="eyebrow">Karar</span>
-          <h2>{decisionText(best)}</h2>
-          <p>{best ? signalReason(best) : "Zorlamıyoruz. Net setup gelince burada çıkar."}</p>
-        </div>
-        <div className="hero-actions">
-          <button className="primary-btn" onClick={best ? () => onOpenChart(best) : onRunScan} type="button">
-            <Sparkles size={16} /> {best ? "Aç" : "Tara"}
-          </button>
-          <button className="ghost-btn" onClick={onRunBacktest} type="button">Replay</button>
-        </div>
-      </article>
-
-      {telegramAlerts.length > 0 && (
-        <article className="panel telegram-alert-panel">
-          <header>
-            <div>
-              <span className="eyebrow">Telegram</span>
-              <h2>Son uyarılar</h2>
-            </div>
-            <small>24 saat</small>
-          </header>
-          <div className="telegram-alert-list">
-            {telegramAlerts.slice(0, 3).map((record) => (
-              <button
-                className={`telegram-alert-row ${record.currentStage ?? "sent"}`}
-                key={record.dedupeKey}
-                onClick={() => onOpenTelegramAlert(record)}
-                type="button"
-              >
-                <span className="telegram-alert-market">
-                  <strong>{record.symbol} {record.direction.toUpperCase()}</strong>
-                  <small>{new Date(record.sentAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</small>
-                </span>
-                <span className="telegram-alert-plan">
-                  Giriş {alertPrice(record.entry)} · SL {alertPrice(record.stopLoss)} · TP {alertPrice(record.targets[0])}
-                </span>
-                <span className="telegram-alert-score">{record.grade} · 1:{record.rr.toFixed(2)}</span>
-                <span className="telegram-alert-status">{alertStageText(record)}</span>
-              </button>
-            ))}
-          </div>
-        </article>
-      )}
-
-      <div className="decision-board">
-        <article className="panel decision-list-card">
-          <header>
-            <div>
-              <span className="eyebrow">Radar</span>
-              <h2>{ranked.length ? `En iyi ${displayedCount}` : displayedCount ? `${displayedCount} yakın aday` : "Aday yok"}</h2>
-            </div>
-            <button className="ghost-btn" type="button" onClick={onRunScan}>Tara</button>
-          </header>
-          <div className="decision-signal-list">
-            {ranked.map((signal, index) => (
-              <button className={`decision-signal-card ${signal.stage}`} key={signal.id} type="button" onClick={() => onOpenChart(signal)}>
-                <span className="decision-rank">{index + 1}</span>
-                <span className="decision-main">
-                  <strong>{signal.symbol}</strong>
-                  <small>{signal.direction.toUpperCase()} · {aiCardHint(signal, index)}</small>
-                </span>
-                <span className="decision-meta">
-                  <strong>{signal.grade}</strong>
-                  <small>{signal.score} kalite · {stageText(signal)}</small>
-                </span>
-                <span className="decision-reason">{signalReason(signal)}</span>
-              </button>
-            ))}
-            {!ranked.length && (
-              lowQualitySignals.length ? lowQualitySignals.map((signal, index) => (
-                <button className={`decision-signal-card low-quality ${signal.stage}`} key={signal.id} type="button" onClick={() => onOpenChart(signal)}>
-                  <span className="decision-rank">{index + 1}</span>
-                  <span className="decision-main">
-                    <strong>{signal.symbol}</strong>
-                    <small>{signal.direction.toUpperCase()} · Erken aday</small>
-                  </span>
-                  <span className="decision-meta">
-                    <strong>{signal.grade}</strong>
-                    <small>{signal.score} kalite · İzle</small>
-                  </span>
-                  <span className="decision-reason">{signalReason(signal)}</span>
-                </button>
-              )) : nearMisses.length ? nearMisses.map((setup, index) => (
-                <div className="decision-signal-card rejected" key={`${setup.symbol}-${setup.reason}-${index}`}>
-                  <span className="decision-rank">{index + 1}</span>
-                  <span className="decision-main">
-                    <strong>{setup.symbol}</strong>
-                    <small>Bekle</small>
-                  </span>
-                  <span className="decision-meta">
-                    <strong>{setup.score}</strong>
-                    <small>kalite · aday</small>
-                  </span>
-                  <span className="decision-reason">{shortReason(setup.reason)}</span>
-                </div>
-              )) : (
-                <div className="empty-decision-state">
-                  <strong>Bekle.</strong>
-                  <span>Net CRT setup gelince burada görünür.</span>
-                </div>
-              )
-            )}
-          </div>
-          {ranked.length > 0 && lowQualitySignals.length > 0 && (
-            <details className="compact-details low-quality-details">
-              <summary>Erken adaylar ({lowQualitySignals.length})</summary>
-              <div className="decision-signal-list">
-                {lowQualitySignals.map((signal) => (
-                  <button className={`decision-signal-card low-quality ${signal.stage}`} key={signal.id} type="button" onClick={() => onOpenChart(signal)}>
-                    <span className="decision-rank">?</span>
-                    <span className="decision-main">
-                      <strong>{signal.symbol}</strong>
-                      <small>{signal.direction.toUpperCase()} · Erken aday</small>
-                    </span>
-                    <span className="decision-meta">
-                      <strong>{signal.grade}</strong>
-                      <small>{signal.score} kalite · İzle</small>
-                    </span>
-                    <span className="decision-reason">{signalReason(signal)}</span>
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
-        </article>
-
-        <aside className="dashboard-brief">
-          <article className="metric-card calm-card">
-            <span>Sinyal</span>
-            <strong>{ready} READY · {watch} WATCH</strong>
-            <small>{hiddenSignals.length ? `+${hiddenSignals.length} erken aday (radarda)` : "erken aday yok"}</small>
-          </article>
-          <article className="metric-card calm-card">
-            <span>Veri</span>
-            <strong>{dataHealth.status}</strong>
-            <small>{sessionName}</small>
-          </article>
-          <article className="metric-card calm-card">
-            <span>Replay</span>
-            {/* Under 30 trades a profit factor is noise (3 trades once read "PF 2.85"). */}
-            <strong>{backtestResult.totalTrades >= 30 ? `${backtestResult.profitFactor.toFixed(2)} PF` : `${backtestResult.totalTrades} işlem`}</strong>
-            <small>{backtestResult.totalTrades >= 30 ? `${backtestResult.totalTrades} işlem` : "30'dan az · karar için yetersiz"}</small>
-          </article>
-          <article className="metric-card calm-card">
-            <span>Not</span>
-            <strong>{journalEntries.length}</strong>
-            <small>lokal</small>
-          </article>
-        </aside>
-      </div>
-    </section>
-  );
-}
-
-function JournalView({ entries, signals, onSelectSignal, onDelete }: { entries: JournalEntry[]; signals: TradingSignal[]; onSelectSignal: (signal: TradingSignal) => void; onDelete: (tradeId: string) => void }) {
-  const insights = journalInsights(entries);
-  const learning = journalLearningInsights(entries, signals);
-  const actionText = (entry: JournalEntry) => {
-    if (entry.result === "loss") return "STOP OLDU";
-    if (entry.tradeAction === "taken") return "ALDIM";
-    if (entry.tradeAction === "skipped") return "ALMADIM";
-    if (entry.tradeAction === "missed") return "KAÇTI";
-    return "İZLİYORUM";
-  };
-  return (
-    <section className="journal-page">
-      <article className="panel decision-hero compact-hero">
-        <div>
-          <span className="eyebrow">Notlar</span>
-          <h2>{entries.length ? `${entries.length} işlem notu` : "Henüz işlem notu yok."}</h2>
-          <p>Romeo'nun günlük yasası (CRT Secrets #7): kazandın → yaz, tekrarla · kaybettin → yaz, kaçın · kaçırdın → yaz, bir dahakine yakala.</p>
-        </div>
-      </article>
-      {entries.length > 0 && (
-        <article className="panel journal-memory-panel">
-          <header className="panel-head">
-            <div><span className="eyebrow">Strateji hafızası</span><h2>Gerçek kararların</h2></div>
-            <span className="badge">lokal</span>
-          </header>
-          <div className="journal-memory-grid">
-            {insights.slice(0, 4).map((insight) => (
-              <div key={insight.label}><span>{insight.label}</span><strong>{insight.value}</strong><small>{insight.detail}</small></div>
-            ))}
-          </div>
-          <details className="compact-details">
-            <summary>Genel özeleştiri için biriken bulgular</summary>
-            <div className="strategy-learning-list">
-              {learning.map((insight) => <div key={`${insight.label}-${insight.value}`}><span>{insight.label}</span><b>{insight.value}</b><small>{insight.detail}</small></div>)}
-            </div>
-          </details>
-        </article>
-      )}
-      <div className="journal-card-grid">
-        {entries.map((entry) => {
-          const signal = signals.find((item) => item.id === entry.tradeId)
-            ?? signals.find((item) => entry.setupKey && journalSetupKey(item) === entry.setupKey);
-          const snapshot = entry.latestSignalSnapshot ?? entry.signalSnapshot;
-          return (
-            <article className="panel journal-trade-card" key={entry.tradeId}>
-              <div className="journal-thumb">{entry.symbol.slice(0, 3)}</div>
-              <div>
-                <span className={`eyebrow journal-action ${entry.result ?? "open"}`}>{actionText(entry)}</span>
-                <h2>{entry.symbol} {entry.direction.toUpperCase()}</h2>
-                <p>{entry.notes || entry.outcomeNote || entry.mistake || "Not eklenmedi."}</p>
-              </div>
-              <div className="journal-stat-row">
-                <span>Sonuç <strong>{entry.result === "loss" ? "Stop" : entry.result ?? "açık"}</strong></span>
-                <span>R <strong>{entry.rMultiple?.toFixed(2) ?? "—"}</strong></span>
-                <span>Kalite <strong>{snapshot ? `${snapshot.grade} · ${snapshot.score}` : "—"}</strong></span>
-              </div>
-              <small className="journal-plan-line">
-                Plan {entry.entry ?? "—"} / SL {entry.stopLoss ?? "—"} / DOL {entry.target ?? "—"}
-                {snapshot ? ` · ${snapshot.rangeTf?.toUpperCase() ?? "CRT"} → ${snapshot.confirmTf.toUpperCase()} · ${snapshot.premiumDiscount}` : ""}
-                {entry.history?.length ? ` · ${entry.history.length} kayıt adımı` : ""}
-              </small>
-              <div className="journal-card-actions">
-                {signal && <button className="ghost-btn" onClick={() => onSelectSignal(signal)} type="button">Chartı aç</button>}
-                <button className="icon-btn" aria-label={`${entry.symbol} journal kaydını sil`} title="Kaydı sil" onClick={() => onDelete(entry.tradeId)} type="button"><Trash2 size={15} /></button>
-              </div>
-            </article>
-          );
-        })}
-        {!entries.length && (
-          <article className="panel empty-state-card">
-            <h2>Not yok</h2>
-            <p>Charttaki işlem panelinden bir karar kaydet.</p>
-          </article>
-        )}
-      </div>
-    </section>
-  );
 }
 
 export default function App() {
@@ -442,7 +75,8 @@ export default function App() {
     ),
     [markets, smtMarkets]
   );
-  const [activeView, setActiveView] = useState<ViewId>("dashboard");
+  const [activeView, setActiveView] = useState<ViewId>("signals");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeSymbol, setActiveSymbol] = useState<MarketSymbol>("XAUUSD");
   const [strategyId] = useState(strategyRegistry[0].id);
   const [rules, setRules] = useState<UserRules>(() => loadUserRules());
@@ -481,11 +115,6 @@ export default function App() {
   const selectedSignal = selectableSignals.find((signal) => signal.id === selectedSignalState.selectedSignalId) ?? null;
   const readyCount = visibleSignals.filter((signal) => signal.stage === "ready").length;
   const watchCount = visibleSignals.filter((signal) => signal.stage === "watch").length;
-  const sessionClock = useMemo(() => buildProfileSessionClock(activeSymbol, clockNow), [activeSymbol, clockNow]);
-  const nextSessionStart = useMemo(
-    () => formatTurkeySessionTime(sessionClock.nextStartsAt),
-    [sessionClock.nextStartsAt]
-  );
   const secondsToAutoRefresh = Math.max(0, Math.ceil((dataState.loadedAt + AUTO_REFRESH_MS - clockNow) / 1000));
   useEffect(() => {
     setRules((current) => current.minimumScore < MIN_VISIBLE_SIGNAL_SCORE
@@ -691,18 +320,6 @@ export default function App() {
     });
   };
 
-  // Tarama ekranındaki "geçmiş benzer setup" rozeti replay korpusunu (backtestResult.replay.trades)
-  // ister; ilk açılış demo backtest'i replay üretmez. Tarayıcı ilk açıldığında ve henüz gerçek korpus
-  // yokken replay'i bir kez arka planda (worker, ana thread'i bloklamadan) tetikle. Ref ile tek sefer.
-  const autoReplayRef = useRef(false);
-  useEffect(() => {
-    if (autoReplayRef.current) return;
-    if (activeView !== "scanner") return;
-    if (dataLoading || backtestLoading || backtestResult.replay || !contexts.length) return;
-    autoReplayRef.current = true;
-    runBacktest();
-  }, [activeView, dataLoading, backtestLoading, backtestResult, contexts.length]);
-
   const clearSelection = () => {
     setSelectedSignalState((current) => ({
       selectedSignalId: null,
@@ -717,7 +334,7 @@ export default function App() {
       focusedTimeRange: focusChartOnSignal(signal),
       showSelectedSignalOnly: current.showSelectedSignalOnly
     }));
-    setActiveView("charts");
+    setActiveView("chart");
   };
 
   const openTelegramAlert = (record: TelegramAlertRecord) => {
@@ -729,7 +346,7 @@ export default function App() {
     const market = markets.find((item) => item.symbol === record.symbol);
     if (market) setActiveSymbol(market.symbol);
     clearSelection();
-    setActiveView("charts");
+    setActiveView("chart");
   };
 
   // Picking a pair from the chart rail switches to it and auto-opens its most tradeable setup
@@ -765,176 +382,117 @@ export default function App() {
     selectSignal(chartSignals[nextIndex]);
   };
 
+  const dataLabel = dataLoading
+    ? "yükleniyor"
+    : dataRefreshing
+      ? "güncelleniyor"
+      : dataState.source === "yahoo-live"
+        ? "canlı"
+        : dataState.source === "mixed"
+          ? "kısmen canlı"
+          : "demo";
+  const buildText = new Date(__BUILD_TIME__).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
   return (
-    <div className={`app-shell view-${activeView}`}>
-      <Sidebar activeView={activeView} onChange={setActiveView} />
-      <div className="app-main">
-        <header className="finance-topnav">
-          <div className="topnav-brand">
-            <BrandLogo />
-          </div>
-          {/* The sidebar is hidden under 900px and the tabbar has no room for these,
-              so they would otherwise be unreachable on mobile. */}
-          <nav className="topnav-secondary-nav" aria-label="Ek gezinme">
-            {NAV_ITEMS.filter((item) => !item.mobile).map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  aria-label={`${item.label} ${item.caption}`}
-                  className={activeView === item.id ? "active" : ""}
-                  onClick={() => setActiveView(item.id)}
-                  type="button"
-                >
-                  <Icon size={18} />
-                </button>
-              );
-            })}
-          </nav>
-        </header>
-        <main className="workspace">
-          <header className={activeView === "charts" ? "topbar compact" : "topbar"}>
-            <div className="topbar-title">
-              <h1>{VIEW_TITLES[activeView]}</h1>
-              {activeView !== "charts" && (
-                <div className="topbar-meta" aria-label="Piyasa özeti">
-                  <span>{activeSymbol}</span>
-                  <span>{readyCount}R / {watchCount}W</span>
-                </div>
-              )}
-            </div>
-            <div className="topbar-actions">
-            <div className={`session-clock ${sessionClock.activeSession === "Outside" ? "outside" : "active"}`} aria-label="Session durumu">
-              <strong>{sessionClock.activeSession}</strong>
-              <small>→ {sessionClock.display} · {nextSessionStart}</small>
-            </div>
-            <span className={`data-source-badge ${dataState.source}`}>
-              {dataLoading
-                ? "Yükleniyor"
-                : dataRefreshing
-                  ? "Güncelleniyor"
-                  : dataState.source === "yahoo-live"
-                    ? "Yahoo proxy"
-                      : dataState.source === "mixed"
-                        ? "Karma"
-                        : "Demo"}
-            </span>
-            <span
-              className={`auto-refresh-badge ${dataRefreshing ? "refreshing" : ""}`}
-              title="Sayfa açıkken canlı veri otomatik yenilenir."
-            >
-              <strong>{dataRefreshing ? "şimdi" : `${secondsToAutoRefresh}s`}</strong>
-            </span>
-            <button className="ghost-btn" onClick={() => void refreshMarketData()} type="button" disabled={dataLoading || dataRefreshing}>
-              Yenile
-            </button>
-            <span className="build-stamp" title={`Bu sürüm ${new Date(__BUILD_TIME__).toLocaleString("tr-TR")} tarihinde derlendi. Değişmiyorsa yeni deploy inmemiştir.`}>
-              <small>Sürüm</small>
-              <strong>{new Date(__BUILD_TIME__).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
-            </span>
-          </div>
-        </header>
-        <Suspense fallback={<div className="view-loading">Yükleniyor…</div>}>
-        {activeView === "dashboard" && (
-          <FinanceDashboard
-            signals={visibleSignals}
-            hiddenSignals={hiddenSignals}
-            contexts={contexts}
-            activeSymbol={activeSymbol}
-            onSelectSymbol={setActiveSymbol}
-            rejectedSetups={rejectedSetups}
-            backtestResult={backtestResult}
-            journalEntries={journalEntries}
-            dataHealth={dataHealth}
-            sessionName={sessionClock.activeSession}
-            telegramAlerts={telegramAlerts}
-            onOpenChart={selectSignal}
-            onOpenTelegramAlert={openTelegramAlert}
-            onRunScan={runScan}
-            onRunBacktest={runBacktest}
-          />
-        )}
-        {activeView === "scanner" && (
-          <div className="setups-workspace">
-              <ScannerView
-                marketCount={contexts.length}
-                signals={visibleSignals}
-                lowQualitySignals={hiddenSignals}
-                inactiveSignals={inactiveSignals}
-                rejectedSetups={rejectedSetups}
-                selectedSignalId={selectedSignalState.selectedSignalId}
-                lastScanTime={lastScanTime}
-                dataSource={dataState.source}
-                dataLoading={dataLoading}
-                dataErrors={dataState.errors}
-                dataHealth={dataHealth}
-                minimumRR={rules.minimumRR}
-                replayCorpus={backtestResult.replay?.trades}
-                riskBrake={dailyBrakeMessage(journalEntries, lastScanTime || Date.now())}
-                onScan={runScan}
-                onSelectSignal={selectSignal}
-              />
-          </div>
-        )}
-        {activeView === "charts" && (
-          <ChartsView
-            market={activeMarket}
-            context={activeContext}
-            signals={chartSignals}
-            selectedSignal={selectedSignal}
-            journalEntry={selectedSignal ? journalEntries.find((entry) => entry.tradeId === selectedSignal.id) : undefined}
-            onSelectSignal={selectSignal}
-            onClearSelection={clearSelection}
-            onNextSignal={() => selectAdjacentSignal(1)}
-            onPreviousSignal={() => selectAdjacentSignal(-1)}
-            onSaveJournal={saveSignalJournal}
-            symbols={markets.map((market) => market.symbol)}
-            activeSymbol={activeSymbol}
-            onSelectSymbol={(symbol) => selectSymbolBest(symbol as MarketSymbol)}
-          />
-        )}
-        {activeView === "backtest" && (
-          <section className="analytics-page">
-            <BacktestView result={backtestResult} onRun={runBacktest} loading={backtestLoading} strategyId={backtestStrategyId} />
-          </section>
-        )}
-        {activeView === "journal" && (
-          <JournalView
-            entries={journalEntries}
-            signals={[...chartSignals, ...inactiveSignals]}
-            onSelectSignal={selectSignal}
-            onDelete={deleteJournalEntry}
-          />
-        )}
-        {activeView === "settings" && <SettingsView rules={rules} onRulesChange={setRules} />}
+    <div className="app">
+      <header className="topbar">
+        <div className="brand"><span className="brand-mark" aria-hidden="true" />KOD</div>
+        <nav className="nav" aria-label="Ekranlar">
+          {NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button key={item.id} type="button" className={activeView === item.id ? "on" : ""} onClick={() => setActiveView(item.id)}>
+                <Icon size={16} />
+                <span>{item.label}</span>
+                {item.id === "signals" && readyCount > 0 && <span className="count accent">{readyCount}</span>}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="status">
+          <span className={`live ${dataState.source}`} title={`Veri: ${dataLabel}. Sayfa açıkken her dakika yenilenir.`}>
+            <span className="pulse" />{dataLabel}{!dataLoading && !dataRefreshing ? ` · ${secondsToAutoRefresh}s` : ""}
+          </span>
+          <span className="build" title={`Bu sürüm ${new Date(__BUILD_TIME__).toLocaleString("tr-TR")} tarihinde derlendi.`}>sürüm {buildText}</span>
+          <button className="icon-btn" type="button" onClick={() => void refreshAndScan()} disabled={dataLoading || dataRefreshing} aria-label="Yenile ve tara" title="Yenile ve tara">
+            <RefreshCcw size={16} className={dataRefreshing ? "spin" : ""} />
+          </button>
+          <button className="icon-btn" type="button" onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar">
+            <Settings size={16} />
+          </button>
+        </div>
+      </header>
+
+      <main className="main">
+        <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
+          {activeView === "signals" && (
+            <SignalsView
+              markets={markets}
+              signals={visibleSignals}
+              earlySignals={hiddenSignals}
+              inactiveSignals={inactiveSignals}
+              rejectedSetups={rejectedSetups}
+              telegramAlerts={telegramAlerts}
+              dataHealth={dataHealth}
+              dataSource={dataState.source}
+              dataLoading={dataLoading}
+              dataErrors={dataState.errors}
+              minimumRR={rules.crtExitMinimumRR}
+              riskBrake={dailyBrakeMessage(journalEntries, lastScanTime || Date.now())}
+              onOpenSignal={selectSignal}
+              onOpenSymbol={(symbol) => {
+                selectSymbolBest(symbol as MarketSymbol);
+                setActiveView("chart");
+              }}
+              onOpenAlert={openTelegramAlert}
+            />
+          )}
+          {activeView === "chart" && (
+            <ChartView
+              market={activeMarket}
+              context={activeContext}
+              signals={selectableSignals}
+              selectedSignal={selectedSignal}
+              journalEntry={selectedSignal ? journalEntries.find((entry) => entry.tradeId === selectedSignal.id) : undefined}
+              symbols={markets.map((market) => market.symbol)}
+              onSelectSymbol={(symbol) => selectSymbolBest(symbol as MarketSymbol)}
+              onSelectSignal={selectSignal}
+              onClearSelection={clearSelection}
+              onStep={selectAdjacentSignal}
+              onSaveJournal={saveSignalJournal}
+            />
+          )}
+          {activeView === "history" && (
+            <HistoryView
+              telegramAlerts={telegramAlerts}
+              backtestResult={backtestResult}
+              backtestLoading={backtestLoading}
+              onRunBacktest={() => runBacktest()}
+              journalEntries={journalEntries}
+              signals={selectableSignals}
+              onSelectSignal={selectSignal}
+              onDeleteJournal={deleteJournalEntry}
+              onOpenAlert={openTelegramAlert}
+            />
+          )}
         </Suspense>
-        <footer className="safety-note">
-          Bu araç market analizi ve eğitim/araştırma içindir. Finansal tavsiye vermez ve işlem açmaz.
-        </footer>
+        <footer className="footnote">Analiz ve eğitim aracıdır; finansal tavsiye vermez, işlem açmaz.</footer>
       </main>
-      <nav className="mobile-tabbar" aria-label="Mobile navigation">
-        {NAV_ITEMS.filter((item) => item.mobile).map((item) => {
-          const Icon = item.icon;
-          return (
-            <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => setActiveView(item.id)} type="button">
-              <Icon size={18} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-      <button
-        className="quick-action-fab"
-        type="button"
-        aria-label="Veriyi yenile ve tara"
-        title="Veriyi yenile ve tara"
-        onClick={() => void refreshAndScan()}
-        disabled={dataLoading || dataRefreshing}
-      >
-        <Plus size={20} />
-        <span>{dataLoading || dataRefreshing ? "…" : "Tara"}</span>
-      </button>
-      </div>
+
+      {settingsOpen && (
+        <div className="sheet-backdrop" onClick={() => setSettingsOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Ayarlar" onClick={(event) => event.stopPropagation()}>
+            <header className="sheet-head">
+              <h2>Ayarlar</h2>
+              <button className="icon-btn" type="button" onClick={() => setSettingsOpen(false)} aria-label="Kapat"><X size={16} /></button>
+            </header>
+            <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
+              <SettingsView rules={rules} onRulesChange={setRules} />
+            </Suspense>
+            <p className="muted small">Sürüm {new Date(__BUILD_TIME__).toLocaleString("tr-TR")} · veri {dataLabel}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
