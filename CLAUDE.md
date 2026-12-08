@@ -155,7 +155,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
 
 - Arayüz dili **Türkçe**; teknik terimler İngilizce kalır (yukarıdaki gibi).
 - Kullanıcıya gösterilen sayılar okunur olsun: güven `0.8` değil **`%80`**.
-- Tema (2026-12-08): sade koyu terminal, tek token katmanı `src/styles.css` `:root` (zemin `#0b0e14`, panel `#131824`,
+- Tema (2026-12-08): koyu terminal + liquid glass (yarı saydam paneller, backdrop blur/saturate, üst kenar ışığı; grafik yüzeyi düz), tek token katmanı `src/styles.css` `:root` (zemin `#0b0e14`, panel `#131824`,
   grafik `#0f131c`). `dataviz` paleti: bull `#089981`, bear `#f23645`, accent `#3987e5`; yeşil/kırmızı yalnız yön/sonuç.
 - 3 ekran (Sinyaller · Grafik · Geçmiş) + Ayarlar çekmecesi; yeni ekran eklemeden önce sor.
 - Telefon genişliğinde çalışmalı (responsive).
@@ -382,3 +382,5 @@ Rules:
 - 2026-12-08 — AI "high demand" (Gemini 503) hatası: sahibi grafikteki AI analizinde ham JSON gördü. `callAiModel` artık 429/5xx'te 2 kez (1 sn, 3 sn) tekrar dener, hâlâ yoğunsa `GEMINI_FALLBACK_MODEL` / `AI_FALLBACK_MODEL` (isteğe bağlı, Render panelinden) ile ikinci modeli dener; hata metni okunur (`aiErrorText`: "AI sağlayıcısı şu an yoğun — birazdan tekrar dene"). CRT analizi zaman aşımı 40 sn. Detay panelinde "Tekrar dene" düğmesi. 362 test + 1 atlanan.
 
 - 2026-12-08 — Telefon düzeni (sahibi: "mobile responsive yap düzgün"): grafik ekranında zaman dilimleri tek satır kaydırılır + önceki/sonraki aynı satırda, grafik kenardan kenara, telefonda grafik üstünde dikey kaydırma sayfayı kaydırır (`handleScroll.vertTouchDrag: false`; önce grafik parmağı yutuyordu), iOS'ta giriş kutularında zoom yok (16px), çentik/alt çubuk güvenli alanı (`viewport-fit=cover` + `env(safe-area-inset-*)`), dokunma hedefleri 36px, 380px altı plan ve piyasa ızgarası 2 sütun. iPhone 13 görünümünde 5 ekran Playwright ile kontrol edildi, sayfa yatay taşma yok. 362 test + 1 atlanan.
+
+- 2026-12-08 — Liquid glass görünümü (sahibi bir "liquid glass" sitesi gönderdi; site bu ortamdan açılamadı, Apple tarzı liquid glass tekniğiyle yapıldı): paneller, kartlar, satırlar, üst bar, ayarlar çekmecesi yarı saydam cam (`backdrop-filter: blur + saturate`, üst kenar ışığı, parlama katmanı); arkada hafif mavi/yeşil/mor renk bulutları; iç içe camda ikinci blur yok (telefonda performans); backdrop-filter desteklemeyen tarayıcıda düz panel. Telefonda alt menü ayrı, yüzen cam sekme çubuğu (`.tabbar`; üst barın blur'u sabit menüyü içine hapsediyordu). Grafik yüzeyi düz kaldı (okunurluk). Masaüstü + iPhone 13 ekran görüntüsüyle kontrol edildi. 362 test + 1 atlanan.
