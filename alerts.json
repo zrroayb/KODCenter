@@ -73,9 +73,89 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.41577034616937636,
-   "mfeR": 0.445835321757644,
-   "checkedAt": 1796677269851
+   "r": 0.30167761829595047,
+   "mfeR": 0.4884916119085195,
+   "checkedAt": 1796700817781
+  }
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|GBPUSD|short|1d|1.30113|1.29192",
+  "setupKey": "crt|GBPUSD|short|1d|standard|1.30113|1.29192|764:1.30210",
+  "signalId": "GBPUSD-short-1796680800000-crt-1d",
+  "symbol": "GBPUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 91,
+  "sentAt": 1796684486870,
+  "createdAt": 1796684486077,
+  "entry": 1.2992750406265259,
+  "stopLoss": 1.3023594890322003,
+  "targets": [
+   1.2965287566184998,
+   1.291922926902771
+  ],
+  "rr": 2.206860527034981,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "Korelasyon: 2 READY aynı usd-long yönünde (GBPUSD, EURUSD); tek pozisyon say, toplam riski böl (her biri ~1/2)."
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1796684486870,
+  "result": {
+   "status": "open",
+   "r": 0.15865207299486445,
+   "mfeR": 0.28441427653330265,
+   "checkedAt": 1796700817781
+  }
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|XAUUSD|short|1d|3822|3654",
+  "setupKey": "crt|XAUUSD|short|1d|standard|3822|3654|757:3848",
+  "signalId": "XAUUSD-short-1796684400000-crt-1d",
+  "symbol": "XAUUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1796688087770,
+  "createdAt": 1796688086074,
+  "entry": 3802.199951171875,
+  "stopLoss": 3851.5000418526784,
+  "targets": [
+   3737.7000732421875,
+   3653.60009765625
+  ],
+  "rr": 2.9619536521178844,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "Korelasyon: 4 READY aynı usd-long yönünde (GBPUSD, EURUSD, NAS100, XAUUSD); tek pozisyon say, toplam riski böl (her biri ~1/4)."
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1796688087770,
+  "result": {
+   "status": "open",
+   "r": -0.17444385066007065,
+   "mfeR": 0.3164264669740116,
+   "checkedAt": 1796700817781
   }
  }
 ]
