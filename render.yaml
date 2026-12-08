@@ -27,6 +27,9 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      # Optional: a second Gemini model tried when the main one answers "high demand" (503/429).
+      - key: GEMINI_FALLBACK_MODEL
+        sync: false
       # OpenAI-compatible model (DeepSeek, OpenRouter, Groq, a self-hosted Ollama...). When AI_API_KEY and
       # AI_MODEL are set they replace Gemini; AI_BASE_URL defaults to https://api.deepseek.com.
       - key: AI_API_KEY

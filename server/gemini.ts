@@ -1,6 +1,6 @@
 // Gemini endpoints: payload types, prompts, local fallbacks and handlers (split from server/app.ts).
 // Gemini never invents events: it interprets the deterministic evidence it is given.
-import { aiConfig, aiMissingReason, callAiModel } from "./aiModel";
+import { aiConfig, aiErrorText, aiMissingReason, callAiModel } from "./aiModel";
 import { exitManagementLine, TRADE_COMMENTARY_STAGE_RULE, tradeCommentaryViolation } from "../src/lib/gemini/commentaryGuard";
 import { CRT_ANALYSIS_SYSTEM_INSTRUCTION } from "../src/lib/gemini/systemInstructions";
 import { type YahooProxyResponse, type TelegramEnv, type JsonRequest, jsonResponse, readJsonBody, formatTelegramPrice, formatTelegramR, clampText } from "./http";
@@ -518,7 +518,7 @@ export async function generateGeminiMarketPick(input: GeminiMarketPickPayload, e
       const upstream = result;
       const body = result.body;
       if (!upstream.ok) {
-        lastError = JSON.stringify(body).slice(0, 900);
+        lastError = aiErrorText(result);
         if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
         return fallbackMarketPick(input, lastError);
       }
@@ -554,7 +554,7 @@ export async function generateGeminiTradeCommentary(input: GeminiTradePayload, e
       const upstream = result;
       const body = result.body;
     if (!upstream.ok) {
-      lastError = JSON.stringify(body).slice(0, 900);
+      lastError = aiErrorText(result);
       if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
       return fallbackTradeCommentary(input, lastError);
     }
@@ -629,12 +629,12 @@ export async function generateGeminiCrtAnalysis(payload: Record<string, unknown>
   const prompt = `Interpret this deterministic CRT evidence. Reference only these event ids.\n${JSON.stringify(payload).slice(0, 16_000)}`;
   const controller = new AbortController();
   // Structured output with a response schema is heavier than the freeform commentary; give it room.
-  const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("Gemini upstream timeout")), 30_000);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("AI yanıtı zaman aşımına uğradı")), 40_000);
   try {
     const result = await callAiModel(ai, { system: CRT_ANALYSIS_SYSTEM_INSTRUCTION, prompt, temperature: 0.3, maxTokens: 4096, json: { schema: CRT_ANALYSIS_RESPONSE_SCHEMA } }, controller.signal);
     const upstream = result;
     const body = result.body;
-    if (!upstream.ok) return { status: "error" as const, error: JSON.stringify(body).slice(0, 600) };
+    if (!upstream.ok) return { status: "error" as const, error: aiErrorText(result) };
     const text = (upstream.text ?? extractGeminiText(body))?.trim();
     if (!text) return { status: "error" as const, error: "Gemini boş analiz döndürdü." };
     // Even with responseMimeType JSON some models wrap the payload in a ```json fence; strip it.
@@ -656,7 +656,7 @@ export async function generateGeminiCrtAnalysis(payload: Record<string, unknown>
     ].filter((id): id is string => typeof id === "string");
     const unknownId = referenced.find((id) => !knownIds.has(id));
     if (unknownId) return { status: "error" as const, error: `Gemini bilinmeyen event id kullandı: ${unknownId}` };
-    return { status: "ready" as const, analysis: parsed, model };
+    return { status: "ready" as const, analysis: parsed, model: result.model ?? model };
   } catch (error) {
     return { status: "error" as const, error: error instanceof Error ? error.message : String(error) };
   } finally {
@@ -776,7 +776,7 @@ export async function generateGeminiReplayReview(input: GeminiReplayPayload, env
       const upstream = result;
       const body = result.body;
       if (!upstream.ok) {
-        lastError = JSON.stringify(body).slice(0, 900);
+        lastError = aiErrorText(result);
         if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
         return fallbackReplayReview(input, lastError);
       }
