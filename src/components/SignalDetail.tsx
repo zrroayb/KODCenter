@@ -26,8 +26,17 @@ function tradeR(signal: TradingSignal, entry: number | undefined, exit: number |
   return (signal.direction === "long" ? exit - actualEntry : actualEntry - exit) / risk;
 }
 
+// The provider's overload answer arrives as raw JSON; say it in one sentence.
+function aiErrorMessage(error: string | undefined): string {
+  const text = error ?? "";
+  if (/high demand|UNAVAILABLE|\b503\b|yoğun/i.test(text)) return "AI sağlayıcısı şu an yoğun — birazdan tekrar dene.";
+  if (/\b429\b|RESOURCE_EXHAUSTED|kota/i.test(text)) return "AI kotası doldu — birkaç dakika sonra tekrar dene.";
+  return text ? `Alınamadı: ${text.slice(0, 160)}` : "Alınamadı.";
+}
+
 function AiAnalysis({ signal }: { signal: TradingSignal }) {
   const [state, setState] = useState<CrtAnalysisResponse | "loading">("loading");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     setState("loading");
@@ -37,10 +46,18 @@ function AiAnalysis({ signal }: { signal: TradingSignal }) {
     return () => {
       active = false;
     };
-  }, [signal.id]);
+  }, [signal.id, attempt]);
   if (state === "loading") return <div className="ai-box"><h3>AI analiz</h3><p className="muted">Kanıt yorumlatılıyor…</p></div>;
   if (state.status === "disabled") return <div className="ai-box"><h3>AI analiz</h3><p className="muted">AI kapalı — sunucuda anahtar tanımlı değil.</p></div>;
-  if (state.status !== "ready") return <div className="ai-box"><h3>AI analiz</h3><p className="muted">Alınamadı: {state.error ?? "bilinmeyen hata"}</p></div>;
+  if (state.status !== "ready") {
+    return (
+      <div className="ai-box">
+        <h3>AI analiz</h3>
+        <p className="muted">{aiErrorMessage(state.error)}</p>
+        <div className="seg"><button type="button" onClick={() => setAttempt((value) => value + 1)}>Tekrar dene</button></div>
+      </div>
+    );
+  }
   const { analysis } = state;
   const confidence = typeof analysis.confidence === "number"
     ? Math.round(analysis.confidence <= 1 ? analysis.confidence * 100 : analysis.confidence)

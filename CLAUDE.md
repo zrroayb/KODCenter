@@ -45,7 +45,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 360 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 362 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -60,6 +60,8 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
   - `GEMINI_MODEL` — varsayılan `gemini-3.8-flash`. Google model kapatırsa
     (API `404 NOT_FOUND`) panelden güncel model adını yaz; kod env'den okuduğu için
     yeni deploy gerekmez.
+  - `GEMINI_FALLBACK_MODEL` (isteğe bağlı) — ana model "high demand" (503/429) derse denenen ikinci model.
+    Her AI çağrısı yoğunlukta 2 kez kısa beklemeyle tekrar dener (`server/aiModel.ts`).
 - **Model sağlayıcısı (2026-12-08):** `server/aiModel.ts`. `AI_API_KEY` + `AI_MODEL` (+ `AI_BASE_URL`, varsayılan `https://api.deepseek.com`) Render'da tanımlıysa OpenAI uyumlu uç kullanılır (DeepSeek, OpenRouter, Groq, kendi Ollama sunucusu); yoksa Gemini. Model adı koda yazılmaz. Bilgi tabanı, talimatlar ve doğrulayıcılar sağlayıcıdan bağımsız.
 - Sağ üstteki **build saati** (`__BUILD_TIME__`, `vite.config.ts` `define`) hangi
   deploy'un canlı olduğunu gösterir — staleness kontrolü için.
@@ -376,3 +378,5 @@ Rules:
 - 2026-12-08 — Alarm defteri sağlık satırı düzeltildi: isteğe bağlı `ai` (DeepSeek/OpenRouter anahtarı) ve `externalUrl` artık "eksik ayar" sayılmıyor, `gemini` yalnız `ai` da yoksa eksik; sunucu tarama sonucunu 300 karakterde kestiği için JSON yerine sayaçlar adla okunuyor ("12 piyasa · READY 3 · WATCH 10 …"). 360 test + 1 atlanan.
 
 - 2026-12-08 — **Arayüz baştan yapıldı** (sahibi: "ui kısmını tamamen unut baştan yap"; seçimler: sade koyu terminal + 3 ekran). 6 ekran → 3: **Sinyaller** (READY kartları, açık işlemler, izlenenler + ne beklendiği, son Telegram alarmları, piyasa ızgarası, erken adaylar / veri durumu katlanır), **Grafik** (sembol çipleri, TF seçici, grafik + yanında seçili setup detayı ve not), **Geçmiş** (Alarmlar · Replay · Notlar); Ayarlar dişli çekmecesi. Gold tema ve 5.500 satırlık `styles.css` gitti, yerine ~400 satırlık tek token katmanı. Silinen: Sidebar, BiasBoard (motordan bağımsız yön şeridi), ScannerView, ChartsView, SignalDetailsPanel, BrandLogo, oturum saati rozeti, tarama ekranındaki "geçmiş benzer" rozeti ve onun için otomatik replay. `waitingRequirements` → `src/lib/signals/waitingRequirements.ts`. Geçersiz/tükenmiş setup seçilince plan ve kırılım çizgileri çizilmiyor (grafiği eziyordu). Motor/kurallar değişmedi. Masaüstü + telefon Playwright ekran görüntüleriyle (demo veri) kontrol edildi. 360 test + 1 atlanan.
+
+- 2026-12-08 — AI "high demand" (Gemini 503) hatası: sahibi grafikteki AI analizinde ham JSON gördü. `callAiModel` artık 429/5xx'te 2 kez (1 sn, 3 sn) tekrar dener, hâlâ yoğunsa `GEMINI_FALLBACK_MODEL` / `AI_FALLBACK_MODEL` (isteğe bağlı, Render panelinden) ile ikinci modeli dener; hata metni okunur (`aiErrorText`: "AI sağlayıcısı şu an yoğun — birazdan tekrar dene"). CRT analizi zaman aşımı 40 sn. Detay panelinde "Tekrar dene" düğmesi. 362 test + 1 atlanan.
