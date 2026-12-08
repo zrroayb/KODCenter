@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoMarkets } from "../data/demoData";
-import { waitingRequirements } from "../components/ScannerView";
+import { waitingRequirements } from "../lib/signals/waitingRequirements";
 import { runDemoBacktest } from "../lib/backtest/backtestEngine";
 import { focusChartOnSignal, selectedSignalAnnotations, signalAnchorTime } from "../lib/charts/selectedSignal";
 import { buildMarketContext } from "../lib/intelligence/marketContext";

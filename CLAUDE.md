@@ -68,7 +68,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 
 ```
 src/
-  components/        UI (React). ChartsView, SignalDetailsPanel, CrtLiteChart, Sidebar, App...
+  components/        UI (React). 3 ekran: SignalsView, ChartView (+ SignalDetail), HistoryView (alarmlar / BacktestView / notlar); SettingsView çekmece; ui.tsx ortak parçalar; CrtLiteChart.
   lib/
     ict/             Çekirdek tipler (types.ts), semboller, format.
     strategies/crt/  CRT motoru (crt.strategy.ts) — sistemin kalbi.
@@ -153,8 +153,9 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
 
 - Arayüz dili **Türkçe**; teknik terimler İngilizce kalır (yukarıdaki gibi).
 - Kullanıcıya gösterilen sayılar okunur olsun: güven `0.8` değil **`%80`**.
-- `dataviz` skill paleti: bull `#089981`, bear `#f23645`, accent `#3987e5`,
-  arka plan `#0f131c`. Grafik renklerinde bunları kullan.
+- Tema (2026-12-08): sade koyu terminal, tek token katmanı `src/styles.css` `:root` (zemin `#0b0e14`, panel `#131824`,
+  grafik `#0f131c`). `dataviz` paleti: bull `#089981`, bear `#f23645`, accent `#3987e5`; yeşil/kırmızı yalnız yön/sonuç.
+- 3 ekran (Sinyaller · Grafik · Geçmiş) + Ayarlar çekmecesi; yeni ekran eklemeden önce sor.
 - Telefon genişliğinde çalışmalı (responsive).
 
 ## 9. Git akışı
@@ -373,3 +374,5 @@ Rules:
 - 2026-12-08 — **4 yıllık kripto testi, 1D/1W/1M** (`crt-long-backtest.yml` koşu 48079759514; Binance gerçek 15m, BTC/ETH/XRP/BNB/SOL, 1460 gün, 4H kapalı, kayma 0): V3 197 READY, brüt +34.81R (ort. +0.18R), NET −15.32R. Net anchor: 1W 31 işlem +4.00R, 1D 154 −14.38R, 1M 12 −4.94R. Brüt: BNB +15.2R, XRP +13.1R, ETH +11.4R, BTC −1.4R, SOL −3.5R; short +23.6R (79) / long +11.2R (118). Çıkış (brüt): T1/T2 +34.8R, EQ'da tam +27.5R, eski DOL+BE +18.3R (bu koşuda T1/T2 önde → çıkış farkları koşudan koşuya yer değiştiriyor). Karşı-olgular (brüt): V19 (C3'ün C2'yi aşmasına izin) 243 / +55.87R, V17 (sıra koruması yok) 208 / +38.91R, V18 (ilk aşan mum) 201 / +20.06R, V4 212 / +18.50R. Üç uzun testin ortak sonucu: 1W net artıda (2 yıl +4.47R, 4 yıl kripto +4.00R; 1 yıl kripto −0.69R), 1D net ekside, 1M küçük/ekside; sahibinin "en uç mum" kararı iki uzun testte de "ilk aşan"dan iyi; "C3 C2'yi aşarsa geçersiz" kararı iki uzun testte de izin veren eski okumadan daha az R üretti (sahibine bildirildi, motor değişmedi). Replay hızlandırması sayesinde 4 yıllık koşu dakikalar sürdü.
 
 - 2026-12-08 — Alarm defteri sağlık satırı düzeltildi: isteğe bağlı `ai` (DeepSeek/OpenRouter anahtarı) ve `externalUrl` artık "eksik ayar" sayılmıyor, `gemini` yalnız `ai` da yoksa eksik; sunucu tarama sonucunu 300 karakterde kestiği için JSON yerine sayaçlar adla okunuyor ("12 piyasa · READY 3 · WATCH 10 …"). 360 test + 1 atlanan.
+
+- 2026-12-08 — **Arayüz baştan yapıldı** (sahibi: "ui kısmını tamamen unut baştan yap"; seçimler: sade koyu terminal + 3 ekran). 6 ekran → 3: **Sinyaller** (READY kartları, açık işlemler, izlenenler + ne beklendiği, son Telegram alarmları, piyasa ızgarası, erken adaylar / veri durumu katlanır), **Grafik** (sembol çipleri, TF seçici, grafik + yanında seçili setup detayı ve not), **Geçmiş** (Alarmlar · Replay · Notlar); Ayarlar dişli çekmecesi. Gold tema ve 5.500 satırlık `styles.css` gitti, yerine ~400 satırlık tek token katmanı. Silinen: Sidebar, BiasBoard (motordan bağımsız yön şeridi), ScannerView, ChartsView, SignalDetailsPanel, BrandLogo, oturum saati rozeti, tarama ekranındaki "geçmiş benzer" rozeti ve onun için otomatik replay. `waitingRequirements` → `src/lib/signals/waitingRequirements.ts`. Geçersiz/tükenmiş setup seçilince plan ve kırılım çizgileri çizilmiyor (grafiği eziyordu). Motor/kurallar değişmedi. Masaüstü + telefon Playwright ekran görüntüleriyle (demo veri) kontrol edildi. 360 test + 1 atlanan.

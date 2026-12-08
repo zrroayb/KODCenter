@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { waitingRequirements } from "../components/ScannerView";
+import { waitingRequirements } from "../lib/signals/waitingRequirements";
 import { createCrtSignal } from "./strategyFixtures";
 
 describe("scanner waiting requirements", () => {

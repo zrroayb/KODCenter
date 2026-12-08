@@ -62,7 +62,7 @@ const BIAS_META: Record<"long" | "short" | "neutral", { text: string; color: str
   neutral: { text: "Yön: NÖTR", color: "#97a3bd" }
 };
 
-const RANGE_COLOR = "#ffd700";
+const RANGE_COLOR = "#c9d1e0";
 // Break level (ChoCH / True MSS) — dataviz accent, distinct from the gold range.
 const BREAK_COLOR = "#3987e5";
 // Open zoomed on the recent bars (not the whole history): last N candles + the right pad.
@@ -238,9 +238,9 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
         ? series.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title: lineTitle })
         : null;
     const lines = [
-      line(planEntry, "#e8e4d8", "GİRİŞ", LineStyle.Solid),
+      line(planEntry, "#e6e9ef", "GİRİŞ", LineStyle.Solid),
       line(planStop, "#f23645", "STOP", LineStyle.Solid),
-      line(planEq, "#a9a49a", "T1 EQ %50 · BE", LineStyle.Dashed),
+      line(planEq, "#8b95a8", "T1 EQ %50 · BE", LineStyle.Dashed),
       line(planExit, "#089981", "ÇIKIŞ", LineStyle.Solid)
     ];
     return () => {
