@@ -39,7 +39,7 @@ export function SettingsView({
         </label>
       </div>
       <p className="muted small">
-        İşlem başı en fazla {riskAmount.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} · günlük en fazla {dailyAmount.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} kayıp.
+        İşlem başı en fazla {riskAmount.toLocaleString("tr-TR", { maximumFractionDigits: 0 })}, günlük en fazla {dailyAmount.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} kayıp.
       </p>
       <h3>Semboller <span className="count">{rules.allowedSymbols.length}/{SYMBOLS.length}</span></h3>
       <div className="symbol-toggles">

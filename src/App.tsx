@@ -87,7 +87,7 @@ export default function App() {
   });
   // scanContexts 12 sembolde ~2sn sürüyor. Bu değer yalnızca aşağıdaki state'leri TOHUMLAMAK
   // için kullanılıyordu, ama useMemo her contexts/rules değişiminde (yani her 60sn'lik veri
-  // yenilemesinde) yeniden koşup sonucu çöpe atıyordu — render sırasında 2sn blocking, üstelik
+  // yenilemesinde) yeniden koşup sonucu çöpe atıyordu: render sırasında 2sn blocking, üstelik
   // hemen ardından aynı bağımlılıklarla çalışan useEffect taramayı zaten bir kez daha yapıyor.
   // State'i boş başlatıp ilk taramayı da o effect'e bırakıyoruz: döngü başına iki tarama yerine bir.
   const [signals, setSignals] = useState<TradingSignal[]>([]);
@@ -401,13 +401,13 @@ export default function App() {
       size={size}
       value={activeView}
       onValueChange={setActiveView}
-      highlightClassName="bg-white/15"
+      highlightClassName="bg-lens"
       options={NAV.map((item) => {
         const Icon = item.icon;
         return {
           value: item.id,
-          icon: <Icon size={16} />,
-          label: item.id === "signals" && readyCount > 0 ? `${item.label} · ${readyCount}` : item.label
+          icon: <Icon size={16} aria-hidden="true" />,
+          label: item.id === "signals" && readyCount > 0 ? `${item.label} ${readyCount}` : item.label
         };
       })}
     />
@@ -416,15 +416,15 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" />KOD</div>
+        <div className="brand">KOD</div>
         <nav className="nav">{navTabs("md")}</nav>
         <div className="status">
-          <span className={`live ${dataState.source}`} title={`Veri: ${dataLabel}. Sayfa açıkken her dakika yenilenir.`}>
-            <span className="pulse" />{dataLabel}{!dataLoading && !dataRefreshing ? ` · ${secondsToAutoRefresh}s` : ""}
+          <span className={`chip-state ${dataState.source === "yahoo-live" ? "is-live" : "is-watch"}`} title="Sayfa açıkken veri her dakika yenilenir.">
+            Veri {dataLabel}{!dataLoading && !dataRefreshing ? <span className="measured"> {secondsToAutoRefresh}s</span> : null}
           </span>
           <span className="build" title={`Bu sürüm ${new Date(__BUILD_TIME__).toLocaleString("tr-TR")} tarihinde derlendi.`}>sürüm {buildText}</span>
-          <GlassButton size="md" className="w-10 !px-0" icon={<RefreshCcw className={dataRefreshing ? "spin" : ""} />} onClick={() => void refreshAndScan()} disabled={dataLoading || dataRefreshing} aria-label="Yenile ve tara" title="Yenile ve tara" />
-          <GlassButton size="md" className="w-10 !px-0" icon={<Settings />} onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<RefreshCcw aria-hidden="true" className={dataRefreshing ? "spin" : ""} />} onClick={() => void refreshAndScan()} disabled={dataLoading || dataRefreshing} aria-label="Yenile ve tara" title="Yenile ve tara" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<Settings aria-hidden="true" />} onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar" />
         </div>
       </header>
 
@@ -491,12 +491,12 @@ export default function App() {
           <div className="sheet" role="dialog" aria-label="Ayarlar" onClick={(event) => event.stopPropagation()}>
             <header className="sheet-head">
               <h2>Ayarlar</h2>
-              <GlassButton size="md" className="w-10 !px-0" icon={<X />} onClick={() => setSettingsOpen(false)} aria-label="Kapat" />
+              <GlassButton size="md" className="w-10 !px-0" icon={<X aria-hidden="true" />} onClick={() => setSettingsOpen(false)} aria-label="Kapat" />
             </header>
             <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
               <SettingsView rules={rules} onRulesChange={setRules} />
             </Suspense>
-            <p className="muted small">Sürüm {new Date(__BUILD_TIME__).toLocaleString("tr-TR")} · veri {dataLabel}</p>
+            <p className="muted small">Sürüm {new Date(__BUILD_TIME__).toLocaleString("tr-TR")}, veri {dataLabel}</p>
           </div>
         </div>
       )}

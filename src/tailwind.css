@@ -3,3 +3,7 @@
 @import "tailwindcss";
 /* The site is always dark: `dark:` follows the .dark class on <html>, not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Kit colours from the site's tokens (src/tokens.css): the GlassTabs resting pill. */
+@theme inline {
+  --color-lens: var(--color-rule-2);
+}

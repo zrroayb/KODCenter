@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 import { formatPrice, formatR } from "../lib/ict/format";
 import type { TradingSignal } from "../lib/ict/types";
 import { signalIsOpenTrade } from "../lib/signals/signalClassification";
 
-// Small shared pieces of the UI. One place for stage words and the plan grid so every screen
+// Shared pieces of the UI. One place for stage words, the plan and the meta row so every screen
 // says the same thing about a setup.
 
 export type StageKey = "ready" | "open" | "watch" | "missed" | "invalidated";
@@ -14,21 +15,25 @@ export function stageKey(signal: TradingSignal): StageKey {
 }
 
 const STAGE_TEXT: Record<StageKey, string> = {
-  ready: "READY",
-  open: "AÇIK İŞLEM",
-  watch: "BEKLE",
-  missed: "GEÇTİ",
-  invalidated: "GEÇERSİZ"
+  ready: "İşlem alınabilir",
+  open: "Açık işlem",
+  watch: "Bekle",
+  missed: "Geçti",
+  invalidated: "Geçersiz"
 };
 
-export function StageBadge({ signal }: { signal: TradingSignal }) {
+export function stageText(signal: TradingSignal) {
+  return STAGE_TEXT[stageKey(signal)];
+}
+
+export function StageChip({ signal }: { signal: TradingSignal }) {
   const key = stageKey(signal);
-  return <span className={`badge stage-${key}`}>{STAGE_TEXT[key]}</span>;
+  return <span className={`chip-state is-${key}`}>{STAGE_TEXT[key]}</span>;
 }
 
 export function DirTag({ direction }: { direction: string }) {
   const long = direction === "long";
-  return <span className={`dir ${long ? "long" : "short"}`}>{long ? "LONG" : "SHORT"}</span>;
+  return <span className={`dir ${long ? "is-long" : "is-short"}`}>{long ? "Long" : "Short"}</span>;
 }
 
 // "1W → 4H": the CRT range timeframe and where it is confirmed.
@@ -38,16 +43,35 @@ export function pairingText(signal: TradingSignal): string {
   return `${anchor.rangeTf.toUpperCase()} → ${anchor.confirmTf.toUpperCase()}`;
 }
 
+// Separate facts sit in their own spans with space between them, never joined by dots.
+export function Meta({ items }: { items: Array<ReactNode | false | null | undefined> }) {
+  const shown = items.filter((item) => item !== false && item !== null && item !== undefined && item !== "");
+  return (
+    <span className="meta">
+      {shown.map((item, index) => <span key={index}>{item}</span>)}
+    </span>
+  );
+}
+
+export function Warn({ children }: { children: ReactNode }) {
+  return (
+    <p className="warn">
+      <TriangleAlert size={14} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export function PlanGrid({ signal }: { signal: TradingSignal }) {
   const { plan } = signal;
   const twoTargets = typeof plan.targets[1] === "number";
   return (
     <dl className="plan">
-      <div><dt>Giriş</dt><dd>{formatPrice(plan.entry)}</dd></div>
-      <div><dt>Stop</dt><dd className="neg">{formatPrice(plan.stopLoss)}</dd></div>
-      {twoTargets && <div><dt>T1 EQ · %50 + BE</dt><dd>{formatPrice(plan.targets[0])}</dd></div>}
-      <div><dt>{twoTargets ? "T2 DOL · %50" : "Çıkış"}</dt><dd className="pos">{formatPrice(plan.targets[1] ?? plan.targets[0])}</dd></div>
-      <div><dt>RR</dt><dd>{formatR(plan.rr)}</dd></div>
+      <div><dt>Giriş</dt><dd className="measured">{formatPrice(plan.entry)}</dd></div>
+      <div><dt>Stop</dt><dd className="measured is-bad">{formatPrice(plan.stopLoss)}</dd></div>
+      {twoTargets && <div><dt>T1, EQ: yarısı kapanır, stop girişe</dt><dd className="measured">{formatPrice(plan.targets[0])}</dd></div>}
+      <div><dt>{twoTargets ? "T2, DOL: kalan yarı" : "Çıkış"}</dt><dd className="measured is-ok">{formatPrice(plan.targets[1] ?? plan.targets[0])}</dd></div>
+      <div><dt>RR</dt><dd className="measured">{formatR(plan.rr)}</dd></div>
     </dl>
   );
 }
@@ -56,7 +80,7 @@ export function Section({ title, count, action, children }: { title: string; cou
   return (
     <section className="section">
       <header className="section-head">
-        <h2>{title}{typeof count === "number" && <span className="count">{count}</span>}</h2>
+        <h2>{title}{typeof count === "number" && <span className="count measured">{count}</span>}</h2>
         {action}
       </header>
       {children}
@@ -65,7 +89,7 @@ export function Section({ title, count, action, children }: { title: string; cou
 }
 
 export function priceText(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value) ? formatPrice(value) : "—";
+  return typeof value === "number" && Number.isFinite(value) ? formatPrice(value) : "yok";
 }
 
 export function timeText(ms: number) {

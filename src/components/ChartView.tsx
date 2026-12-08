@@ -12,7 +12,7 @@ import { weeklyProfileNote } from "../lib/session/weeklyProfile";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { CrtLiteChart } from "./CrtLiteChart";
 import { SignalDetail } from "./SignalDetail";
-import { DirTag, StageBadge, pairingText, stageKey } from "./ui";
+import { DirTag, StageChip, pairingText, stageKey, stageText } from "./ui";
 
 type ChartTab = "m15" | "h1" | "h4" | "daily" | "weekly" | "monthly";
 
@@ -65,30 +65,31 @@ function MarketSummary({ context, signals, onOpen }: { context: MarketContext; s
   return (
     <aside className="detail">
       <header className="detail-head">
-        <strong className="sym big">{context.symbol}</strong>
+        <h2>{context.symbol}</h2>
         <p className="muted">Seçili setup yok. Aşağıdan birini seç ya da grafiği incele.</p>
       </header>
       {sorted.length > 0 ? (
-        <div className="rows">
+        <ul className="pick-list">
           {sorted.map((signal) => (
-            <button type="button" key={signal.id} className="row" onClick={() => onOpen(signal)}>
-              <span className={`dot ${stageKey(signal)}`} />
-              <DirTag direction={signal.direction} />
-              <span className="muted tf">{pairingText(signal)}</span>
-              <span className="grow" />
-              <StageBadge signal={signal} />
-            </button>
+            <li key={signal.id}>
+              <button type="button" className="pick" onClick={() => onOpen(signal)}>
+                <DirTag direction={signal.direction} />
+                <span className="measured muted">{pairingText(signal)}</span>
+                <span className="grow" />
+                <StageChip signal={signal} />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <p className="empty">Bu piyasada CRT setup yok.</p>
       )}
       <dl className="facts">
         <div><dt>Aylık / Haftalık</dt><dd>{context.bias.monthly} / {context.bias.weekly}</dd></div>
         <div><dt>Günlük / 4H</dt><dd>{context.bias.daily} / {context.bias.h4}</dd></div>
-        <div><dt>SMT</dt><dd>{smt ? `${smt.direction} · ${smt.partner}` : "yok"}</dd></div>
+        <div><dt>SMT</dt><dd>{smt ? `${smt.direction}, ${smt.partner}` : "yok"}</dd></div>
         <div><dt>Haber</dt><dd>{context.eventRisk.level}</dd></div>
-        <div><dt>Veri güveni</dt><dd>%{context.dataConfidence.score}</dd></div>
+        <div><dt>Veri güveni</dt><dd className="measured">%{context.dataConfidence.score}</dd></div>
       </dl>
       <p className="muted small">{weeklyProfileNote(Date.now())}</p>
       <p className="muted small">{context.eventRisk.summary}</p>
@@ -155,8 +156,7 @@ export function ChartView({
           {symbols.map((symbol) => {
             const best = signals.filter((signal) => signal.symbol === symbol).sort(compareSignalsByDecision)[0];
             return (
-              <button key={symbol} type="button" className={symbol === market.symbol ? "chip on" : "chip"} onClick={() => onSelectSymbol(symbol)}>
-                {best && <span className={`dot ${stageKey(best)}`} />}
+              <button key={symbol} type="button" role="tab" aria-selected={symbol === market.symbol} className={`symbol${best ? ` has-${stageKey(best)}` : ""}`} onClick={() => onSelectSymbol(symbol)} title={best ? stageText(best) : "setup yok"}>
                 {symbol}
               </button>
             );
@@ -169,16 +169,16 @@ export function ChartView({
               size="md"
               value={tab}
               onValueChange={setTab}
-              highlightClassName="bg-white/15"
+              highlightClassName="bg-lens"
               options={TABS.map((item) => {
                 const hint = tabHint(item.id, selected);
-                return { value: item.id, label: hint ? `${item.label} · ${hint}` : item.label };
+                return { value: item.id, label: hint ? `${item.label} ${hint}` : item.label };
               })}
             />
           </div>
           <span className="grow" />
-          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronLeft />} onClick={() => onStep(-1)} disabled={!signals.length} aria-label="Önceki setup" />
-          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronRight />} onClick={() => onStep(1)} disabled={!signals.length} aria-label="Sonraki setup" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronLeft aria-hidden="true" />} onClick={() => onStep(-1)} disabled={!signals.length} aria-label="Önceki setup" />
+          <GlassButton size="md" className="w-10 !px-0" icon={<ChevronRight aria-hidden="true" />} onClick={() => onStep(1)} disabled={!signals.length} aria-label="Sonraki setup" />
         </div>
       </div>
       <div className="chart-layout">
@@ -188,7 +188,7 @@ export function ChartView({
             crtRange={range}
             rangeLabel={rangeLabel}
             phaseText={range ? crtPhaseText(range, rangeLabel) : undefined}
-            title={`${market.symbol} · ${TABS.find((item) => item.id === tab)?.label ?? ""}${market.symbol === "XAUUSD" || market.symbol === "NAS100" ? " · vadeli fiyatı" : ""}`}
+            title={`${market.symbol} ${TABS.find((item) => item.id === tab)?.label ?? ""}${market.symbol === "XAUUSD" || market.symbol === "NAS100" ? ", vadeli fiyatı" : ""}`}
             bias={selected ? selected.direction : context.crt.selectedBias.direction}
             plan={livePlan}
             height={chartHeight}

@@ -57,9 +57,9 @@ function cleanCandles(candles: Candle[]) {
 const RIGHT_PAD_BARS = 6;
 
 const BIAS_META: Record<"long" | "short" | "neutral", { text: string; color: string }> = {
-  long: { text: "Yön: LONG", color: "#089981" },
-  short: { text: "Yön: SHORT", color: "#f23645" },
-  neutral: { text: "Yön: NÖTR", color: "#97a3bd" }
+  long: { text: "Yön: long", color: "#089981" },
+  short: { text: "Yön: short", color: "#f23645" },
+  neutral: { text: "Yön: nötr", color: "#97a3bd" }
 };
 
 const RANGE_COLOR = "#c9d1e0";
@@ -94,7 +94,7 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
     const el = containerRef.current;
     if (!el) return;
     const chart = createChart(el, {
-      layout: { background: { type: ColorType.Solid, color: "#0f131c" }, textColor: "#97a3bd" },
+      layout: { background: { type: ColorType.Solid, color: "#0c0f13" }, textColor: "#a3abb8", fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace" },
       grid: { vertLines: { color: "rgba(151,163,189,0.06)" }, horzLines: { color: "rgba(151,163,189,0.06)" } },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: "rgba(151,163,189,0.18)" },
@@ -242,7 +242,7 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
     const lines = [
       line(planEntry, "#e6e9ef", "GİRİŞ", LineStyle.Solid),
       line(planStop, "#f23645", "STOP", LineStyle.Solid),
-      line(planEq, "#8b95a8", "T1 EQ %50 · BE", LineStyle.Dashed),
+      line(planEq, "#8b95a8", "T1 EQ %50, BE", LineStyle.Dashed),
       line(planExit, "#089981", "ÇIKIŞ", LineStyle.Solid)
     ];
     return () => {
@@ -258,11 +258,14 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
         <span className="crt-lite-chart__title">{title ?? "CRT"}</span>
         {crtRange ? (
           <span className="crt-lite-chart__range">
-            {rangeLabel ?? "CRT"} Candle 1 · H {formatPrice(crtRange.high)} · EQ {formatPrice(crtRange.eq)} · L {formatPrice(crtRange.low)}
+            <span>{rangeLabel ?? "CRT"} Candle 1</span>
+            <span>H <span className="measured">{formatPrice(crtRange.high)}</span></span>
+            <span>EQ <span className="measured">{formatPrice(crtRange.eq)}</span></span>
+            <span>L <span className="measured">{formatPrice(crtRange.low)}</span></span>
           </span>
         ) : null}
         {biasMeta ? (
-          <span className="crt-lite-chart__bias" style={{ color: biasMeta.color, fontWeight: 700 }}>
+          <span className={`crt-lite-chart__bias is-${bias}`}>
             {biasMeta.text}
           </span>
         ) : null}

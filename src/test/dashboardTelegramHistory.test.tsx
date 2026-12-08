@@ -43,8 +43,8 @@ describe("signals screen Telegram history", () => {
 
     expect(html).toContain("Telegram alarmları");
     expect(html).toContain("XAUUSD");
-    expect(html).toContain("SHORT");
-    expect(html).toContain("Giriş 2,400");
+    expect(html).toContain("Short");
+    expect(html).toContain("2,400");
     expect(html).toContain("giriş penceresi kapandı");
   });
 });
