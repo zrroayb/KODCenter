@@ -328,7 +328,7 @@ button.row:hover { background: var(--panel-2); }
 
 @media (max-width: 720px) {
   /* backdrop-filter would make the fixed bottom nav position inside the top bar. */
-  .topbar { gap: 10px; backdrop-filter: none; background: var(--bg); }
+  .topbar { gap: 10px; backdrop-filter: none; background: var(--bg); padding-top: env(safe-area-inset-top); height: calc(52px + env(safe-area-inset-top)); }
   .build { display: none; }
   .nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -338,7 +338,7 @@ button.row:hover { background: var(--panel-2); }
   }
   .nav button { flex-direction: column; gap: 2px; height: 46px; font-size: 11px; flex: 1; justify-content: center; position: relative; }
   .nav button .count.accent { position: absolute; top: 2px; left: calc(50% + 6px); }
-  .main { padding: 16px var(--gutter) 90px; }
+  .main { padding: 16px var(--gutter) calc(86px + env(safe-area-inset-bottom)); }
   .hero h1 { font-size: 20px; }
   .cards { grid-template-columns: 1fr; }
   .plan { grid-template-columns: repeat(3, 1fr); }
@@ -346,4 +346,29 @@ button.row:hover { background: var(--panel-2); }
   .row-text { flex-basis: 100%; }
   .row .time { min-width: 0; }
   .alert-row .row-text, .journal-row .row-text { order: 5; }
+
+  /* Chart screen: one scrolling row for timeframes, prev/next stay on the same line. */
+  .chart-bar-row { gap: 6px; }
+  .seg.tfs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .seg.tfs::-webkit-scrollbar { display: none; }
+  .seg.tfs button { flex: none; padding: 0 9px; }
+  .chart-bar-row .grow { display: none; }
+  .chart-box { margin: 0 calc(-1 * var(--gutter)); border-radius: 0; border-left: 0; border-right: 0; }
+  .crt-lite-chart__head { padding: 8px 12px; font-size: 11px; }
+  .crt-lite-chart__phase { font-size: 11px; padding: 5px 12px; }
+  .detail { padding: 14px; }
+  .sym.big { font-size: 17px; }
+  .seg button { height: 36px; }
+  .icon-btn { width: 36px; height: 36px; }
+  /* iOS zooms into inputs under 16px. */
+  .form textarea, .form input, .settings input { font-size: 16px; }
+  .sheet { width: 100%; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .hero .card-warn { font-size: 12px; }
+  .market-cell { padding: 10px; }
+  .market-cell .muted { font-size: 11px; }
+}
+
+@media (max-width: 380px) {
+  .plan { grid-template-columns: repeat(2, 1fr); }
+  .market-grid { grid-template-columns: 1fr 1fr; }
 }
