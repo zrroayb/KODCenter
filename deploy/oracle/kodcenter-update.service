@@ -1,0 +1,6 @@
+[Unit]
+Description=KODCenter: main'i çek ve gerekirse yeniden derle
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kodcenter-update

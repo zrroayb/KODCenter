@@ -49,6 +49,8 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 
 ## 4. Deploy — ÖNEMLİ
 
+- **Oracle Cloud'a taşıma hazır (2026-12-08):** `deploy/oracle/` (README, tek komut `setup.sh`: Node 22 + Caddy otomatik HTTPS (`<ip>.sslip.io` ya da alan adı) + systemd `kodcenter` servisi + `kodcenter-update.timer` (main'i 5 dk'da bir çeker, derleme başarısızsa eski sürümde kalır); anahtarlar `/etc/kodcenter.env`). Sahibi makineyi açıp betiği çalıştırınca GitHub `CLOUD_SCAN_URL` yeni adrese çevrilir, Render'da `SERVER_SCAN=off`. Geçiş yapılana kadar canlı site Render.
+
 - **Canlı site = Render** (`render.yaml`, servis adı `kod-center`,
   `startCommand: npm start`, `autoDeploy: true`). Render **`main` branch'inden**
   otomatik deploy eder. Render GitHub secret'larını OKUMAZ.
@@ -363,4 +365,6 @@ Rules:
 - 2026-12-08 — **2 yıllık 1D/1W/1M testi** (`crt-long-1h.yml` koşu 48042575137; Yahoo 1h ~2 yıl, 12 sembol + SMT verisi, 700 gün, 4H kapalı; 1h tabanı, kayma 0): V3 144 READY (1D 114 / 1W 20 / 1M 10), brüt +21.20R (ort. +0.15R), NET +4.51R (ort. +0.03R). Net anchor: 1W 20 işlem +4.47R, 1M 10 +1.44R, 1D 114 −1.40R. Brüt: kripto +6.93R (75), FX +9.43R (46), NAS +4.06R (11), altın +0.78R (12); short +18.98R / long +2.22R; kazancın çoğu üç sembolde (XRP +13.4R, AUD +8.6R, NAS +4.1R), diğerleri ≈ 0. Çıkış (brüt): T1/T2 +21.2R, EQ'da tam +25.9R, eski DOL+BE +15.9R. Karşı-olgular (brüt): V19 (C3'ün C2'yi aşmasına izin) 218 / +29.49R, V4 173 / +21.49R, V18 (ilk aşan mum) 182 / +16.11R. 48 günlük pencerede C3>C2 kuralı iyi görünüyordu; 2 yılda izin veren eski okuma daha fazla R üretti (ortalama ~aynı, +0.14 vs +0.15) → kararı değiştirecek fark değil. Motor değişmedi.
 
 - 2026-12-08 — Yapay zekâ sağlayıcısı seçilebilir (sahibi: "Gemini yerine DeepSeek"): `server/aiModel.ts` (`aiConfig`, `callAiModel`) — `AI_API_KEY` + `AI_MODEL` (+ `AI_BASE_URL`) varsa OpenAI uyumlu chat-completions (DeepSeek / OpenRouter / Groq / Ollama; JSON modunda şema sistem mesajına yazılır, doğrulayıcılar aynı), yoksa Gemini. `server/gemini.ts`'teki dört çağrı (masa görüşü, trade yorumu, CRT analizi, replay yorumu) tek yoldan. Model adı koda yazılmadı (ücretsiz DeepSeek sürümü şu an yok; seçim sahibinde). `render.yaml` + `/api/health` `config.ai`. `aiModel.test.ts`. 359 test + 1 atlanan.
+
+- 2026-12-08 — Oracle Cloud'a taşıma paketi (sahibi: "siteyi Oracle'a taşıyalım"): `deploy/oracle/` — `setup.sh` (Ubuntu 22.04/24.04, ARM/x86: Node 22, git, Caddy, `kodcenter` sistem kullanıcısı, `/opt/kodcenter` klon + `npm ci && npm run build`, systemd `kodcenter.service` (`npm start`, `/etc/kodcenter.env`), `kodcenter-update.timer` + `update.sh` (main değişince çek/derle/yeniden başlat, başarısızsa geri al), Caddy otomatik HTTPS (`<ip>.sslip.io` ya da `KOD_DOMAIN`), iptables 80/443), `README.md` (adım adım Türkçe), `kodcenter.env.example`. Betikler `bash -n` ile denetlendi; gerçek Oracle makinesinde HENÜZ çalıştırılmadı (bu oturumdan erişim yok).
 
