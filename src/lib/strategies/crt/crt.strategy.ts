@@ -1941,7 +1941,10 @@ function signalPriority(signal: TradingSignal): number {
 const RANGE_TF_RANK: Record<string, number> = { "4h": 0, "1d": 1, "1w": 2, "1M": 3 };
 
 function signalsFromContext(context: MarketContext, settings: StrategyInput["settings"]): TradingSignal[] {
-  const signals = ANCHORS.map((spec) => anchorSignal(context, settings, spec))
+  // Owner decision 2026-12-08: the 4H→15m family is off (source gives no clear 4H confirm TF; one year
+  // of crypto: 214 trades, −20R gross / −74.5R net). Off via anchor4h: "off" — set by the live scan, Telegram, site replay and the funnel default; tests and measurement may keep it on.
+  const anchors = settings.anchor4h !== "off" ? ANCHORS : ANCHORS.filter((spec) => spec.rangeTf !== "4h");
+  const signals = anchors.map((spec) => anchorSignal(context, settings, spec))
     .filter((signal): signal is TradingSignal => Boolean(signal))
     .sort((a, b) => (STAGE_RANK[a.stage] ?? 9) - (STAGE_RANK[b.stage] ?? 9)
       || (RANGE_TF_RANK[String(a.crtAnchor?.rangeTf)] ?? 9) - (RANGE_TF_RANK[String(b.crtAnchor?.rangeTf)] ?? 9)

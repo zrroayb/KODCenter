@@ -72,6 +72,8 @@ export function scanContexts(
       context,
       settings: {
         ...strategy.defaultSettings,
+        // Owner decision 2026-12-08: the 4H→15m family is not scanned live (site + Telegram).
+        anchor4h: "off",
         minimumRR: rules.minimumRR,
         exitMinimumRR: rules.crtExitMinimumRR,
         stopProfile: rules.stopProfile,

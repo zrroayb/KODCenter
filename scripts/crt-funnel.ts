@@ -17,6 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
+import { loadYahooLongMarket } from "./yahooLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
 import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
@@ -57,6 +58,8 @@ const settings: Record<string, string | number | boolean> = {
   ...(option("key-level-opens") ? { keyLevelOpens: option("key-level-opens")! } : {}),
   ...(option("sweep-restart") ? { sweepRestart: option("sweep-restart")! } : {}),
   ...(option("sweep-candle") ? { sweepCandle: option("sweep-candle")! } : {}),
+  // Live default since 2026-12-08: no 4H→15m family; --anchor4h on = old (measurement).
+  anchor4h: option("anchor4h") ?? "off",
   ...(option("c3-beyond-c2") ? { c3BeyondC2: option("c3-beyond-c2")! } : {}),
   ...(option("exit-model") ? { exitModel: option("exit-model")! } : {})
 };
@@ -167,6 +170,28 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     if (SMT_SYMBOLS.length && existsSync(smtSidecar(input))) smtMarkets = JSON.parse(readFileSync(smtSidecar(input), "utf8")) as DemoMarket[];
     return JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
   }
+  if (option("long-1h")) {
+    // 1D / 1W / 1M families on up to ~2 years of Yahoo 1h (all tradeable symbols + SMT data symbols).
+    const markets: DemoMarket[] = [];
+    for (const item of YAHOO_SYMBOLS) {
+      try {
+        markets.push(await loadYahooLongMarket(item));
+        console.error(`${item.symbol}: ${markets.at(-1)!.timeframes.h1.length} h1, ${markets.at(-1)!.timeframes.daily.length} günlük`);
+      } catch (error) {
+        console.error(`${item.symbol}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    const smt: DemoMarket[] = [];
+    for (const item of yahooProvider.YAHOO_SMT_SYMBOLS ?? []) {
+      try { smt.push(await loadYahooLongMarket(item)); } catch (error) { console.error(`SMT ${item.symbol}: ${error instanceof Error ? error.message : String(error)}`); }
+    }
+    smtMarkets = smt;
+    if (option("save")) {
+      writeFileSync(option("save")!, JSON.stringify(markets));
+      writeFileSync(smtSidecar(option("save")!), JSON.stringify(smtMarkets));
+    }
+    return markets;
+  }
   if (option("binance-long")) {
     // Long crypto history (Binance pages back past Yahoo's 60-day 15m window). Crypto SMT pair BTC–ETH
     // is inside the set itself; no smt-only symbols needed.
@@ -262,7 +287,7 @@ async function main() {
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
   lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · sweepRestart=${String(settings.sweepRestart ?? "motor varsayılanı")} · sweepCandle=${String(settings.sweepCandle ?? "motor varsayılanı")} · c3BeyondC2=${String(settings.c3BeyondC2 ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
-  lines.push(`Veri: ${option("input") ? option("input") : option("binance-long") ? `Binance (gerçek, ${option("binance-long")} gün sayfalı)` : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
+  lines.push(`Veri: ${option("input") ? option("input") : option("long-1h") ? "Yahoo 1h (gerçek, ~2 yıl; m15 yerine 1h)" : option("binance-long") ? `Binance (gerçek, ${option("binance-long")} gün sayfalı)` : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;
   for (const [index, gate] of DEPTH_GATES.entries()) {

@@ -676,6 +676,7 @@ export default function App() {
       archive: loadReplayArchive(),
       settings: {
         ...strategy.defaultSettings,
+        anchor4h: "off",
         minimumRR: rules.minimumRR,
         exitMinimumRR: rules.crtExitMinimumRR,
         stopProfile: rules.stopProfile,
