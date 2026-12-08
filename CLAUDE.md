@@ -45,7 +45,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 357 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 359 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -58,6 +58,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
   - `GEMINI_MODEL` — varsayılan `gemini-3.8-flash`. Google model kapatırsa
     (API `404 NOT_FOUND`) panelden güncel model adını yaz; kod env'den okuduğu için
     yeni deploy gerekmez.
+- **Model sağlayıcısı (2026-12-08):** `server/aiModel.ts`. `AI_API_KEY` + `AI_MODEL` (+ `AI_BASE_URL`, varsayılan `https://api.deepseek.com`) Render'da tanımlıysa OpenAI uyumlu uç kullanılır (DeepSeek, OpenRouter, Groq, kendi Ollama sunucusu); yoksa Gemini. Model adı koda yazılmaz. Bilgi tabanı, talimatlar ve doğrulayıcılar sağlayıcıdan bağımsız.
 - Sağ üstteki **build saati** (`__BUILD_TIME__`, `vite.config.ts` `define`) hangi
   deploy'un canlı olduğunu gösterir — staleness kontrolü için.
 
@@ -358,4 +359,8 @@ Rules:
 - 2026-12-08 — **1 yıllık kripto backtest'i** (`crt-long-backtest.yml` koşu 47915865144; Binance gerçek veri, BTC/ETH/XRP/BNB/SOL, 365 gün, sembol başına 36.000 m15; kayma 0; motor `crt-2026-12-07-c2-stop`, Pazartesi mum düzeltmesi öncesi — kripto haftası Pzt–Paz UTC olduğu için etkisiz): V3 265 READY, brüt −15.41R (ort. −0.06R), NET (maliyet düşülmüş) −80.16R. Anchor brüt / net: 4H 214 işlem −19.97R / −74.52R; 1D 36 / +4.83R / −4.09R; 1W 10 / +0.45R / −0.69R; 1M 5 / −0.73R / −0.86R. Çıkış (aynı girişler, brüt): T1/T2 −15.41R, EQ'da tam −11.08R, eski DOL+BE −30.40R. Karşı-olgular: V4 193 / −10.04R, V17 268 / −22.34R, V18 241 / −30.35R, V19 363 / −17.45R. Yön: short +8.80R (124), long −24.21R (141). 48 günlük pencerede görülen kırılımlar (plan RR ≥ 1.5 iyi, zayıf ChoCH iyi) bir yılda TERSİNE döndü → kısa pencere örüntüleri gürültü. Huni veri etiketi `--binance-long` için "Binance (gerçek)" (önce yanlışlıkla "demo"). Motor değişmedi; 4H kararı sahibine bırakıldı.
 
 - 2026-12-08 — **4H→15m ailesi canlıdan kaldırıldı** (sahibi: "4h'ı sal"): `signalsFromContext` `anchor4h: "off"` ile 4H anchor'ını atlar; canlı tarama/Telegram (`scanRuntime`), site replay'i (App) ve huni varsayılanı bunu geçer, motor varsayılanı (testler, ölçüm) açık kalır; huni V20 = 4H dahil eski set. Gemini timeframe-pairing kaydı (yalnız 1M/1W/1D range'leri işlenir, 4H yalnız bağlam). `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-08-no-4h`. `anchor4hOff.test.ts`. **Uzun 1D/1W/1M testi** (sahibi: "gidebildiğin kadar geriden, olabildiğince çok paritede"): `scripts/yahooLongHistory.ts` + huni `--long-1h 730` — 12 sembolün tamamı için Yahoo'dan ~2 yıl 1h + 10 yıl günlük, canlı yükleyiciyle aynı mum kuralları; 1D/1W/1M 1h ve üstüyle onaylandığı için replay 1h tabanında (m15 yuvası = 1h; çıkış 1h mumla, aynı mumda stop+hedef = stop → hafif kötümser). Workflow `crt-long-1h.yml` (V3 + V4/V18/V19). 357 test + 1 atlanan.
+
+- 2026-12-08 — **2 yıllık 1D/1W/1M testi** (`crt-long-1h.yml` koşu 48042575137; Yahoo 1h ~2 yıl, 12 sembol + SMT verisi, 700 gün, 4H kapalı; 1h tabanı, kayma 0): V3 144 READY (1D 114 / 1W 20 / 1M 10), brüt +21.20R (ort. +0.15R), NET +4.51R (ort. +0.03R). Net anchor: 1W 20 işlem +4.47R, 1M 10 +1.44R, 1D 114 −1.40R. Brüt: kripto +6.93R (75), FX +9.43R (46), NAS +4.06R (11), altın +0.78R (12); short +18.98R / long +2.22R; kazancın çoğu üç sembolde (XRP +13.4R, AUD +8.6R, NAS +4.1R), diğerleri ≈ 0. Çıkış (brüt): T1/T2 +21.2R, EQ'da tam +25.9R, eski DOL+BE +15.9R. Karşı-olgular (brüt): V19 (C3'ün C2'yi aşmasına izin) 218 / +29.49R, V4 173 / +21.49R, V18 (ilk aşan mum) 182 / +16.11R. 48 günlük pencerede C3>C2 kuralı iyi görünüyordu; 2 yılda izin veren eski okuma daha fazla R üretti (ortalama ~aynı, +0.14 vs +0.15) → kararı değiştirecek fark değil. Motor değişmedi.
+
+- 2026-12-08 — Yapay zekâ sağlayıcısı seçilebilir (sahibi: "Gemini yerine DeepSeek"): `server/aiModel.ts` (`aiConfig`, `callAiModel`) — `AI_API_KEY` + `AI_MODEL` (+ `AI_BASE_URL`) varsa OpenAI uyumlu chat-completions (DeepSeek / OpenRouter / Groq / Ollama; JSON modunda şema sistem mesajına yazılır, doğrulayıcılar aynı), yoksa Gemini. `server/gemini.ts`'teki dört çağrı (masa görüşü, trade yorumu, CRT analizi, replay yorumu) tek yoldan. Model adı koda yazılmadı (ücretsiz DeepSeek sürümü şu an yok; seçim sahibinde). `render.yaml` + `/api/health` `config.ai`. `aiModel.test.ts`. 359 test + 1 atlanan.
 

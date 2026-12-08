@@ -1,5 +1,6 @@
 // Gemini endpoints: payload types, prompts, local fallbacks and handlers (split from server/app.ts).
 // Gemini never invents events: it interprets the deterministic evidence it is given.
+import { aiConfig, aiMissingReason, callAiModel } from "./aiModel";
 import { exitManagementLine, TRADE_COMMENTARY_STAGE_RULE, tradeCommentaryViolation } from "../src/lib/gemini/commentaryGuard";
 import { CRT_ANALYSIS_SYSTEM_INSTRUCTION } from "../src/lib/gemini/systemInstructions";
 import { type YahooProxyResponse, type TelegramEnv, type JsonRequest, jsonResponse, readJsonBody, formatTelegramPrice, formatTelegramR, clampText } from "./http";
@@ -503,11 +504,9 @@ export function fallbackMarketPick(input: GeminiMarketPickPayload, reason?: stri
 }
 
 export async function generateGeminiMarketPick(input: GeminiMarketPickPayload, env: TelegramEnv) {
-  const apiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-  if (!apiKey) {
-    return { status: "disabled" as const, reason: "GEMINI_API_KEY missing" };
-  }
+  const ai = aiConfig(env);
+  if (!ai) return { status: "disabled" as const, reason: aiMissingReason(env) };
+  const model = ai.model;
 
   const timeouts = [14_000, 8_000];
   let lastError = "";
@@ -515,25 +514,15 @@ export async function generateGeminiMarketPick(input: GeminiMarketPickPayload, e
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("Gemini upstream timeout")), timeouts[attempt]);
     try {
-      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: buildGeminiMarketPickPrompt(input) }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 640 }
-        }),
-        signal: controller.signal
-      });
-      const body = await upstream.json().catch(async () => ({ error: await upstream.text().catch(() => "") }));
+      const result = await callAiModel(ai, { prompt: buildGeminiMarketPickPrompt(input), temperature: 0.6, maxTokens: 640 }, controller.signal);
+      const upstream = result;
+      const body = result.body;
       if (!upstream.ok) {
         lastError = JSON.stringify(body).slice(0, 900);
         if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
         return fallbackMarketPick(input, lastError);
       }
-      const commentary = extractGeminiText(body)?.trim();
+      const commentary = (upstream.text ?? extractGeminiText(body))?.trim();
       if (!commentary) {
         lastError = "Gemini boş masa görüşü döndürdü.";
         if (attempt === 0) continue;
@@ -551,11 +540,9 @@ export async function generateGeminiMarketPick(input: GeminiMarketPickPayload, e
 }
 
 export async function generateGeminiTradeCommentary(input: GeminiTradePayload, env: TelegramEnv) {
-  const apiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-  if (!apiKey) {
-    return { status: "disabled" as const, reason: "GEMINI_API_KEY missing" };
-  }
+  const ai = aiConfig(env);
+  if (!ai) return { status: "disabled" as const, reason: aiMissingReason(env) };
+  const model = ai.model;
 
   const timeouts = [18_000, 10_000];
   let lastError = "";
@@ -563,25 +550,15 @@ export async function generateGeminiTradeCommentary(input: GeminiTradePayload, e
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("Gemini upstream timeout")), timeouts[attempt]);
     try {
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildGeminiPrompt(input) }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 640 }
-      }),
-      signal: controller.signal
-    });
-    const body = await upstream.json().catch(async () => ({ error: await upstream.text().catch(() => "") }));
+    const result = await callAiModel(ai, { prompt: buildGeminiPrompt(input), temperature: 0.6, maxTokens: 640 }, controller.signal);
+      const upstream = result;
+      const body = result.body;
     if (!upstream.ok) {
       lastError = JSON.stringify(body).slice(0, 900);
       if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
       return fallbackTradeCommentary(input, lastError);
     }
-    const commentary = extractGeminiText(body)?.trim();
+    const commentary = (upstream.text ?? extractGeminiText(body))?.trim();
     if (!commentary) {
       lastError = "Gemini boş yorum döndürdü.";
       if (attempt === 0) continue;
@@ -644,9 +621,9 @@ export const CRT_ANALYSIS_RESPONSE_SCHEMA = {
 };
 
 export async function generateGeminiCrtAnalysis(payload: Record<string, unknown>, env: TelegramEnv) {
-  const apiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-  if (!apiKey) return { status: "disabled" as const, reason: "GEMINI_API_KEY missing" };
+  const ai = aiConfig(env);
+  if (!ai) return { status: "disabled" as const, reason: aiMissingReason(env) };
+  const model = ai.model;
   const events = Array.isArray((payload as { events?: unknown }).events) ? (payload as { events: Array<{ id?: string }> }).events : [];
   const knownIds = new Set(events.map((event) => event?.id).filter((id): id is string => typeof id === "string"));
   const prompt = `Interpret this deterministic CRT evidence. Reference only these event ids.\n${JSON.stringify(payload).slice(0, 16_000)}`;
@@ -654,19 +631,11 @@ export async function generateGeminiCrtAnalysis(payload: Record<string, unknown>
   // Structured output with a response schema is heavier than the freeform commentary; give it room.
   const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("Gemini upstream timeout")), 30_000);
   try {
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: CRT_ANALYSIS_SYSTEM_INSTRUCTION }] },
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 4096, responseMimeType: "application/json", responseSchema: CRT_ANALYSIS_RESPONSE_SCHEMA }
-      }),
-      signal: controller.signal
-    });
-    const body = await upstream.json().catch(async () => ({ error: await upstream.text().catch(() => "") }));
+    const result = await callAiModel(ai, { system: CRT_ANALYSIS_SYSTEM_INSTRUCTION, prompt, temperature: 0.3, maxTokens: 4096, json: { schema: CRT_ANALYSIS_RESPONSE_SCHEMA } }, controller.signal);
+    const upstream = result;
+    const body = result.body;
     if (!upstream.ok) return { status: "error" as const, error: JSON.stringify(body).slice(0, 600) };
-    const text = extractGeminiText(body)?.trim();
+    const text = (upstream.text ?? extractGeminiText(body))?.trim();
     if (!text) return { status: "error" as const, error: "Gemini boş analiz döndürdü." };
     // Even with responseMimeType JSON some models wrap the payload in a ```json fence; strip it.
     const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
@@ -793,11 +762,9 @@ export function fallbackReplayReview(input: GeminiReplayPayload, reason?: string
 }
 
 export async function generateGeminiReplayReview(input: GeminiReplayPayload, env: TelegramEnv) {
-  const apiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-  if (!apiKey) {
-    return { status: "disabled" as const, reason: "GEMINI_API_KEY missing" };
-  }
+  const ai = aiConfig(env);
+  if (!ai) return { status: "disabled" as const, reason: aiMissingReason(env) };
+  const model = ai.model;
 
   const timeouts = [20_000, 10_000];
   let lastError = "";
@@ -805,25 +772,15 @@ export async function generateGeminiReplayReview(input: GeminiReplayPayload, env
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(new Error("Gemini upstream timeout")), timeouts[attempt]);
     try {
-      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: buildGeminiReplayPrompt(input) }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 640 }
-        }),
-        signal: controller.signal
-      });
-      const body = await upstream.json().catch(async () => ({ error: await upstream.text().catch(() => "") }));
+      const result = await callAiModel(ai, { prompt: buildGeminiReplayPrompt(input), temperature: 0.6, maxTokens: 640 }, controller.signal);
+      const upstream = result;
+      const body = result.body;
       if (!upstream.ok) {
         lastError = JSON.stringify(body).slice(0, 900);
         if (attempt === 0 && (upstream.status === 429 || upstream.status >= 500)) continue;
         return fallbackReplayReview(input, lastError);
       }
-      const commentary = extractGeminiText(body)?.trim();
+      const commentary = (upstream.text ?? extractGeminiText(body))?.trim();
       if (!commentary) {
         lastError = "Gemini boş replay yorumu döndürdü.";
         if (attempt === 0) continue;
