@@ -85,7 +85,13 @@ describe("alert ledger server health line", () => {
   });
   it("turns the scan's JSON result into words", () => {
     const line = healthLine({ scan: { enabled: true, lastRunAt: "2026-12-07T19:57:00Z", lastExit: 0, lastResult: JSON.stringify({ status: "ok", markets: 12, ready: 0, watch: 8, exitWarnings: 0, errors: [], alerts: [] }) } }, now);
-    expect(line).toContain("12 piyasa · READY 0 · WATCH 8 · çıkış uyarısı 0 · gönderilen alarm 0 · hata 0");
+    expect(line).toContain("12 piyasa · READY 0 · WATCH 8 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok");
+  });
+  it("reads a JSON result the server cut at 300 characters and ignores optional settings", () => {
+    const cut = '{"status":"ok","scannedAt":1796743732087,"markets":12,"ready":3,"calendarEvents":0,"exitWarnings":0,"watch":10,"errors":[],"alerts":[{"symbol":"GBPUSD","status":"already-sent","httpStatus":200},{"symb';
+    const line = healthLine({ scan: { enabled: true, lastRunAt: "2026-12-07T19:57:00Z", lastExit: 0, lastResult: cut }, config: { scanToken: true, gemini: true, ai: false, externalUrl: true } }, now);
+    expect(line).toContain("12 piyasa · READY 3 · WATCH 10");
+    expect(line).toContain("ayarlar tam");
   });
   it("flags a stopped, failing or late scan and missing settings", () => {
     expect(healthLine({ scan: { enabled: false, disabledReason: "SCAN_TOKEN missing on the server" }, config: { scanToken: false } }, now))

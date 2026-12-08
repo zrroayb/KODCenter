@@ -89,7 +89,11 @@ export type ServerHealth = {
 export function healthLine(health: ServerHealth | undefined, now: number): string {
   if (!health) return "**Sunucu:** /api/health okunamadı (sunucu kapalı ya da uyuyor olabilir).";
   const scan = health.scan ?? {};
-  const missing = Object.entries(health.config ?? {}).filter(([, ok]) => !ok).map(([key]) => key);
+  // "ai" (DeepSeek/OpenRouter key) and "externalUrl" are optional; Gemini counts as missing only when no AI key either.
+  const config = health.config ?? {};
+  const missing = Object.entries(config)
+    .filter(([key, ok]) => !ok && key !== "ai" && key !== "externalUrl" && !(key === "gemini" && config.ai))
+    .map(([key]) => key);
   const age = scan.lastRunAt ? Math.round((now - Date.parse(scan.lastRunAt)) / 60000) : undefined;
   const scanText = !scan.enabled
     ? `tarama KAPALI (${scan.disabledReason ?? "neden yok"})`
@@ -106,12 +110,12 @@ export function healthLine(health: ServerHealth | undefined, now: number): strin
 // cloud-scan prints one JSON line ({ markets, ready, watch, exitWarnings, errors, alerts }); show it
 // as words, fall back to the raw text when it is not that JSON.
 function scanResultText(raw: string): string {
-  try {
-    const result = JSON.parse(raw) as { markets?: number; ready?: number; watch?: number; exitWarnings?: number; errors?: unknown[]; alerts?: unknown[] };
-    return `${result.markets ?? "?"} piyasa · READY ${result.ready ?? 0} · WATCH ${result.watch ?? 0} · çıkış uyarısı ${result.exitWarnings ?? 0} · gönderilen alarm ${result.alerts?.length ?? 0} · hata ${result.errors?.length ?? 0}`;
-  } catch {
-    return raw.replace(/\n/g, " ").slice(0, 200);
-  }
+  // The server keeps only the first 300 characters, so the JSON is usually cut: read the counters by name.
+  const num = (key: string) => raw.match(new RegExp(`"${key}":(\\d+)`))?.[1];
+  if (!num("markets")) return raw.replace(/\n/g, " ").slice(0, 200);
+  const errorsEmpty = /"errors":\[\]/.test(raw);
+  const sent = (raw.match(/"status":"sent"/g) ?? []).length;
+  return `${num("markets")} piyasa · READY ${num("ready") ?? 0} · WATCH ${num("watch") ?? 0} · çıkış uyarısı ${num("exitWarnings") ?? 0} · bu taramada gönderilen ${sent} · ${errorsEmpty ? "hata yok" : "HATA var"}`;
 }
 
 // Missed-alert check (2026-12-07, after the NAS100 weekly READY was never sent): replay the CURRENT
