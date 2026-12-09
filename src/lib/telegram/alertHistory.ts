@@ -9,7 +9,8 @@ import { signalSetupIdentity } from "../signals/setupIdentity";
 
 export const TELEGRAM_ALERT_HISTORY_KEY = "tradebot.telegram.alertHistory.v1";
 export const SENT_READY_ALERTS_KEY = "tradebot.telegram.sentReadyIds";
-export const TELEGRAM_ALERT_RETENTION_MS = 24 * 60 * 60 * 1000;
+// 30 days: the site keeps every alert the ledger holds in view (was 24h, alerts vanished after a day).
+export const TELEGRAM_ALERT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 function browserStorage(): Storage | undefined {
   try {
@@ -32,7 +33,7 @@ function prune(records: TelegramAlertRecord[], now: number): TelegramAlertRecord
   return records
     .filter((record) => now - record.sentAt <= TELEGRAM_ALERT_RETENTION_MS)
     .sort((a, b) => b.sentAt - a.sentAt)
-    .slice(0, 30);
+    .slice(0, 60);
 }
 
 export function loadSentReadyAlertKeys(): string[] {
@@ -69,7 +70,9 @@ export function mergeTelegramAlertHistories(
   const byKey = new Map<string, TelegramAlertRecord>();
   for (const record of histories.flat()) {
     const previous = byKey.get(record.dedupeKey);
-    if (!previous || record.sentAt >= previous.sentAt) byKey.set(record.dedupeKey, record);
+    // The newer copy wins; a ledger result survives a copy that has none.
+    if (!previous || record.sentAt >= previous.sentAt) byKey.set(record.dedupeKey, { ...record, result: record.result ?? previous?.result });
+    else if (!previous.result && record.result) byKey.set(record.dedupeKey, { ...previous, result: record.result });
   }
   return [...byKey.values()].sort((a, b) => b.sentAt - a.sentAt);
 }

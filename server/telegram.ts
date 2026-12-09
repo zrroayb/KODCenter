@@ -202,7 +202,10 @@ export async function handleTelegramReadyAlert(request: JsonRequest, response: Y
     }
     const { record, ...alert } = payload;
     const result = await sendTelegramReadyAlert(alert, env);
-    if (result.status === "sent") store.markSent(dedupeKey, record ?? { dedupeKey, signalId: payload.id, symbol: payload.symbol, sentAt: Date.now() });
+    if (result.status === "sent") {
+      store.markSent(dedupeKey, record ?? { dedupeKey, signalId: payload.id, symbol: payload.symbol, sentAt: Date.now() });
+      void triggerLedger(env);
+    }
     else store.release(dedupeKey);
     jsonResponse(response, result.status === "error" ? 502 : 200, result);
   } catch (error) {
@@ -212,14 +215,75 @@ export async function handleTelegramReadyAlert(request: JsonRequest, response: Y
 }
 
 // Sent-alert history for every device (was per-browser localStorage only).
+//
+// The server's own store is wiped by every Render restart, so the site also reads the permanent
+// alert ledger (alert-ledger branch, alerts.json, with each alert's scored result) and merges the
+// two (2026-12-09: the owner saw gold alerts vanish from the site after a day or a restart).
+const DEFAULT_LEDGER_URL = "https://raw.githubusercontent.com/zrroayb/KODCenter/alert-ledger/alerts.json";
+const LEDGER_CACHE_MS = 5 * 60 * 1000;
+const SITE_HISTORY_LIMIT = 60;
+let ledgerCache: { at: number; records: Array<Record<string, unknown>> } | undefined;
 
-export function handleLiveAlerts(request: JsonRequest, response: YahooProxyResponse, env: TelegramEnv) {
+async function ledgerRecords(env: TelegramEnv): Promise<Array<Record<string, unknown>>> {
+  const now = Date.now();
+  if (ledgerCache && now - ledgerCache.at < LEDGER_CACHE_MS) return ledgerCache.records;
+  try {
+    const upstream = await fetch(env.ALERT_LEDGER_URL || DEFAULT_LEDGER_URL, { signal: AbortSignal.timeout(5_000) });
+    if (!upstream.ok) return ledgerCache?.records ?? [];
+    const body = await upstream.json() as unknown;
+    const list = Array.isArray(body) ? body : Array.isArray((body as { alerts?: unknown[] })?.alerts) ? (body as { alerts: unknown[] }).alerts : [];
+    const records = list.filter((item): item is Record<string, unknown> => Boolean(item) && typeof (item as { dedupeKey?: unknown }).dedupeKey === "string");
+    ledgerCache = { at: now, records };
+    return records;
+  } catch {
+    return ledgerCache?.records ?? [];
+  }
+}
+
+export function mergeAlertHistory(server: unknown[], ledger: Array<Record<string, unknown>>, limit = SITE_HISTORY_LIMIT): Array<Record<string, unknown>> {
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const record of ledger) byKey.set(String(record.dedupeKey), record);
+  for (const item of server) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const key = String(record.dedupeKey);
+    // The server copy is the freshest record; the ledger adds the scored result.
+    byKey.set(key, { ...byKey.get(key), ...record, result: record.result ?? byKey.get(key)?.result });
+  }
+  return [...byKey.values()]
+    .sort((a, b) => Number(b.sentAt ?? 0) - Number(a.sentAt ?? 0))
+    .slice(0, limit);
+}
+
+// Optional: run the ledger workflow right after a send, so an alert is written down before any
+// restart can wipe the server's memory (GitHub's hourly cron ran twice on 2026-12-09). Needs a
+// GitHub token with Actions write access in LEDGER_DISPATCH_TOKEN; without it nothing happens.
+async function triggerLedger(env: TelegramEnv) {
+  if (!env.LEDGER_DISPATCH_TOKEN) return;
+  try {
+    await fetch(`https://api.github.com/repos/${env.LEDGER_REPO || "zrroayb/KODCenter"}/actions/workflows/alert-ledger.yml/dispatches`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.LEDGER_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "content-type": "application/json", "user-agent": "kodcenter-server" },
+      body: JSON.stringify({ ref: "main" }),
+      signal: AbortSignal.timeout(10_000)
+    });
+  } catch {
+    // The hourly run still picks it up.
+  }
+}
+
+export async function handleLiveAlerts(request: JsonRequest, response: YahooProxyResponse, env: TelegramEnv) {
   if (request.method !== "GET") {
     jsonResponse(response, 405, { status: "error", error: "Method not allowed" });
     return;
   }
-  // ?scope=all → every sent alert still held (7 days), for the alert ledger; default = last 24h.
+  // ?scope=all → every sent alert the server still holds (7 days), for the alert ledger itself.
+  // Default (the site): the server's alerts merged with the permanent ledger, newest first.
   const all = /[?&]scope=all\b/.test(request.url ?? "");
   const store = alertStoreFor(env);
-  jsonResponse(response, 200, { status: "ok", alerts: all ? store.history() : store.recent() });
+  if (all) {
+    jsonResponse(response, 200, { status: "ok", alerts: store.history() });
+    return;
+  }
+  jsonResponse(response, 200, { status: "ok", alerts: mergeAlertHistory(store.history(), await ledgerRecords(env)) });
 }
