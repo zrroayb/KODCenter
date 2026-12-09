@@ -5,18 +5,18 @@ Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). So
 kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-09 01:53 UTC):** tarama açık, son koşu 1 dk önce (çıkış 0) · 501 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 1 · WATCH 8 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-09 14:55 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 1284 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 1 · WATCH 10 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
-**READY: 4 · sonuçlanan 1 · DOL 0 / T1+BE 0 / BE 0 / stop 1 · toplam -1.00R · ortalama -1.00R**
+**READY: 4 · sonuçlanan 2 · DOL 0 / T1+BE 0 / BE 0 / stop 2 · toplam -2.00R · ortalama -1.00R**
 
-> 29 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
+> 28 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-12-08 00:01 | XAUUSD | short | 1d→1h | B | 8.6 | 3802.199951171875 | 3851.5000418526784 | 3737.7000732421875 | 3653.60009765625 | 2.96 | açık | 0.51 | 0.70 |
-| 2026-12-07 23:01 | GBPUSD | short | 1d→1h | B | 9.1 | 1.2992750406265259 | 1.3023594890322003 | 1.2965287566184998 | 1.291922926902771 | 2.21 | açık | -0.81 | 0.41 |
-| 2026-12-07 20:56 | NAS100 | short | 1w→4h | B | 9.0 | 26887 | 27859.89285714286 | 26082.25 | 25027.5 | 1.89 | açık | 0.33 | 0.49 |
+| 2026-12-08 00:01 | XAUUSD | short | 1d→1h | B | 8.6 | 3802.199951171875 | 3851.5000418526784 | 3737.7000732421875 | 3653.60009765625 | 2.96 | açık | -0.16 | 0.85 |
+| 2026-12-07 23:01 | GBPUSD | short | 1d→1h | B | 9.1 | 1.2992750406265259 | 1.3023594890322003 | 1.2965287566184998 | 1.291922926902771 | 2.21 | Stop | -1.00 | 0.41 |
+| 2026-12-07 20:56 | NAS100 | short | 1w→4h | B | 9.0 | 26887 | 27859.89285714286 | 26082.25 | 25027.5 | 1.89 | açık | 0.07 | 0.52 |
 | 2026-12-06 22:34 | BNBUSD | short | 4h→15m | - | 8.5 | 458.55 | 466.81 | 452.275 | 442 | 1.49 | Stop | -1.00 | 0.65 |
