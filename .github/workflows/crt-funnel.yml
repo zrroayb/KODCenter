@@ -96,7 +96,7 @@ jobs:
         run: |
           git worktree add ../kod-old 611b6dc
           ln -s "$GITHUB_WORKSPACE/node_modules" ../kod-old/node_modules
-          cp scripts/crt-funnel.ts scripts/crtFunnelGates.ts ../kod-old/scripts/
+          cp scripts/crt-funnel.ts scripts/crtFunnelGates.ts scripts/binanceLongHistory.ts scripts/yahooLongHistory.ts ../kod-old/scripts/
           cd ../kod-old
           for s in 0 1 2 3; do
             extra=""
