@@ -1329,6 +1329,16 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
   const fillClose = (entryAtClose || model1Entry) && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
   const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
+  // Romeo TPT #2/#4 + CRT Secrets #7 ("every single buy when you're bullish should be below the
+  // opening price ... every single sell is above the opening price"; "trade the open of candle 3"):
+  // strategy setting c3Open: "required" = the entry must sit on the trade side of Candle 3's open
+  // (long at/below it, short at/above it). Default "off" until measured (2026-12-09, owner chose to
+  // measure it; funnel V21).
+  const c3OpenPrice = c3
+    ? anchor.rangeCandles.find((candle) => candle.time === c3.start)?.open ?? (c3FirstIndex >= 0 ? anchor.confirmCandles[c3FirstIndex]?.open : undefined)
+    : undefined;
+  const c3OpenWrongSide = settings.c3Open === "required" && typeof retestIndex === "number" && typeof c3OpenPrice === "number"
+    && (direction === "long" ? plan.entry > c3OpenPrice : plan.entry < c3OpenPrice);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
   const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
@@ -1457,6 +1467,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // It was a hidden READY gate listed as a warning; now it is a visible blocker.
     candle3Expired ? `Candle 3 (${anchor.spec.rangeTf.toUpperCase()}) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez.` : undefined,
     c3BeyondC2 && typeof c2Extreme === "number" ? `Candle 3 (${anchor.spec.rangeTf.toUpperCase()}) girişten önce C2'nin ${direction === "short" ? "tepesini" : "dibini"} (${formatPrice(c2Extreme)}) aştı — CRT geçersiz (Romeo #7: stop C2 ucunda).` : undefined,
+    c3OpenWrongSide && typeof c3OpenPrice === "number" ? `Giriş ${formatPrice(plan.entry)} Candle 3 açılışının (${formatPrice(c3OpenPrice)}) ${direction === "long" ? "üstünde" : "altında"} — Romeo: ${direction === "long" ? "alış açılışın altından" : "satış açılışın üstünden"}.` : undefined,
     eqConsumed ? `CRT %50/EQ ${formatPrice(anchor.range.midpoint)} raid sonrası görüldü; setup tüketildi, yeni giriş yok.` : undefined,
     settings.avoidNews === true && context.eventRisk.noTrade ? `Haber filtresi açık: ${context.eventRisk.summary}` : undefined,
     context.dataConfidence.score < 35 ? context.dataConfidence.summary : undefined,

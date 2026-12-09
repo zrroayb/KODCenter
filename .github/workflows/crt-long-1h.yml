@@ -41,6 +41,7 @@ jobs:
           run V4 --choch-reference post-sweep-first-break
           run V18 --sweep-candle first-pierce
           run V19 --c3-beyond-c2 allow
+          run V21 --c3-open required
       - name: Summary
         if: always()
         run: |
@@ -48,7 +49,7 @@ jobs:
           {
             echo "# Uzun test — 1D/1W/1M, Yahoo 1h, tüm semboller"
             [ -f out/summary.md ] && cat out/summary.md
-            for f in out/V3-0.md out/V4-0.md out/V18-0.md out/V19-0.md; do
+            for f in out/V3-0.md out/V4-0.md out/V18-0.md out/V19-0.md out/V21-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

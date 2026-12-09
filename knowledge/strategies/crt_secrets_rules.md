@@ -193,7 +193,7 @@ hangi mum; C3'ün C2 ucunu girişten önce aşması (#8 belirsiz → sahibinin k
 tamponu; minimum RR; T1 miktarı; Kiss of Death'in mekaniği; order block tanımı.
 
 **Adaylar (motordan farklı; sahibine soruldu, ölçülmeden değişmez):**
-1. **C3 açılış filtresi** — "trade the open of candle 3 ... trade below the open, this is your trading zone" (#7) ve "every single buy when you're bullish should be below the opening price ... every single sell is above the opening price" (TPT #2/#4). Motor: giriş C3'ün açılışına göre sınırsız.
+1. **C3 açılış filtresi** — "trade the open of candle 3 ... trade below the open, this is your trading zone" (#7) ve "every single buy when you're bullish should be below the opening price ... every single sell is above the opening price" (TPT #2/#4). Motor: giriş C3'ün açılışına göre sınırsız. **Sahibi ölçmeyi seçti (2026-12-09):** `c3Open: "required"`, huni V21; diğer adaylar şimdilik ölçülmüyor.
 2. **Ayın 4. haftası** — "week four is probably going to be a chopfest which we avoid so we stick to week one two and three" (TPT #4). Motor: yok.
 3. **Kriptoda hafta Pzt–Cuma** — "in crypto just pick Monday to Friday" (#1); haftalık açılış "Monday midnight", Pazar akşamı sayılmaz (#1, #6). Motor: kripto Pzt–Paz UTC, FX Pazar 17:00 NY seansı Pazartesi'ye sayılır.
 4. **Swing key level** — "the lows that break the high or the highs that break the lows" + "3 months low, previous 6 months low, previous 12 month low" (TPT #3, #5). Motor: 5'li fraktal, son 20 mum, önceki 3 D/W/M mumu (Tahmin).

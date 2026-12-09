@@ -88,6 +88,8 @@ jobs:
             run V19 "$s" --c3-beyond-c2 allow
             # 2026-12-08: V20 = with the 4H→15m family (old live set).
             run V20 "$s" --anchor4h on
+            # 2026-12-09: V21 = C3 open filter (Romeo TPT #2/#4, #7), measurement.
+            run V21 "$s" --c3-open required
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
@@ -109,7 +111,7 @@ jobs:
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md out/V18-0.md out/V19-0.md; do
+            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md out/V18-0.md out/V19-0.md out/V21-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

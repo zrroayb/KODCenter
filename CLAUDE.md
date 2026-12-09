@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 365 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 368 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -394,3 +394,5 @@ Rules:
 - 2026-12-09 — **Alarmlar unutuluyordu** (sahibi: "altına bir short bir long verdin, bunları unutuyosun"): site alarm listesi yalnız sunucunun hafızasından ve son 24 saatten geliyordu; Render her yeniden başlayınca hafıza siliniyor (inceleme koşusu 48420428323: sunucu geçmişi 0 kayıt), alarm defteri de GitHub'ın saatlik cron'una bağlı (9 Aralık'ta yalnız 2 koşu). Düzeltme: `/api/live-alerts` (site) artık sunucu kaydını kalıcı alarm defteriyle (`alert-ledger` dalı `alerts.json`, 5 dk önbellek) birleştirir (`mergeAlertHistory`, en yeni 60); tarayıcı 30 gün tutar (24 saat yerine), defterin puanladığı sonuç (T2 / T1 / stop / açık + R) alarm satırında görünür, sonuç birleştirmede kaybolmaz. İsteğe bağlı `LEDGER_DISPATCH_TOKEN` (Render): her gönderimden hemen sonra defter iş akışını tetikler (yeniden başlama penceresi kapanır). `?scope=all` (defterin kendisi) değişmedi. Defterde altın için yalnız 8 Aralık 00:01 short var; motor tekrar oynatması son 4 günde başka altın READY bulmadı (long'un saati sahibine soruldu). 365 test + 1 atlanan.
 
 - 2026-12-09 — Romeo TPT serisi (7 yeni video, zaman teorisi) NotebookLM'den 0–15 soru listesiyle alındı: `knowledge/strategies/crt_secrets_source_tpt.md` (ham döküm) + `crt_secrets_rules.md` "2026-12-09 — TPT serisi ile karşılaştırma" (doğrulananlar, belirsizler, 6 aday, videolar arası çelişki). Doğrulanan: key level zorunlu, ters HTF CRT vetosu, True MSS = "the high that broke the low", Breaker = Giriş B, retest kapanışı, T1'de kısmi kâr + BE (TPT #6). Adaylar (sahibine soruldu, motor DEĞİŞMEDİ): C3 açılış filtresi, ayın 4. haftası, kriptoda Pzt–Cuma, swing key level tanımı, bullish piyasa tanımı, zaman kuralları.
+
+- 2026-12-09 — **C3 açılış filtresi ölçülebilir** (sahibinin seçimi; varsayılan DEĞİŞMEDİ): `c3Open: "required"` (UI'da yok) — giriş Candle 3'ün açılışının işlem tarafında olmalı (long açılışta/altında, short açılışta/üstünde), değilse blocker. Kaynak: Romeo TPT #2/#4 "every single buy when you're bullish should be below the opening price ... every single sell is above the opening price" + CRT Secrets #7 "trade the open of candle 3". Huni V21 (`--c3-open required`; `crt-funnel`, `crt-long-1h`, `crt-long-backtest`). **Ön-kayıtlı kural (sonuçtan önce):** iki uzun testin İKİSİNDE de (2 yıl 1D/1W/1M tüm semboller, 4 yıl kripto) V21'in NET toplam R'ı V3'ünkinden düşük değilse ve işlem başı NET R'ı daha yüksekse varsayılan adayı olur, karar yine sahibinin; değilse kapalı kalır. `crtC3Open.test.ts`. 368 test + 1 atlanan.
