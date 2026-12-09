@@ -10,6 +10,9 @@ export type TelegramEnv = {
   // endpoint is closed (fail-closed): nobody can post to Telegram through the public URL.
   SCAN_TOKEN?: string;
   ALERT_STORE_PATH?: string;
+  ALERT_LEDGER_URL?: string;
+  LEDGER_DISPATCH_TOKEN?: string;
+  LEDGER_REPO?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   GEMINI_API_KEY?: string;

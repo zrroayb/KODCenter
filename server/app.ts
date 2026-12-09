@@ -105,7 +105,7 @@ function registerRoutes(server: { middlewares: { use: (path: string, handler: (r
   });
   server.middlewares.use("/api/calendar", guarded("yahoo", (request, response) => handleCalendar(request, response)));
   server.middlewares.use("/api/live-alerts", (request, response) => {
-    handleLiveAlerts(request, response, env);
+    void handleLiveAlerts(request, response, env);
   });
   server.middlewares.use("/api/gemini/trade-commentary", guarded("gemini", (request, response) => handleGeminiTradeCommentary(request, response, env)));
   server.middlewares.use("/api/gemini/replay-review", guarded("gemini", (request, response) => handleGeminiReplayReview(request, response, env)));

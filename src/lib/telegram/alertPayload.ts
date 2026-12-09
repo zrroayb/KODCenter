@@ -70,6 +70,8 @@ export type TelegramAlertRecord = {
   confirmTf?: string;
   currentStage?: SignalStage;
   lastSeenAt?: number;
+  // Scored by the alert ledger (scripts/alert-ledger.ts) with the exit rule the alert was sent under.
+  result?: { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open"; r: number; mfeR?: number; closedAt?: number };
 };
 
 function priceBucket(value: number | undefined): string {

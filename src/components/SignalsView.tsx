@@ -80,6 +80,14 @@ function Ledger({ rows, minimumRR, onOpen }: { rows: TradingSignal[]; minimumRR:
   );
 }
 
+const RESULT_TEXT: Record<string, string> = {
+  tp2: "T2 (DOL) alındı",
+  tp1: "T1 alındı, kalanı girişte kapandı",
+  breakeven: "girişte kapandı",
+  stopped: "stop oldu",
+  open: "işlem açık"
+};
+
 const ALERT_STAGE: Record<string, string> = {
   ready: "hâlâ işlem alınabilir",
   watch: "şimdi bekle",
@@ -101,7 +109,11 @@ export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOp
         <span>Giriş <span className="measured">{priceText(record.entry)}</span></span>
         <span>Stop <span className="measured">{priceText(record.stopLoss)}</span></span>
         <span>RR <span className="measured">{record.rr.toFixed(2)}</span></span>
-        {record.currentStage && <span className="muted">{ALERT_STAGE[record.currentStage] ?? record.currentStage}</span>}
+        {record.result ? (
+          <span className={record.result.r > 0 ? "is-ok" : record.result.r < 0 ? "is-bad" : "muted"}>
+            {RESULT_TEXT[record.result.status] ?? record.result.status} <span className="measured">{record.result.r >= 0 ? "+" : ""}{record.result.r.toFixed(2)}R</span>
+          </span>
+        ) : record.currentStage ? <span className="muted">{ALERT_STAGE[record.currentStage] ?? record.currentStage}</span> : null}
       </span>
     </li>
   );
