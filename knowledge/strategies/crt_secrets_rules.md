@@ -103,6 +103,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 |---|---|---|
 | 3 mum, yalnız C3; C2 kapanmadan READY yok | Kaynak (#1, #3, #7) | |
 | C2 range dışında kapanırsa CRT yok | Kaynak (#1, #7) | |
+| Giriş C3 açılışının işlem tarafında (long altında, short üstünde) | Kaynak (TPT #2/#4, #7) | 2026-12-10 varsayılan; ölçüm: 2 yıl net +3.40R → +6.84R, 4 yıl kripto −19.33R → +1.76R |
 | C3 girişsiz kapanırsa setup biter (C4 yok) | Çıkarım | Kaynakta C4 kuralı yok; "yalnız C3"ten |
 | Giriş C3'ün herhangi bir anında; ikinci yarıda kalite uyarısı | Farklı (kısmen) | Kaynak: giriş C3 açılışında (#7). Uyarı Power of 3'ten |
 | C1, C2'den 6 mum geriye kadar aranır | Sahibinin kararı | Kaynak: bilmiyorum |
@@ -165,6 +166,50 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
    `c3BeyondC2: "allow"` eskisi (stop koşan uçta).
 9. Çıkış %50 EQ + kalan BE / %50 DOL **kalıyor**, ölçmeye devam (EQ'da tam iki koşuda daha iyi; örnek küçük).
 10. Net RR ≥ 1.0 **kalıyor**, ölçmeye devam (RR 1.0–1.5 iki koşuda zararda; örnek küçük).
+
+## 2026-12-09 — TPT serisi ile karşılaştırma
+
+Kaynak: `crt_secrets_source_tpt.md` (CRT Secrets #1–#10 + yeni **Romeo TPT #1–#7**). Motor bu
+karşılaştırmayla DEĞİŞMEDİ; aşağıdaki "aday" satırları sahibine soruldu.
+
+**Doğrulanan (köken güçlendi):**
+- Range fitille çizilir (#1, TPT #5) → "Tahmin" değil Kaynak.
+- C2 fitilinin dışarı çıkma mesafesi için sayı yok (#1) → motorda da yok.
+- Key level zorunlu, istisna yok: "trading CRT with no key level is a beginner mistake" (#7).
+- HTF önceliği: "don't buy bullish CRTs on the lower time frame within a higher time frame bearish CRT" (#8) → ters D/W/M CRT vetosu Kaynak.
+- Model #1 = kalın mumun gövdesi ötesinde kapanış (#1); "kalın" için ölçü yok.
+- True MSS = "the high that broke the low" (#3, #9) → `last-swing`.
+- Kırılım gövde kapanışıyla; fitil = reaksiyon (TPT #5); mum boyu / mum sayısı sınırı yok.
+- Breaker = True MSS + kırılan seviyeye retest (#3) → motorun Giriş B'si; "Eksik" değil.
+- Retest'te kapanış şart: "it's crucial to wait for the close" (#1).
+- Stop = turtle soup ucunun ötesi (#9).
+- T1 = %50, T2 = karşı uç (#2, #8); T1'de kısmi kâr ve BE: "a lot of the mistakes come from not taking partials at the 50%" + "break even stop losses" (TPT #6) → BE Kaynak; %50 miktarı hâlâ sahibinin kararı.
+- EQ girişten önce görüldüyse setup tüketildi (#8).
+- C3 kaçarsa C4 yok: "miss, journal, catch next time" (#7).
+- SMT çiftleri (#6) motorla aynı; SMT yalnız HTF yönünde aranır (#9).
+- FVG zorunlu değil, olasılığı artırır (#1).
+
+**Belirsiz kalan (NET DEĞİL):** iki tarafı alan C2; C1 geriye bakışı / iç mumlar; çok mumlu sweep'te
+hangi mum; C3'ün C2 ucunu girişten önce aşması (#8 belirsiz → sahibinin kararı duruyor); stop
+tamponu; minimum RR; T1 miktarı; Kiss of Death'in mekaniği; order block tanımı.
+
+**Adaylar (motordan farklı; sahibine soruldu, ölçülmeden değişmez):**
+1. **C3 açılış filtresi** — "trade the open of candle 3 ... trade below the open, this is your trading zone" (#7) ve "every single buy when you're bullish should be below the opening price ... every single sell is above the opening price" (TPT #2/#4). Motor: giriş C3'ün açılışına göre sınırsız. **Sahibi ölçmeyi seçti (2026-12-09):** `c3Open: "required"`, huni V21; diğer adaylar şimdilik ölçülmüyor. Ölçüm (NET): 2 yıl 1D/1W/1M +3.40R (144) → +6.84R (79); 4 yıl kripto −19.33R (196) → +1.76R (117). Ön-kayıtlı kural geçti; **2026-12-10 sahibinin kararıyla varsayılan** (`c3Open: "off"` eskisi).
+2. **Ayın 4. haftası** — "week four is probably going to be a chopfest which we avoid so we stick to week one two and three" (TPT #4). Motor: yok.
+3. **Kriptoda hafta Pzt–Cuma** — "in crypto just pick Monday to Friday" (#1); haftalık açılış "Monday midnight", Pazar akşamı sayılmaz (#1, #6). Motor: kripto Pzt–Paz UTC, FX Pazar 17:00 NY seansı Pazartesi'ye sayılır.
+4. **Swing key level** — "the lows that break the high or the highs that break the lows" + "3 months low, previous 6 months low, previous 12 month low" (TPT #3, #5). Motor: 5'li fraktal, son 20 mum, önceki 3 D/W/M mumu (Tahmin).
+5. **"Bullish piyasa" tanımı** — bearish PD array'ler ihlal, bullish olanlar korunuyor, düşüş mumu sonraki mumca yutuluyor (TPT #3). Motor HTF trendi: kendi yapı okumamız.
+6. **Zaman** — "time is more important than price", "price levels are useless until the time is considered" (#1, TPT #1/#3); haftalık profil (Pzt sahte, Salı gerçek tepe/dip, Prş/Cuma), Judas 02:00, swing 02:50–03:10, 09:30 / 13:30 manipülasyon, 9:50–10:10 makro (TPT #4–#6). Motor: yalnız bilgi notu.
+
+**Çelişki (videolar arasında):** 1D range'in onay TF'si #1'de 1H, TPT #7'de "five minute, 15 max".
+#4 "only allowed to trade 4hour candle daily candle weekly candle" der; motor 1M'yi işler, 4H canlıda
+kapalı (ölçüm: 1 yıl kripto 4H net −74.5R).
+
+**Yeni kavramlar (motorda yok, kural değil):** rejection block ("an order block with a long wick";
+HTF rejection block = LTF order block; "SMT equals rejection block equals equal lows"), candle SMT,
+iki aşamalı SMT onayı (Model #1 ilk, key level + zamanda True MSS güçlü), "manipulation at the end
+of a previous candle → distribution in the next candle with minimal manipulation" (#6), two-candle
+CRT (#7), T2 sonrası uzatma hedefi (HTF likidite / FVG / Fib 1.618), zamana göre çıkış (TPT #7).
 
 ## Ölçüm geçmişi (eski "Uygulama durumu" tablosu)
 
