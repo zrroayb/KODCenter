@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.8166366873462783,
+   "r": 0.8061010976102185,
    "mfeR": 0.8554384934473758,
-   "checkedAt": 1796929147592
+   "checkedAt": 1796932339570
   }
  },
  {
@@ -190,5 +190,35 @@
   "exitModel": "eq-partial-be",
   "currentStage": "ready",
   "lastSeenAt": 1796920696121
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|XRPUSD|short|1d|0.81620|0.76380",
+  "setupKey": "crt|XRPUSD|short|1d|standard|0.81620|0.76380|751:0.83440",
+  "signalId": "XRPUSD-short-1796925600000-crt-1d",
+  "symbol": "XRPUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "B",
+  "score": 79,
+  "sentAt": 1796929227259,
+  "createdAt": 1796929226655,
+  "entry": 0.8254,
+  "stopLoss": 0.8394,
+  "targets": [
+   0.79,
+   0.7638
+  ],
+  "rr": 2.779999999999998,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1796929227259
  }
 ]
