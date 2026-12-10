@@ -113,6 +113,22 @@ export function detectMarketStructureShifts(candles: Candle[]): MarketStructureS
     });
 }
 
+// Key-level FVG (2026-12-10, owner: "FVG içinde neden key level değil"): Romeo's plain three-candle
+// gap — candle 3's low above candle 1's high (bullish) or its high below candle 1's low (bearish) —
+// on closed candles, with no displacement/size filter (those thresholds are ours, not the source's).
+// The price zone is what makes it a level, so inverted gaps count too.
+export function detectPlainFairValueGaps(candles: Candle[], window = 80): Array<{ low: number; high: number }> {
+  const closed = candles.filter((candle) => candle.closed !== false);
+  const gaps: Array<{ low: number; high: number }> = [];
+  for (let index = Math.max(2, closed.length - window); index < closed.length; index += 1) {
+    const left = closed[index - 2];
+    const right = closed[index];
+    if (right.low > left.high) gaps.push({ low: left.high, high: right.low });
+    else if (right.high < left.low) gaps.push({ low: right.high, high: left.low });
+  }
+  return gaps;
+}
+
 export function detectFairValueGaps(candles: Candle[]): FairValueGap[] {
   const gaps: FairValueGap[] = [];
   // Keep enough history for the slowest CRT confirmation pair (1W -> 4H). A 40-candle
