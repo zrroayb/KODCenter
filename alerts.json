@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.49440182078484557,
-   "mfeR": 0.5930766124591599,
-   "checkedAt": 1796920605653
+   "r": 0.6329062809735315,
+   "mfeR": 0.6470393891560505,
+   "checkedAt": 1796924929020
   }
  },
  {
@@ -159,5 +159,36 @@
    "closedAt": 1796848200000,
    "checkedAt": 1796855433518
   }
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|NAS100|short|1w|27137|25028",
+  "setupKey": "crt|NAS100|short|1w|standard|27137|25028|149:27793",
+  "signalId": "NAS100-short-1796896800000-crt-1w",
+  "symbol": "NAS100",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1796920696121,
+  "createdAt": 1796920695021,
+  "entry": 26887,
+  "stopLoss": 27852.967857142856,
+  "targets": [
+   26082.25,
+   25027.5
+  ],
+  "rr": 1.9009867588766156,
+  "reasons": [
+   "1W C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "4H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1w",
+  "confirmTf": "4h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1796920696121
  }
 ]
