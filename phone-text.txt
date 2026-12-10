@@ -1,0 +1,65 @@
+KOD
+Veri güncelleniyor
+Alarmlar 6
+Replay
+Notlar 0
+
+Telegram’a giden alarmlar, sunucunun son 7 günü. Her alarmın kalıcı kaydı ve sonucu: alarm defteri.
+
+10 Ara 19:00
+XRPUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 0.82540
+Stop 0.83940
+RR 2.78
+onay bekleniyor
+10 Ara 16:38
+NAS100
+Short
+CRT oluştu
+1W → 4H
+Giriş 26,887
+Stop 27,852.97
+RR 1.90
+onay bekleniyor
+08 Ara 00:01
+XAUUSD
+Short
+1D → 1H
+Giriş 3,802.2
+Stop 3,851.5
+RR 2.96
+stop oldu -1.00R
+07 Ara 23:01
+GBPUSD
+Short
+1D → 1H
+Giriş 1.29928
+Stop 1.30236
+RR 2.21
+stop oldu -1.00R
+07 Ara 20:56
+NAS100
+Short
+1W → 4H
+Giriş 26,887
+Stop 27,859.89
+RR 1.89
+işlem açık +0.81R
+06 Ara 22:34
+BNBUSD
+Short
+4H → 15M
+Giriş 458.55
+Stop 466.81
+RR 1.49
+stop oldu -1.00R
+
+Son alarm 10 Ara 19:00.
+
+Analiz ve eğitim aracıdır; finansal tavsiye vermez, işlem açmaz.
+Sinyaller
+Grafik
+Geçmiş
