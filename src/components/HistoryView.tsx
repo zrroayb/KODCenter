@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyWithReload } from "../lib/lazyReload";
 import { Trash2 } from "lucide-react";
 import type { BacktestResult } from "../lib/analytics/performance";
 import type { TradingSignal } from "../lib/ict/types";
@@ -10,7 +11,7 @@ import { GlassTabs } from "@/components/liquid-glass";
 import { AlertRow } from "./SignalsView";
 import { DirTag, priceText, timeText } from "./ui";
 
-const BacktestView = lazy(() => import("./BacktestView").then((m) => ({ default: m.BacktestView })));
+const BacktestView = lazyWithReload(() => import("./BacktestView").then((m) => ({ default: m.BacktestView })));
 
 type HistoryTab = "alerts" | "replay" | "journal";
 
