@@ -91,7 +91,7 @@ export function matchingSignalForAlert(
 ): TradingSignal | undefined {
   return signals.find((signal) => signal.id === record.signalId)
     ?? (record.setupKey ? signals.find((signal) => signalSetupIdentity(signal) === record.setupKey) : undefined)
-    ?? signals.find((signal) => readyTelegramDedupeKey(signal) === record.dedupeKey);
+    ?? signals.find((signal) => readyTelegramDedupeKey(signal) === record.dedupeKey?.replace(/^crt\|/, ""));
 }
 
 export function reconcileTelegramAlertHistory(

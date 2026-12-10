@@ -56,6 +56,8 @@ function Ledger({ rows, minimumRR, onOpen }: { rows: TradingSignal[]; minimumRR:
         </thead>
         <tbody>
           {rows.map((signal) => {
+            // Without a raid the plan is only the bias' guess: no entry, stop or RR to show.
+            const noCrt = Boolean(signal.crtAnchor && !signal.crtAnchor.raidActive);
             const need = signal.stage === "ready" || signalIsOpenTrade(signal)
               ? signalIsOpenTrade(signal) ? "T1 ve T2'yi yönet" : "Plan hazır"
               : waitingRequirementsForMinimumRR(signal, minimumRR)[0] ?? signalDecisionReason(signal);
@@ -67,9 +69,9 @@ function Ledger({ rows, minimumRR, onOpen }: { rows: TradingSignal[]; minimumRR:
                 <td data-label="Yön"><SignalDir signal={signal} /></td>
                 <td data-label="Range, onay" className="measured">{pairingText(signal)}</td>
                 <td data-label="Durum"><StageChip signal={signal} /></td>
-                <td data-label="Giriş" className="num measured">{formatPrice(signal.plan.entry)}</td>
-                <td data-label="Stop" className="num measured">{formatPrice(signal.plan.stopLoss)}</td>
-                <td data-label="RR" className="num measured">{formatR(signal.plan.rr)}</td>
+                <td data-label="Giriş" className="num measured">{noCrt ? "–" : formatPrice(signal.plan.entry)}</td>
+                <td data-label="Stop" className="num measured">{noCrt ? "–" : formatPrice(signal.plan.stopLoss)}</td>
+                <td data-label="RR" className="num measured">{noCrt ? "–" : formatR(signal.plan.rr)}</td>
                 <td data-label="Beklenen" className="need">{need}</td>
               </tr>
             );
@@ -95,6 +97,16 @@ const ALERT_STAGE: Record<string, string> = {
   invalidated: "geçersiz"
 };
 
+// A "CRT oluştu" heads-up is not a trade: show where the setup stands now, never "işlem alınabilir"
+// from the send-time payload (older records carried stage "ready" by mistake).
+function crtAlertStageText(record: TelegramAlertRecord): string | undefined {
+  if (record.alertKind !== "crt") return undefined;
+  const reconciled = Boolean(record.lastSeenAt && record.lastSeenAt !== record.sentAt);
+  if (reconciled && record.currentStage === "ready") return "READY oldu, ayrı alarm";
+  if (reconciled && record.currentStage && record.currentStage !== "watch") return ALERT_STAGE[record.currentStage];
+  return "onay bekleniyor";
+}
+
 // One entry of the alert trail: the time the instrument sent it, the market, the plan, the state now.
 export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOpen: (record: TelegramAlertRecord) => void }) {
   return (
@@ -114,7 +126,7 @@ export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOp
           <span className={record.result.r > 0 ? "is-ok" : record.result.r < 0 ? "is-bad" : "muted"}>
             {RESULT_TEXT[record.result.status] ?? record.result.status} <span className="measured">{record.result.r >= 0 ? "+" : ""}{record.result.r.toFixed(2)}R</span>
           </span>
-        ) : record.currentStage ? <span className="muted">{ALERT_STAGE[record.currentStage] ?? record.currentStage}</span> : null}
+        ) : record.currentStage ? <span className="muted">{crtAlertStageText(record) ?? ALERT_STAGE[record.currentStage] ?? record.currentStage}</span> : null}
       </span>
     </li>
   );

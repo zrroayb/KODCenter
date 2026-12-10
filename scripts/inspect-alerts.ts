@@ -9,7 +9,8 @@ import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
 import { loadYahooMarketBatch, YAHOO_SMT_SYMBOLS, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
 import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
-import { detectFairValueGaps } from "../src/lib/intelligence/structureEngine";
+import { detectFairValueGaps, detectPlainFairValueGaps } from "../src/lib/intelligence/structureEngine";
+import { MARKET_SYMBOLS } from "../src/lib/ict/symbolSpec";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
@@ -17,7 +18,9 @@ import { defaultRules } from "../src/lib/userRules/defaultRules";
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const index = args.indexOf(`--${name}`); return index >= 0 ? args[index + 1] : undefined; };
-const wanted = (option("symbols") ?? "SOLUSD").split(",").map((item) => item.trim().toUpperCase());
+const wantedRaw = (option("symbols") ?? "SOLUSD").split(",").map((item) => item.trim().toUpperCase());
+// "ALL" = every tradeable symbol (2026-12-10 key-level audit across all pairs).
+const wanted: string[] = wantedRaw.includes("ALL") ? [...MARKET_SYMBOLS] : wantedRaw;
 const days = Number(option("days") ?? 4);
 const M15 = 15 * 60 * 1000;
 const iso = (time: number) => new Date(time).toISOString().slice(0, 16).replace("T", " ");
@@ -132,6 +135,42 @@ async function main() {
       out(`| ${signal.symbol} | ${signal.crtAnchor.rangeTf}→${signal.crtAnchor.confirmTf} | ${signal.direction} | ${signal.stage} | ${px(signal.plan.entry)} (${signal.plan.entryStatus}) | ${signal.outcome?.status ?? "-"}: ${(signal.outcome?.summary ?? "").replace(/\|/g, "/").slice(0, 90)} | ${blockers} |`);
     }
   }
+  // Key-level audit (2026-12-10, owner: "check the other pairs, no more FVG key-level mistakes"): for
+  // every CRT with a raid, the swept C1 level, the plain FVGs it sits in (range TF and every D/W/M
+  // above), the nearest old D/W/M high/low, and the engine's verdict. "HATA" = inside an FVG but the
+  // engine says no key level.
+  out("", "## Key level denetimi (her CRT)", "", "| Sembol | Anchor | Yön | Süpürülen C1 ucu | İçinde olduğu FVG'ler | En yakın eski D/W/M ucu | Motor | Durum |", "|---|---|---|---|---|---|---|---|");
+  let auditErrors = 0;
+  for (const context of lastContexts.filter((item) => wanted.includes(item.symbol))) {
+    for (const signal of crtStrategy.scan({ context, settings }).signals) {
+      const anchor = signal.crtAnchor;
+      if (!anchor?.raidActive) continue;
+      const swept = signal.direction === "short" ? anchor.rangeHigh : anchor.rangeLow;
+      const tfs: Array<[string, Candle[]]> = anchor.rangeTf === "4h"
+        ? [["4h", context.timeframes.h4], ["1d", context.timeframes.daily], ["1w", context.timeframes.weekly], ["1M", context.timeframes.monthly]]
+        : anchor.rangeTf === "1d" ? [["1d", context.timeframes.daily], ["1w", context.timeframes.weekly], ["1M", context.timeframes.monthly]]
+          : anchor.rangeTf === "1w" ? [["1w", context.timeframes.weekly], ["1M", context.timeframes.monthly]] : [["1M", context.timeframes.monthly]];
+      const inside = tfs.flatMap(([label, candles]) => detectPlainFairValueGaps(candles)
+        .filter((gap) => swept >= gap.low && swept <= gap.high)
+        .map((gap) => `${label} ${px(gap.low)}–${px(gap.high)}`));
+      const extremes = [["1d", context.timeframes.daily], ["1w", context.timeframes.weekly], ["1M", context.timeframes.monthly]] as const;
+      let nearest = "";
+      let nearestDist = Infinity;
+      for (const [label, candles] of extremes) {
+        for (const candle of candles.filter((item) => item.closed !== false).slice(-12, -1)) {
+          for (const level of [candle.high, candle.low]) {
+            const dist = Math.abs(level - swept) / Math.max(Math.abs(swept), 1e-9);
+            if (dist > 0 && dist < nearestDist) { nearestDist = dist; nearest = `${label} ${px(level)} (%${(dist * 100).toFixed(2)})`; }
+          }
+        }
+      }
+      const noKey = signal.governance.blockers.some((item) => item.startsWith("Key level yok"));
+      const status = inside.length && noKey ? "HATA" : "ok";
+      if (status === "HATA") auditErrors += 1;
+      out(`| ${signal.symbol} | ${anchor.rangeTf}→${anchor.confirmTf} | ${signal.direction} | ${px(swept)} | ${inside.join(", ") || "—"} | ${nearest || "—"} | ${noKey ? "key level YOK" : "key level var"} | ${status} |`);
+    }
+  }
+  out("", auditErrors ? `**${auditErrors} HATA: FVG içinde olduğu halde key level yok denmiş.**` : "Key level denetimi: FVG içinde olup reddedilen CRT yok.");
   // The LIVE path, exactly as scripts/cloud-scan.ts runs it (full loader candles + Date.now() for the
   // stale-data check + scanContexts/alertableReadySignals): a READY above that is missing here explains
   // a "the engine says READY but no alert came" gap.
