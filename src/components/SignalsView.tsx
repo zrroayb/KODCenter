@@ -12,7 +12,7 @@ import { signalDecisionReason, signalIsOpenTrade } from "../lib/signals/signalCl
 import { waitingRequirementsForMinimumRR } from "../lib/signals/waitingRequirements";
 import type { RejectedSetup } from "../lib/strategies/types";
 import type { TelegramAlertRecord } from "../lib/telegram/alertPayload";
-import { DirTag, PlanGrid, Section, StageChip, Warn, pairingText, priceText, stageText, timeText } from "./ui";
+import { DirTag, SignalDir, signalDirText, PlanGrid, Section, StageChip, Warn, pairingText, priceText, stageText, timeText } from "./ui";
 
 // The lead: the one setup that can be traded now, read like an instrument reading.
 function LeadReading({ signal, onOpen }: { signal: TradingSignal; onOpen: (signal: TradingSignal) => void }) {
@@ -20,7 +20,7 @@ function LeadReading({ signal, onOpen }: { signal: TradingSignal; onOpen: (signa
     <article className="reading-panel">
       <header className="reading-head">
         <h2>{signal.symbol}</h2>
-        <DirTag direction={signal.direction} />
+        <SignalDir signal={signal} />
         <span className="muted">{pairingText(signal)}</span>
         <StageChip signal={signal} />
       </header>
@@ -64,7 +64,7 @@ function Ledger({ rows, minimumRR, onOpen }: { rows: TradingSignal[]; minimumRR:
                 <th scope="row" data-label="Piyasa">
                   <button type="button" className="row-link" onClick={(event) => { event.stopPropagation(); onOpen(signal); }}>{signal.symbol}</button>
                 </th>
-                <td data-label="Yön"><DirTag direction={signal.direction} /></td>
+                <td data-label="Yön"><SignalDir signal={signal} /></td>
                 <td data-label="Range, onay" className="measured">{pairingText(signal)}</td>
                 <td data-label="Durum"><StageChip signal={signal} /></td>
                 <td data-label="Giriş" className="num measured">{formatPrice(signal.plan.entry)}</td>
@@ -133,7 +133,7 @@ function Markets({ markets, signals, onOpenSymbol }: { markets: DemoMarket[]; si
               <tr key={market.symbol} onClick={() => onOpenSymbol(market.symbol)}>
                 <th scope="row" data-label="Piyasa"><button type="button" className="row-link" onClick={(event) => { event.stopPropagation(); onOpenSymbol(market.symbol); }}>{market.symbol}</button></th>
                 <td data-label="Son fiyat" className="num measured">{typeof last === "number" ? formatPrice(last) : "yok"}</td>
-                <td data-label="En iyi setup" className="muted">{best ? `${stageText(best)}, ${best.direction === "long" ? "long" : "short"}, ${pairingText(best)}` : "setup yok"}</td>
+                <td data-label="En iyi setup" className="muted">{best ? `${stageText(best)}, ${signalDirText(best)}, ${pairingText(best)}` : "setup yok"}</td>
               </tr>
             );
           })}
@@ -267,7 +267,7 @@ export function SignalsView({
           {early.map((signal) => (
             <li key={signal.id}>
               <button type="button" className="row-link" onClick={() => onOpenSignal(signal)}>{signal.symbol}</button>
-              <DirTag direction={signal.direction} />
+              <SignalDir signal={signal} />
               <span className="measured muted">{pairingText(signal)}</span>
               <span className="muted">{waitingRequirementsForMinimumRR(signal, minimumRR)[0] ?? signalDecisionReason(signal)}</span>
             </li>

@@ -36,6 +36,19 @@ export function DirTag({ direction }: { direction: string }) {
   return <span className={`dir ${long ? "is-long" : "is-short"}`}>{long ? "Long" : "Short"}</span>;
 }
 
+// A signal's direction as shown in tables (2026-12-10, owner saw a "long" row under a short-looking
+// 1D C1/C2/C3): with no CRT raid behind it the engine only carries the candle bias, which is not a
+// setup direction — show "CRT yok" instead of Long/Short.
+export function SignalDir({ signal }: { signal: TradingSignal }) {
+  if (signal.crtAnchor && !signal.crtAnchor.raidActive) return <span className="muted">CRT yok</span>;
+  return <DirTag direction={signal.direction} />;
+}
+
+export function signalDirText(signal: TradingSignal): string {
+  if (signal.crtAnchor && !signal.crtAnchor.raidActive) return "CRT yok";
+  return signal.direction === "long" ? "long" : "short";
+}
+
 // "1W → 4H": the CRT range timeframe and where it is confirmed.
 export function pairingText(signal: TradingSignal): string {
   const anchor = signal.crtAnchor;

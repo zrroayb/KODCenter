@@ -10,7 +10,7 @@ import { buildStructureAudit } from "../lib/signals/structureAudit";
 import { signalDecisionReason, signalIsOpenTrade } from "../lib/signals/signalClassification";
 import { waitingRequirementsForMinimumRR } from "../lib/signals/waitingRequirements";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import { DirTag, Meta, PlanGrid, StageChip, Warn, pairingText, timeText } from "./ui";
+import { DirTag, SignalDir, signalDirText, Meta, PlanGrid, StageChip, Warn, pairingText, timeText } from "./ui";
 
 function optionalNumber(value: string): number | undefined {
   const normalized = value.trim().replace(",", ".");
@@ -136,7 +136,7 @@ export function SignalDetail({
       <header className="detail-head">
         <div className="detail-title">
           <h2>{signal.symbol}</h2>
-          <DirTag direction={signal.direction} />
+          <SignalDir signal={signal} />
           <StageChip signal={signal} />
           <span className="grow" />
           <GlassButton size="sm" className="w-8 !px-0" icon={<X aria-hidden="true" />} onClick={onClear} aria-label="Seçimi kapat" />
