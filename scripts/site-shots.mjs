@@ -23,7 +23,7 @@ async function shoot(label, contextOptions) {
   // Render may be waking up; then the site loads market data and scans.
   await page.waitForTimeout(45_000);
   for (const name of screens) {
-    const tab = page.getByRole("tab", { name }).or(page.getByRole("button", { name })).first();
+    const tab = page.getByRole("radio", { name }).or(page.getByRole("tab", { name })).or(page.getByRole("button", { name })).first();
     if (await tab.count()) await tab.click().catch(() => undefined);
     await page.waitForTimeout(6_000);
     const file = `${outDir}/${label}-${name}.png`;

@@ -209,6 +209,7 @@ export function buildTelegramCrtAlertPayload(signal: TradingSignal): TelegramRea
     ...ready,
     dedupeKey: `crt|${ready.dedupeKey}`,
     alertKind: "crt",
+    stage: "watch",
     rangeTf: anchor.rangeTf,
     confirmTf: anchor.confirmTf,
     reasons: [

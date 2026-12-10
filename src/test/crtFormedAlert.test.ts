@@ -18,6 +18,7 @@ describe("CRT formed heads-up", () => {
   it("builds one heads-up per CRT cycle, separate from the READY key", () => {
     const payload = buildTelegramCrtAlertPayload(shortSignal())!;
     expect(payload.alertKind).toBe("crt");
+    expect(payload.stage).toBe("watch"); // a heads-up is not a trade: the site must not say "işlem alınabilir"
     expect(payload.dedupeKey?.startsWith("crt|ready-alert-v5|")).toBe(true);
     const caption = telegramCaption(payload as never);
     expect(caption).toContain("CRT OLUŞTU");
