@@ -5,8 +5,8 @@
 import { loadYahooMarketBatch, YAHOO_SYMBOLS, YAHOO_SMT_SYMBOLS } from "../src/lib/data/yahooProvider";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
-import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
-import { buildTelegramExitAlertPayload, buildTelegramReadyAlertPayload, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
+import { alertableCrtSignals, alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
+import { buildTelegramCrtAlertPayload, buildTelegramExitAlertPayload, buildTelegramReadyAlertPayload, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
 import { signalAlertChartSvg } from "../src/lib/telegram/alertChartSvg";
 import { Resvg } from "@resvg/resvg-js";
 import type { TradingSignal } from "../src/lib/ict/types";
@@ -124,6 +124,13 @@ async function run() {
   });
   const alerts = [];
   for (const signal of readySignals) alerts.push(await postAlert(signal));
+  // CRT formed at a key level with the HTF direction (owner, 2026-12-10): a heads-up when Candle 3
+  // starts, one per CRT cycle. Without the ledger, only fresh ones (same age limit as READY).
+  const crtPayloads = alertableCrtSignals(result)
+    .filter((signal) => !maxAgeMin || typeof signal.crtAnchor?.candle3Start !== "number" || Date.now() - signal.crtAnchor.candle3Start <= maxAgeMin * 60 * 1000)
+    .map((signal) => ({ signal, payload: buildTelegramCrtAlertPayload(signal) }))
+    .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
+  for (const { signal, payload } of crtPayloads) alerts.push(await postAlert(signal, payload));
   // Open trades whose DOL target was cancelled (opposing SMT + opposing MSS): one exit warning each.
   // An open trade can sit in any list: its entry window expiring moves it to "missed" (inactive).
   const allSignals = [...new Map([...result.signals, ...result.hiddenSignals, ...result.inactiveSignals].map((signal) => [signal.id, signal])).values()];
@@ -140,6 +147,7 @@ async function run() {
     markets: markets.length,
     ready: readySignals.length,
     calendarEvents,
+    crtFormed: crtPayloads.length,
     exitWarnings: exitPayloads.length,
     watch: result.signals.filter((signal) => signal.stage === "watch").length,
     errors,

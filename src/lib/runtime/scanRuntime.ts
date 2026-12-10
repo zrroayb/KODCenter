@@ -142,6 +142,14 @@ export function scanContexts(
 // The engine still finds and shows these setups and the funnel keeps measuring them.
 export const ALERT_DISABLED_RANGE_TFS: ReadonlyArray<string> = ["4h"];
 
+// CRT-formed heads-ups (2026-12-10): every list, same range TFs as READY alerts.
+export function alertableCrtSignals(result: ScanRuntimeResult): TradingSignal[] {
+  const all = [...result.signals, ...result.hiddenSignals, ...result.inactiveSignals];
+  return [...new Map(all.map((signal) => [signal.id, signal])).values()]
+    .filter((signal) => signal.crtAnchor?.crtFormed && signal.stage !== "ready")
+    .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""));
+}
+
 export function alertableReadySignals(result: ScanRuntimeResult): TradingSignal[] {
   const seen = new Set<string>();
   return result.signals

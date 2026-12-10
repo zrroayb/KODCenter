@@ -31,7 +31,7 @@ katman/soyutlama eklemeden önce mevcut olanı sadeleştirmeyi düşün. Şüphe
   herkese açık alarm defterini (`alert-ledger` dalı `alerts.json`, `ALERT_LEDGER_URL`) okuyup gönderilmiş anahtarları
   tohumlar; okunabildiyse yaş sınırı yok (yeniden başlama/kural değişikliği sonrası ilk kez görülen READY "GEÇ ALARM"
   etiketiyle gider), okunamazsa yalnız son 90 dk'da dolanlar (`ALERT_MAX_AGE_MIN`). Render
-  free planda disk kalıcı değil ve 15 dk boşta uyur → sunucu kaydı tek başına güvenilmez. Geçmiş `/api/live-alerts`. Tarayıcı alert
+  free planda disk kalıcı değil ve 15 dk boşta uyur → sunucu kaydı tek başına güvenilmez. Geçmiş `/api/live-alerts`. Ayrıca "CRT OLUŞTU" ön-uyarısı (2026-12-10): C3 başlayınca, key level + HTF yönü varsa, döngü başına bir kez (`alertKind: "crt"`). Tarayıcı alert
   GÖNDERMEZ, yalnızca geçmişi gösterir.
 - Cloudflare Worker 2026-10-02'de silindi; tek sunucu Render.
 
@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 370 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 373 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -404,3 +404,7 @@ Rules:
 - 2026-12-10 — İki aday daha ölçülebilir (varsayılan DEĞİŞMEDİ; tanımlar sahibinin seçimi): `week4: "skip"` — ayın 22. günü ve sonrasında dolan giriş blocker (Romeo TPT #4 "week four is probably going to be a chopfest which we avoid"; dolum mumunun UTC tarihi), huni V22; `cryptoWeekend: "skip"` — kriptoda Cumartesi/Pazar (UTC) dolan giriş blocker, mumlar değişmez (CRT Secrets #1 "in crypto just pick Monday to Friday"), huni V23. **Ön-kayıtlı kural (sonuçtan önce, C3 filtresiyle aynı):** iki uzun testin ikisinde de (2 yıl 1D/1W/1M tüm semboller, 4 yıl kripto) NET toplam R V3'ten düşük değil VE işlem başı NET R daha yüksekse varsayılan olur (sahibi: "önerilenleri yap sorma"); değilse kapalı kalır. 370 test + 1 atlanan.
 
 - 2026-12-10 — **4. hafta ve kripto hafta sonu filtreleri REDDEDİLDİ** (ön-kayıtlı kural geçmedi, kapalı kaldı). 4 yıl kripto (koşu 48502764075, NET): V3 (C3 açılış filtresi açık) 120 işlem +3.41R; V22 (4. hafta yok) 72 işlem −1.05R; V23 (hafta sonu yok) 72 işlem −0.96R → ikisi de toplam net R'ı düşürdü; kural iki testin ikisinde de geçmeyi istediği için 2 yıllık testin sonucu kararı değiştiremez (o koşu bir önceki commit'te çalıştı, V22/V23 içermiyor). Aynı koşu C3 açılış filtresini yeni pencerede yeniden doğruladı: filtresiz (V21) 197 işlem −15.80R. Motor değişmedi; ayarlar ölçüm için duruyor.
+
+- 2026-12-10 — Sahibi: "işlemleri en kârlı haliyle bırak". Aşırı uyuma karşı **ön-kayıtlı kural (sonuçtan önce):** güncel motorun (C3 açılış filtresi açık) üstünde bir değişiklik ancak iki uzun testin İKİSİNDE de (2 yıl 1D/1W/1M tüm semboller, 4 yıl kripto) NET toplam R'ı artırırsa varsayılan olur; bir anchor (1D/1W/1M) ancak iki testte de net ekside ise canlıdan çıkar. Adaylar: V17 sıra koruması yok, V18 ilk aşan mum, V19 C3'ün C2'yi aşmasına izin, V4 ilk kırılım, V24 çıkış EQ'da tam, V25 eski DOL+BE çıkışı. Uzun test iş akışlarına V17/V24/V25 eklendi.
+
+- 2026-12-10 — **"CRT OLUŞTU" ön-uyarısı** (sahibi: "basit: key level'da CRT varsa haber ver, Romeo'nun kurallarına göre"): motor her sinyale `crtAnchor.crtFormed` + `candle3Start` yazar — C2, C1'in bir ucunu süpürüp range içinde kapandı, sweep key level'da (ya da HTF FVG), HTF yönü uyuyor, Candle 3 sürüyor (C2 ucu aşılmadı, EQ alınmadı, geçersiz değil). `cloud-scan` bunları (`alertableCrtSignals`, READY olmayanlar, 4H hariç) döngü başına bir kez Telegram'a yollar (`buildTelegramCrtAlertPayload`, dedupe `crt|ready-alert-v5|…`, AI yorumu yok): "CRT OLUŞTU … Henüz işlem değil: onay ve giriş gelince ayrıca READY alarmı gelir." Sunucu `alertKind: "crt"` kabul eder; sitede alarm satırında "CRT oluştu" etiketi; defter tablosunda "CRT OLUŞTU" (puanlanmaz). READY kuralları değişmedi → Gemini/arşiv aynı. `crtFormedAlert.test.ts`. 373 test + 1 atlanan.

@@ -16,7 +16,7 @@ export type TelegramReadyAlertPayload = {
   grade: string;
   score: number;
   stage: "ready" | "watch";
-  alertKind?: "ready" | "exit";
+  alertKind?: "ready" | "exit" | "crt";
   playbook?: string;
   strategyId?: string;
   createdAt: number;
@@ -63,7 +63,7 @@ export type TelegramAlertRecord = {
   targets: number[];
   rr: number;
   reasons: string[];
-  alertKind: "ready" | "exit";
+  alertKind: "ready" | "exit" | "crt";
   entryType?: "A" | "B";
   exitModel?: "eq-partial-be" | "dol-be";
   rangeTf?: string;
@@ -194,6 +194,28 @@ export function buildTelegramExitAlertPayload(signal: TradingSignal): TelegramRe
     rangeTf: signal.crtAnchor?.rangeTf,
     confirmTf: signal.crtAnchor?.confirmTf,
     reasons: [warning],
+    tradeContext: undefined
+  };
+}
+
+// "CRT formed" heads-up (owner, 2026-12-10): one per CRT cycle, sent when Candle 3 starts at a key
+// level with the HTF direction. Not a trade: the READY alert (entry confirmed) still follows.
+export function buildTelegramCrtAlertPayload(signal: TradingSignal): TelegramReadyAlertPayload | undefined {
+  const anchor = signal.crtAnchor;
+  if (!anchor?.crtFormed) return undefined;
+  const ready = buildTelegramReadyAlertPayload(signal);
+  const side = signal.direction === "short" ? "tepesini" : "dibini";
+  return {
+    ...ready,
+    dedupeKey: `crt|${ready.dedupeKey}`,
+    alertKind: "crt",
+    rangeTf: anchor.rangeTf,
+    confirmTf: anchor.confirmTf,
+    reasons: [
+      `${anchor.rangeTf.toUpperCase()} C2, C1'in ${side} süpürüp range içinde kapandı; Candle 3 başladı.`,
+      "Sweep key level'da, HTF yönü aynı.",
+      `${anchor.confirmTf.toUpperCase()} grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının ${signal.direction === "short" ? "üstünden" : "altından"}.`
+    ],
     tradeContext: undefined
   };
 }

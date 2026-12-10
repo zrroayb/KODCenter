@@ -103,6 +103,7 @@ export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOp
       <span className="trail-main">
         <button type="button" className="row-link" onClick={() => onOpen(record)}>{record.symbol}</button>
         {record.alertKind === "exit" ? <span className="chip-state is-invalidated">Çıkış uyarısı</span> : <DirTag direction={record.direction} />}
+        {record.alertKind === "crt" && <span className="chip-state is-watch">CRT oluştu</span>}
         {record.rangeTf && <span className="measured muted">{record.rangeTf.toUpperCase()} → {record.confirmTf?.toUpperCase() ?? ""}</span>}
       </span>
       <span className="trail-plan">

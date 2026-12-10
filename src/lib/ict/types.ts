@@ -463,6 +463,11 @@ export type CrtAnchorInfo = {
   crtState?: CrtState;
   // Open trade: opposing SMT + opposing MSS after the fill (CRT Secrets: target cancelled). Warning only.
   exitWarning?: string;
+  // "CRT formed" heads-up (2026-12-10, owner: "key level'da CRT varsa haber ver"): Candle 2 closed back
+  // inside, the sweep sits at a key level, the HTF direction agrees and Candle 3 is live (not past
+  // C2's extreme, EQ not taken). candle3Start = C3's open time. Notification only, not a gate.
+  crtFormed?: boolean;
+  candle3Start?: number;
   referenceCandleScore?: number;
   referenceCandleGrade?: string;
   turtleSoup?: boolean;
