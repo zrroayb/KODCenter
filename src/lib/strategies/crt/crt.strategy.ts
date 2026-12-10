@@ -1,6 +1,7 @@
 import { checklistItem } from "../../brain/decisionSummary";
 import { timeframeToMs } from "../../data/timeframes";
 import { SYMBOL_SPEC } from "../../ict/symbolSpec";
+import { isCryptoSymbol } from "../../ict/symbols";
 import { formatPrice, formatR } from "../../ict/format";
 import { averageTrueRange, completedCandles } from "../../ict/candles";
 import type { Candle, CrtBiasContext, CrtPoi, CrtState, DealingRange, DecisionSummary, ExecutionCostStress, FairValueGap, MarketContext, MarketSymbol, OrderBlock, QualityGrade, SignalActionWindow, SignalEvidenceItem, SignalGovernance, SignalOutcome, StopSource, SwingPoint, Timeframe, TradeDirection, TradePlan, TradingSignal } from "../../ict/types";
@@ -1339,6 +1340,15 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     : undefined;
   const c3OpenWrongSide = settings.c3Open !== "off" && typeof retestIndex === "number" && typeof c3OpenPrice === "number"
     && (direction === "long" ? plan.entry > c3OpenPrice : plan.entry < c3OpenPrice);
+  // Measurement only (2026-12-10, owner chose the definitions; defaults off):
+  // week4: "skip" — Romeo TPT #4 "week four is probably going to be a chopfest which we avoid": no
+  //   entry filled on day 22 or later of the month (UTC date of the fill candle; owner's count).
+  // cryptoWeekend: "skip" — CRT Secrets #1 "in crypto just pick Monday to Friday": no crypto entry
+  //   filled on Saturday/Sunday (UTC). Candles are unchanged.
+  const fillTime = typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.time : undefined;
+  const week4Fill = settings.week4 === "skip" && typeof fillTime === "number" && new Date(fillTime).getUTCDate() >= 22;
+  const weekendFill = settings.cryptoWeekend === "skip" && typeof fillTime === "number" && isCryptoSymbol(context.symbol)
+    && [0, 6].includes(new Date(fillTime).getUTCDay());
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
   const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
@@ -1468,6 +1478,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     candle3Expired ? `Candle 3 (${anchor.spec.rangeTf.toUpperCase()}) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez.` : undefined,
     c3BeyondC2 && typeof c2Extreme === "number" ? `Candle 3 (${anchor.spec.rangeTf.toUpperCase()}) girişten önce C2'nin ${direction === "short" ? "tepesini" : "dibini"} (${formatPrice(c2Extreme)}) aştı — CRT geçersiz (Romeo #7: stop C2 ucunda).` : undefined,
     c3OpenWrongSide && typeof c3OpenPrice === "number" ? `Giriş ${formatPrice(plan.entry)} Candle 3 açılışının (${formatPrice(c3OpenPrice)}) ${direction === "long" ? "üstünde" : "altında"} — Romeo: ${direction === "long" ? "alış açılışın altından" : "satış açılışın üstünden"}.` : undefined,
+    week4Fill ? "Giriş ayın 4. haftasında (22. gün ve sonrası) — Romeo: 4. hafta chopfest, 1–3. haftalar işlenir." : undefined,
+    weekendFill ? "Giriş hafta sonunda — Romeo: kriptoda yalnız Pazartesi–Cuma." : undefined,
     eqConsumed ? `CRT %50/EQ ${formatPrice(anchor.range.midpoint)} raid sonrası görüldü; setup tüketildi, yeni giriş yok.` : undefined,
     settings.avoidNews === true && context.eventRisk.noTrade ? `Haber filtresi açık: ${context.eventRisk.summary}` : undefined,
     context.dataConfidence.score < 35 ? context.dataConfidence.summary : undefined,
