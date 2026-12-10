@@ -44,6 +44,16 @@ export function lateLine(filledAt: number | undefined, now = Date.now()): string
 
 export function telegramCaption(payload: ReadyTelegramPayload) {
   const reasons = (payload.reasons ?? []).slice(0, 5).map((reason) => `- ${escapeHtml(reason)}`).join("\n");
+  if (payload.alertKind === "crt") {
+    return [
+      `<b>CRT OLUŞTU</b> ${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())} (${escapeHtml(payload.rangeTf ?? "?")} → ${escapeHtml(payload.confirmTf ?? "?")})`,
+      `C1 range ${formatTelegramPrice(payload.targets?.[1] ?? payload.targets?.[0])} hedef · EQ ${formatTelegramPrice(payload.targets?.[0])}`,
+      "",
+      reasons,
+      "",
+      "Henüz işlem değil: onay ve giriş gelince ayrıca READY alarmı gelir."
+    ].join("\n");
+  }
   if (payload.alertKind === "exit") {
     return [
       `<b>ÇIKIŞ UYARISI</b> ${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())} (${escapeHtml(payload.rangeTf ?? "?")} CRT, açık işlem)`,
@@ -91,7 +101,7 @@ export async function sendTelegramReadyAlert(payload: ReadyTelegramPayload, env:
     return { status: "disabled" as const, reason: "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing" };
   }
 
-  const shouldUseAiCommentary = payload.alertKind !== "exit";
+  const shouldUseAiCommentary = payload.alertKind !== "exit" && payload.alertKind !== "crt";
   const aiResult = payload.aiCommentary || !shouldUseAiCommentary
     ? undefined
     : await generateGeminiTradeCommentary(payload.tradeContext ?? payload, env);
@@ -191,7 +201,7 @@ export async function handleTelegramReadyAlert(request: JsonRequest, response: Y
       jsonResponse(response, 200, await sendTelegramTestMessage(env));
       return;
     }
-    if (payload.stage !== "ready" && payload.alertKind !== "exit") {
+    if (payload.stage !== "ready" && payload.alertKind !== "exit" && payload.alertKind !== "crt") {
       jsonResponse(response, 400, { status: "error", error: "Only READY and exit-warning alerts are accepted" });
       return;
     }

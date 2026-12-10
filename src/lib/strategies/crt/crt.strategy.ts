@@ -1882,6 +1882,12 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
     ? crtTargetInvalidation({ candles: anchor.confirmCandles, direction: setup.direction, entryIndex: setup.retestIndex, smtDivergences: context.smtDivergences })
     : undefined;
   const grade = gradeFromScore(setup.score);
+  // Romeo's CRT is there (owner's heads-up alert, 2026-12-10): C2 closed inside after sweeping C1 in
+  // this direction, at a key level, with the HTF direction, and Candle 3 still tradeable.
+  const c3Window = anchor.raid?.direction === setup.direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
+  const crtFormed = Boolean(c3Window && setup.raidClosed && setup.directionSource === "raid"
+    && (setup.anchorAtKeyLevel || setup.fvgConfluence) && setup.htfAlignment.aligned
+    && !setup.candle3Expired && !setup.c3BeyondC2 && !setup.eqConsumed && life.stage !== "invalidated");
   // Trende karşı mı: daily yapısal yön (varsa) sinyal yönüne ters (bilgi; HTF kapısı ayrı).
   const dailyBias = context.biasDetail?.daily?.bias;
   const dailyDir = dailyBias === "bullish" ? "long" : dailyBias === "bearish" ? "short" : "none";
@@ -1930,7 +1936,9 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
       referenceCandleScore: setup.referenceCandle?.score,
       referenceCandleGrade: setup.referenceCandle?.grade,
       turtleSoup: Boolean(setup.turtleSoup),
-      exitWarning: targetInvalidation?.message
+      exitWarning: targetInvalidation?.message,
+      crtFormed,
+      candle3Start: c3Window?.start
     }
   };
 }

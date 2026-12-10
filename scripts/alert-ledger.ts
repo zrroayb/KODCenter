@@ -197,7 +197,7 @@ function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAl
     "| Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...[...entries].sort((a, b) => b.sentAt - a.sentAt).map((entry) => (entry.alertKind ?? "ready") !== "ready"
-      ? `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"} | ÇIKIŞ UYARISI | | | | | | | | | |`
+      ? `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"} | ${entry.alertKind === "crt" ? "CRT OLUŞTU" : "ÇIKIŞ UYARISI"} | | | | | | | | | |`
       : `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"}→${entry.confirmTf ?? "-"} | ${entry.entryType ?? "-"} | ${typeof entry.score === "number" ? (entry.score / 10).toFixed(1) : "-"} | ${entry.entry} | ${entry.stopLoss} | ${entry.targets[0]} | ${entry.targets[1] ?? "-"} | ${entry.rr.toFixed(2)} | ${STATUS_TR[entry.result?.status ?? "open"]} | ${(entry.result?.r ?? 0).toFixed(2)} | ${(entry.result?.mfeR ?? 0).toFixed(2)} |`)
   ];
   return lines.join("\n");
