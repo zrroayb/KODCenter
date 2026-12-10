@@ -12,7 +12,7 @@ import { weeklyProfileNote } from "../lib/session/weeklyProfile";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { CrtLiteChart } from "./CrtLiteChart";
 import { SignalDetail } from "./SignalDetail";
-import { DirTag, StageChip, pairingText, stageKey, stageText } from "./ui";
+import { DirTag, SignalDir, signalDirText, StageChip, pairingText, stageKey, stageText } from "./ui";
 
 type ChartTab = "m15" | "h1" | "h4" | "daily" | "weekly" | "monthly";
 
@@ -73,7 +73,7 @@ function MarketSummary({ context, signals, onOpen }: { context: MarketContext; s
           {sorted.map((signal) => (
             <li key={signal.id}>
               <button type="button" className="pick" onClick={() => onOpen(signal)}>
-                <DirTag direction={signal.direction} />
+                <SignalDir signal={signal} />
                 <span className="measured muted">{pairingText(signal)}</span>
                 <span className="grow" />
                 <StageChip signal={signal} />
