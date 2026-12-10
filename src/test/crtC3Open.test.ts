@@ -29,3 +29,24 @@ describe("C3 open filter (c3Open)", () => {
     expect(on!.stage).not.toBe("ready");
   });
 });
+
+// Measurement settings (2026-12-10): week4 "skip" (day 22+ of the month) and cryptoWeekend "skip".
+describe("week 4 and crypto weekend filters (measurement, default off)", () => {
+  const blockedBy = (signal: ReturnType<typeof shortSignal>, text: string) => (signal?.governance.blockers ?? []).some((item) => item.includes(text));
+  const scanWith = (settings: Record<string, string>) =>
+    crtStrategy.scan({ context: createCrtShortContext(), settings: { ...crtStrategy.defaultSettings, ...settings } }).signals
+      .find((signal) => signal.crtAnchor?.rangeTf === "4h" && signal.direction === "short");
+  it("off by default", () => {
+    const signal = scanWith({});
+    expect(blockedBy(signal, "4. haftasında")).toBe(false);
+    expect(blockedBy(signal, "hafta sonunda")).toBe(false);
+  });
+  it("week4 skip blocks only a fill on day 22 or later", () => {
+    const signal = scanWith({ week4: "skip" });
+    const fillDay = new Date(createCrtShortContext().timeframes.m15.at(-1)!.time).getUTCDate();
+    expect(blockedBy(signal, "4. haftasında")).toBe(fillDay >= 22);
+  });
+  it("crypto weekend skip never touches a non-crypto symbol", () => {
+    expect(blockedBy(scanWith({ cryptoWeekend: "skip" }), "hafta sonunda")).toBe(false);
+  });
+});

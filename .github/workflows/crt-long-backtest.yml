@@ -42,6 +42,8 @@ jobs:
           run V18 --sweep-candle first-pierce
           run V19 --c3-beyond-c2 allow
           run V21 --c3-open off
+          run V22 --week4 skip
+          run V23 --crypto-weekend skip
           run V4 --choch-reference post-sweep-first-break
       - name: Summary
         if: always()
@@ -50,7 +52,7 @@ jobs:
           {
             echo "# Uzun backtest — kripto, Binance"
             [ -f out/summary.md ] && cat out/summary.md
-            for f in out/V3-0.md out/V17-0.md out/V18-0.md out/V19-0.md out/V21-0.md out/V4-0.md; do
+            for f in out/V3-0.md out/V17-0.md out/V18-0.md out/V19-0.md out/V21-0.md out/V22-0.md out/V23-0.md out/V4-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

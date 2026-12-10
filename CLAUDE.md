@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 367 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 370 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -400,3 +400,5 @@ Rules:
 - 2026-12-09 — **C3 açılış filtresinin ölçümü** (varsayılan DEĞİŞMEDİ, karar sahibinde). NET (maliyet düşülmüş), V3 = bugünkü motor, V21 = + filtre. 2 yıl 1D/1W/1M tüm semboller (koşu 48425635011): V3 144 işlem +3.40R → V21 79 işlem +6.84R (1D −2.64R → +1.41R, 1W +4.60R → +5.87R). 4 yıl kripto (koşu 48427475493): V3 196 işlem −19.33R → V21 117 işlem +1.76R (1W +2.40R → +10.09R, 1D −16.79R → −7.10R); brüt +35.76R → +46.77R. 1 yıl kripto: −5.64R → −0.73R. 55 günlük huni (brüt): 6 işlem +7.31R → 3 işlem +9.36R. Ön-kayıtlı kural iki uzun testte de geçti (toplam net R düşmedi, işlem başı net R arttı) → varsayılan adayı; sahibine soruldu. Huni V0 adımı eski kodda `binanceLongHistory.ts` olmadığı için düşüyordu → iş akışı iki yardımcıyı da kopyalıyor.
 
 - 2026-12-10 — **C3 açılış filtresi VARSAYILAN** (sahibinin kararı, ön-kayıtlı kural iki uzun testte geçtikten sonra): giriş Candle 3'ün açılışının işlem tarafında değilse blocker (`settings.c3Open !== "off"`); `"off"` eski okuma, huni V21 artık filtresiz karşı-olgu (`--c3-open off`). Beklenen etki: işlem sayısı ~yarıya iner (2 yıl 144 → 79, 4 yıl kripto 196 → 117). Gemini: crtKnowledge three-candle-cycle, CRT sistem talimatı, mentor SOP'u. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-10-c3-open`. Sentetik senaryo testleri (`crtAudit`, `crtEntryModel1`, `crtSweepRestart`) kendi kurallarını sınamak için `c3Open: "off"` sabitler. 367 test + 1 atlanan.
+
+- 2026-12-10 — İki aday daha ölçülebilir (varsayılan DEĞİŞMEDİ; tanımlar sahibinin seçimi): `week4: "skip"` — ayın 22. günü ve sonrasında dolan giriş blocker (Romeo TPT #4 "week four is probably going to be a chopfest which we avoid"; dolum mumunun UTC tarihi), huni V22; `cryptoWeekend: "skip"` — kriptoda Cumartesi/Pazar (UTC) dolan giriş blocker, mumlar değişmez (CRT Secrets #1 "in crypto just pick Monday to Friday"), huni V23. **Ön-kayıtlı kural (sonuçtan önce, C3 filtresiyle aynı):** iki uzun testin ikisinde de (2 yıl 1D/1W/1M tüm semboller, 4 yıl kripto) NET toplam R V3'ten düşük değil VE işlem başı NET R daha yüksekse varsayılan olur (sahibi: "önerilenleri yap sorma"); değilse kapalı kalır. 370 test + 1 atlanan.
