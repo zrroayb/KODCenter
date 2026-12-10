@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 368 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 367 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -98,7 +98,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   `plan.rr` = DOL çıkışının net RR'ı; kullanıcı kuralı `crtExitMinimumRR`, varsayılan 1.0) +
   `blockers.length===0` + PD hizası + manipulation (reclaim'li anchor raid) + **C2 (HTF raid mumu)
   range içinde kapanmış — sadece Candle 3 işlenir; giriş (retest dolumu) C3'ün zaman penceresinde
-  olmalı, C3 girişsiz kapanırsa setup `missed` (`candle3Window`)** + key level + HTF yönü +
+  olmalı, C3 girişsiz kapanırsa setup `missed` (`candle3Window`); giriş C3'ün AÇILIŞININ işlem tarafında olmalı (long açılışta/altında, short açılışta/üstünde; Romeo TPT #2/#4 + #7, 2026-12-10 varsayılan, `c3Open: "off"` eskisi)** + key level + HTF yönü +
   gerçek hedef + geçerli stop + model hazır + `dataConfidence>=35`.
 - **Çıkış modeli = Romeo T1/T2** (2026-12-07, kaynak #2/#6/#8 "always take profit at the 50%";
   miktar ve BE sahibinin kararı): fiyat EQ'ya (`targets[0]`, T1) gelince pozisyonun **%50'si** kapanır
@@ -398,3 +398,5 @@ Rules:
 - 2026-12-09 — **C3 açılış filtresi ölçülebilir** (sahibinin seçimi; varsayılan DEĞİŞMEDİ): `c3Open: "required"` (UI'da yok) — giriş Candle 3'ün açılışının işlem tarafında olmalı (long açılışta/altında, short açılışta/üstünde), değilse blocker. Kaynak: Romeo TPT #2/#4 "every single buy when you're bullish should be below the opening price ... every single sell is above the opening price" + CRT Secrets #7 "trade the open of candle 3". Huni V21 (`--c3-open required`; `crt-funnel`, `crt-long-1h`, `crt-long-backtest`). **Ön-kayıtlı kural (sonuçtan önce):** iki uzun testin İKİSİNDE de (2 yıl 1D/1W/1M tüm semboller, 4 yıl kripto) V21'in NET toplam R'ı V3'ünkinden düşük değilse ve işlem başı NET R'ı daha yüksekse varsayılan adayı olur, karar yine sahibinin; değilse kapalı kalır. `crtC3Open.test.ts`. 368 test + 1 atlanan.
 
 - 2026-12-09 — **C3 açılış filtresinin ölçümü** (varsayılan DEĞİŞMEDİ, karar sahibinde). NET (maliyet düşülmüş), V3 = bugünkü motor, V21 = + filtre. 2 yıl 1D/1W/1M tüm semboller (koşu 48425635011): V3 144 işlem +3.40R → V21 79 işlem +6.84R (1D −2.64R → +1.41R, 1W +4.60R → +5.87R). 4 yıl kripto (koşu 48427475493): V3 196 işlem −19.33R → V21 117 işlem +1.76R (1W +2.40R → +10.09R, 1D −16.79R → −7.10R); brüt +35.76R → +46.77R. 1 yıl kripto: −5.64R → −0.73R. 55 günlük huni (brüt): 6 işlem +7.31R → 3 işlem +9.36R. Ön-kayıtlı kural iki uzun testte de geçti (toplam net R düşmedi, işlem başı net R arttı) → varsayılan adayı; sahibine soruldu. Huni V0 adımı eski kodda `binanceLongHistory.ts` olmadığı için düşüyordu → iş akışı iki yardımcıyı da kopyalıyor.
+
+- 2026-12-10 — **C3 açılış filtresi VARSAYILAN** (sahibinin kararı, ön-kayıtlı kural iki uzun testte geçtikten sonra): giriş Candle 3'ün açılışının işlem tarafında değilse blocker (`settings.c3Open !== "off"`); `"off"` eski okuma, huni V21 artık filtresiz karşı-olgu (`--c3-open off`). Beklenen etki: işlem sayısı ~yarıya iner (2 yıl 144 → 79, 4 yıl kripto 196 → 117). Gemini: crtKnowledge three-candle-cycle, CRT sistem talimatı, mentor SOP'u. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-10-c3-open`. Sentetik senaryo testleri (`crtAudit`, `crtEntryModel1`, `crtSweepRestart`) kendi kurallarını sınamak için `c3Open: "off"` sabitler. 367 test + 1 atlanan.

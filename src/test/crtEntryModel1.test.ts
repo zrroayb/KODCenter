@@ -1,3 +1,5 @@
+// The synthetic scenarios fill on the far side of Candle 3's open; c3Open "off" keeps them
+// testing their own rule (the C3 open filter has its own test, crtC3Open.test.ts).
 import { describe, expect, it } from "vitest";
 import type { TradingSignal } from "../lib/ict/types";
 import { crtStrategy } from "../lib/strategies/crt/crt.strategy";
@@ -10,7 +12,7 @@ import { decideRomeoEntryAndExit, type FunnelSummary } from "../../scripts/crtFu
 // (default since 2026-12-07) both break on the same candle and MSS wins, so the test pins "sequence".
 function scan(options: AuditScenarioOptions, settings: Record<string, string> = {}) {
   const { context } = auditShortScenario(options);
-  return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, mssReference: "sequence", ...settings } })
+  return crtStrategy.scan({ context, settings: { ...crtStrategy.defaultSettings, useExecutionCosts: false, mssReference: "sequence", c3Open: "off", ...settings } })
     .signals.find((item) => item.crtAnchor?.rangeTf === "4h" && item.direction === "short") as TradingSignal;
 }
 const ENTRY_A = { entryModel: "model1-close" };

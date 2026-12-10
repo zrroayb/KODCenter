@@ -41,7 +41,7 @@ jobs:
           run V17 --sweep-restart off
           run V18 --sweep-candle first-pierce
           run V19 --c3-beyond-c2 allow
-          run V21 --c3-open required
+          run V21 --c3-open off
           run V4 --choch-reference post-sweep-first-break
       - name: Summary
         if: always()

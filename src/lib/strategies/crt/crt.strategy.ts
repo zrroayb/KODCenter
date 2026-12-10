@@ -1331,13 +1331,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
   // Romeo TPT #2/#4 + CRT Secrets #7 ("every single buy when you're bullish should be below the
   // opening price ... every single sell is above the opening price"; "trade the open of candle 3"):
-  // strategy setting c3Open: "required" = the entry must sit on the trade side of Candle 3's open
-  // (long at/below it, short at/above it). Default "off" until measured (2026-12-09, owner chose to
-  // measure it; funnel V21).
+  // the entry must sit on the trade side of Candle 3's open (long at/below it, short at/above it).
+  // DEFAULT since 2026-12-10 (owner's decision after the pre-registered rule passed: 2y 1D/1W/1M all
+  // symbols net +3.40R → +6.84R, 4y crypto −19.33R → +1.76R). c3Open: "off" = old reading (funnel V21).
   const c3OpenPrice = c3
     ? anchor.rangeCandles.find((candle) => candle.time === c3.start)?.open ?? (c3FirstIndex >= 0 ? anchor.confirmCandles[c3FirstIndex]?.open : undefined)
     : undefined;
-  const c3OpenWrongSide = settings.c3Open === "required" && typeof retestIndex === "number" && typeof c3OpenPrice === "number"
+  const c3OpenWrongSide = settings.c3Open !== "off" && typeof retestIndex === "number" && typeof c3OpenPrice === "number"
     && (direction === "long" ? plan.entry > c3OpenPrice : plan.entry < c3OpenPrice);
   // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
   // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.

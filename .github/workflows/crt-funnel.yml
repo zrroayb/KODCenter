@@ -88,8 +88,8 @@ jobs:
             run V19 "$s" --c3-beyond-c2 allow
             # 2026-12-08: V20 = with the 4H→15m family (old live set).
             run V20 "$s" --anchor4h on
-            # 2026-12-09: V21 = C3 open filter (Romeo TPT #2/#4, #7), measurement.
-            run V21 "$s" --c3-open required
+            # 2026-12-10: C3 open filter is the default; V21 = without it (old reading).
+            run V21 "$s" --c3-open off
           done
 
       - name: V0 baseline (611b6dc engine, current script), shifts 0..3
