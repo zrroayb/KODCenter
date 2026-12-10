@@ -1,0 +1,39 @@
+name: Site screenshots
+
+# Opens the LIVE site on a GitHub runner (desktop + iPhone 13) and pushes the screenshots to the
+# `site-shots` branch, so a session without market-data access can still see what the owner sees.
+# Sends nothing anywhere; no secrets.
+on:
+  push:
+    paths: [".github/site-shots-trigger"]
+  workflow_dispatch:
+    inputs:
+      url: { description: "Site URL", default: "https://kodcenter.onrender.com" }
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Screenshots
+        env:
+          SITE_URL: ${{ inputs.url || 'https://kodcenter.onrender.com' }}
+        run: node scripts/site-shots.mjs "$SITE_URL" shots
+      - name: Push to site-shots branch
+        run: |
+          cd shots
+          git init -q
+          git config user.name "site-shots"
+          git config user.email "site-shots@users.noreply.github.com"
+          git checkout -q -b site-shots
+          git add -A
+          git commit -q -m "Site screenshots $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-shots
