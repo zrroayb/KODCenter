@@ -1,12 +1,13 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyWithReload } from "./lib/lazyReload";
 import { CandlestickChart, History, ListChecks, RefreshCcw, Settings, X } from "lucide-react";
 import type { ComponentType } from "react";
 import { SignalsView } from "./components/SignalsView";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 // The chart and history screens are not needed on first paint; they get their own chunks.
-const ChartView = lazy(() => import("./components/ChartView").then((m) => ({ default: m.ChartView })));
-const HistoryView = lazy(() => import("./components/HistoryView").then((m) => ({ default: m.HistoryView })));
-const SettingsView = lazy(() => import("./components/SettingsView").then((m) => ({ default: m.SettingsView })));
+const ChartView = lazyWithReload(() => import("./components/ChartView").then((m) => ({ default: m.ChartView })));
+const HistoryView = lazyWithReload(() => import("./components/HistoryView").then((m) => ({ default: m.HistoryView })));
+const SettingsView = lazyWithReload(() => import("./components/SettingsView").then((m) => ({ default: m.SettingsView })));
 import { createDemoMarkets } from "./data/demoData";
 import { runDemoBacktest } from "./lib/backtest/backtestEngine";
 import { focusChartOnSignal, type SelectedSignalState } from "./lib/charts/selectedSignal";

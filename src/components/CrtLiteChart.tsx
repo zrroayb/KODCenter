@@ -99,6 +99,8 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: "rgba(151,163,189,0.18)" },
       timeScale: { borderColor: "rgba(151,163,189,0.18)", timeVisible: true, secondsVisible: false },
+      // Explicit locale: an odd browser language (e.g. "C" on some Linux setups) made the chart throw RangeError.
+      localization: { locale: "tr-TR" },
       autoSize: true,
       // Phones: a vertical swipe on the chart scrolls the page instead of being swallowed by the chart.
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }
