@@ -50,3 +50,23 @@ describe("week 4 and crypto weekend filters (measurement, default off)", () => {
     expect(blockedBy(scanWith({ cryptoWeekend: "skip" }), "hafta sonunda")).toBe(false);
   });
 });
+
+// Key-level FVG = plain three-candle gap (2026-12-10, XRPUSD 1D: a daily bearish FVG with a 50.7%
+// body middle candle was dropped by the displacement filter).
+import { detectPlainFairValueGaps } from "../lib/intelligence/structureEngine";
+describe("plain FVG for key levels", () => {
+  const bar = (time: number, open: number, high: number, low: number, close: number) => ({ time, open, high, low, close, volume: 1, closed: true });
+  it("keeps the XRPUSD daily bearish gap the displacement filter dropped", () => {
+    const day = 86_400_000;
+    const gaps = detectPlainFairValueGaps([
+      bar(0, 0.9273, 0.9349, 0.8359, 0.8506),
+      bar(day, 0.8507, 0.8732, 0.6461, 0.7356),
+      bar(2 * day, 0.7357, 0.7641, 0.6996, 0.7380)
+    ]);
+    expect(gaps).toEqual([{ low: 0.7641, high: 0.8359 }]);
+    expect(gaps[0].low <= 0.8162 && 0.8162 <= gaps[0].high).toBe(true); // XRP C1 high inside it
+  });
+  it("ignores a forming third candle", () => {
+    expect(detectPlainFairValueGaps([bar(0, 1, 2, 1, 1.5), bar(1, 2, 4, 2, 3.5), { ...bar(2, 3.5, 4, 3, 3.8), closed: false }])).toEqual([]);
+  });
+});

@@ -9,6 +9,7 @@ import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
 import { loadYahooMarketBatch, YAHOO_SMT_SYMBOLS, YAHOO_SYMBOLS } from "../src/lib/data/yahooProvider";
 import type { Candle, MarketContext, TradingSignal } from "../src/lib/ict/types";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
+import { detectFairValueGaps } from "../src/lib/intelligence/structureEngine";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
@@ -153,6 +154,23 @@ async function main() {
     for (const [label, live, replay] of [["1w", market.timeframes.weekly, replayTf.weekly], ["1d", market.timeframes.daily, replayTf.daily], ["4h", market.timeframes.h4, replayTf.h4]] as const) {
       out(`**${label} canlı** (${live.length} mum):`, ...live.slice(-4).map((candle) => `- ${row(candle)}`), `**${label} replay** (${replay.length} mum):`, ...replay.slice(-4).map((candle) => `- ${row(candle)}`), "");
     }
+    // FVGs (2026-12-10, owner: "why is the FVG not a key level"): every raw 3-candle gap in the last
+    // 40 candles of each TF, and whether the engine's detector (displacement filter) keeps it.
+    out(`### ${market.symbol} FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)`, "");
+    for (const [label, candles] of [["1M", market.timeframes.monthly], ["1w", market.timeframes.weekly], ["1d", market.timeframes.daily], ["4h", market.timeframes.h4]] as const) {
+      const kept = detectFairValueGaps(candles);
+      const raw: string[] = [];
+      for (let index = Math.max(2, candles.length - 40); index < candles.length; index += 1) {
+        const left = candles[index - 2];
+        const right = candles[index];
+        const gap = right.low > left.high ? { low: left.high, high: right.low, side: "bull" } : right.high < left.low ? { low: right.high, high: left.low, side: "bear" } : undefined;
+        if (!gap) continue;
+        const engine = kept.some((item) => Math.abs(item.low - gap.low) < 1e-9 && Math.abs(item.high - gap.high) < 1e-9);
+        raw.push(`- ${label} ${iso(candles[index - 1].time)} ${gap.side} ${px(gap.low)}–${px(gap.high)} motor=${engine ? "evet" : "HAYIR"}`);
+      }
+      out(...(raw.length ? raw : [`- ${label}: yok`]));
+    }
+    out("", `**1d son 15 mum:**`, ...market.timeframes.daily.slice(-15).map((candle) => `- ${row(candle)}`), "");
   }
   const report = lines.join("\n");
   console.log(report);

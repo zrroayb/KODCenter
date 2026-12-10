@@ -12,7 +12,7 @@ import { performanceFromSignals } from "../../analytics/performance";
 import { evaluateSignalOutcome, buildActionWindow } from "../../intelligence/outcomeEngine";
 import { crtTargetInvalidation } from "./targetInvalidation";
 import { buildCrtBias, validCrtPullback } from "../../intelligence/crtEngine";
-import { detectFairValueGaps, detectOrderBlocks, detectSwingPoints } from "../../intelligence/structureEngine";
+import { detectFairValueGaps, detectPlainFairValueGaps, detectOrderBlocks, detectSwingPoints } from "../../intelligence/structureEngine";
 import type { BacktestInput, StrategyInput, StrategyModule, StrategyResult } from "../types";
 import { detectLatestTurtleSoup, type TurtleSoupPattern } from "./turtleSoup";
 import { evaluateReferenceCandle, type ReferenceCandleScore } from "./referenceCandle";
@@ -477,6 +477,15 @@ export function crtC3BeyondC2Index(
     if (direction === "short" ? candle.high > c2Extreme : candle.low < c2Extreme) return index;
   }
   return undefined;
+}
+
+// The range timeframe and every D/W/M above it, for FVG key levels.
+function keyLevelFvgTimeframes(context: MarketContext, rangeTf: AnchorSpec["rangeTf"]): Candle[][] {
+  const { h4, daily, weekly, monthly } = context.timeframes;
+  if (rangeTf === "4h") return [h4, daily, weekly, monthly];
+  if (rangeTf === "1d") return [daily, weekly, monthly];
+  if (rangeTf === "1w") return [weekly, monthly];
+  return [monthly];
 }
 
 function anchorBias(anchor: AnchorCtx) {
@@ -1416,7 +1425,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   ].filter((item) => nearSwept(item.level));
   const weeklyLocation = keyLevels.some((item) => item.timeframe === "1w" || item.timeframe === "1M");
   const dailyLocation = keyLevels.some((item) => item.timeframe === "1d");
-  const fvgConfluence = anchor.htfFvgs.some((gap) => sweptExtreme >= gap.low - buffer && sweptExtreme <= gap.high + buffer);
+  // FVG key level (2026-12-10): a plain three-candle gap on the range timeframe or any D/W/M above
+  // it (XRPUSD 1D: C1's high sat inside a daily bearish FVG the old displacement filter dropped
+  // — body 50.7% < 52%, a threshold that is ours, not Romeo's). keyLevelFvg "displacement" = old reading.
+  const fvgZones = settings.keyLevelFvg === "displacement"
+    ? anchor.htfFvgs
+    : keyLevelFvgTimeframes(context, anchor.spec.rangeTf).flatMap((candles) => detectPlainFairValueGaps(candles));
+  const fvgConfluence = fvgZones.some((gap) => sweptExtreme >= gap.low - buffer && sweptExtreme <= gap.high + buffer);
   const locationTier: CrtSetup["locationTier"] = weeklyLocation ? "weekly" : dailyLocation ? "daily" : fvgConfluence ? "fvg" : "none";
   const anchorAtKeyLevel = weeklyLocation || dailyLocation;
   // STEP 7: the range must be respected — closes since the raid stay inside it.

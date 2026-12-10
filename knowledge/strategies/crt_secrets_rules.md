@@ -205,6 +205,8 @@ tamponu; minimum RR; T1 miktarı; Kiss of Death'in mekaniği; order block tanım
 #4 "only allowed to trade 4hour candle daily candle weekly candle" der; motor 1M'yi işler, 4H canlıda
 kapalı (ölçüm: 1 yıl kripto 4H net −74.5R).
 
+**FVG key level (2026-12-10):** düz üç mumluk boşluk (range TF + üstündeki D/W/M), displacement şartı yok — eski %52 gövde / 0.75× boy eşiği bizim tahminimizdi, kaynakta yok (XRPUSD 1D örneği).
+
 **Yeni kavramlar (motorda yok, kural değil):** rejection block ("an order block with a long wick";
 HTF rejection block = LTF order block; "SMT equals rejection block equals equal lows"), candle SMT,
 iki aşamalı SMT onayı (Model #1 ilk, key level + zamanda True MSS güçlü), "manipulation at the end
