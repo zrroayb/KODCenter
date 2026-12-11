@@ -5,8 +5,8 @@ Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). So
 kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-10 22:50 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 127 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 10 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-11 12:03 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 920 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 13 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
@@ -20,5 +20,5 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 | 2026-12-10 16:38 | NAS100 | short | 1w | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-08 00:01 | XAUUSD | short | 1d→1h | B | 8.6 | 3802.199951171875 | 3851.5000418526784 | 3737.7000732421875 | 3653.60009765625 | 2.96 | Stop | -1.00 | 1.26 |
 | 2026-12-07 23:01 | GBPUSD | short | 1d→1h | B | 9.1 | 1.2992750406265259 | 1.3023594890322003 | 1.2965287566184998 | 1.291922926902771 | 2.21 | Stop | -1.00 | 0.41 |
-| 2026-12-07 20:56 | NAS100 | short | 1w→4h | B | 9.0 | 26887 | 27859.89285714286 | 26082.25 | 25027.5 | 1.89 | açık | 0.90 | 1.03 |
+| 2026-12-07 20:56 | NAS100 | short | 1w→4h | B | 9.0 | 26887 | 27859.89285714286 | 26082.25 | 25027.5 | 1.89 | açık | 0.78 | 1.28 |
 | 2026-12-06 22:34 | BNBUSD | short | 4h→15m | - | 8.5 | 458.55 | 466.81 | 452.275 | 442 | 1.49 | Stop | -1.00 | 0.65 |
