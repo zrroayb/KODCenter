@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 375 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 385 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -430,3 +430,5 @@ Rules:
 - 2026-12-12 — **Geçmiş → Site raporu sekmesi** (sahibi: "Bunu bizim sitenin içine koysak", Claude'daki CRT site doğruluk panosu için). Yeni ekran değil, Geçmiş'e 4. sekme. Kaynak: sahibinin Notion tablosu "CRT Site Karşılaştırma" (hafta içi 20:47 rutini doldurur; site kutusu vs Claude okuması). Sunucu `server/crtReport.ts` → `/api/crt-report` (same-site + Yahoo limiti, 5 dk cache, Notion-Version 2025-09-03, `data_sources/{id}/query` sayfalı); token yalnız sunucuda: `NOTION_TOKEN` (Render env, sync:false; tablo integration ile paylaşılmalı), isteğe bağlı `NOTION_CRT_DATA_SOURCE`. Token yoksa sekme bağlama adımlarını gösterir; `/api/health` config'e `notion` eklendi. Hesap `src/lib/crtReport/crtReport.ts` (saf fonksiyon: puan Doğru 100 / Kısmen 50 / Hatalı 0, hata türleri, etiket×sonuç, süpürme/saat/gün puanı, günlük, yanılınan kutular); UI `CrtReportView.tsx` (sade CSS çubuk + tablo, yeni bağımlılık yok, sembol/tarih filtresi). Test `crtReport.test.ts` (18 BTC kutusu: puan 36.1, hatalı 11, en sık hata stop kontrolü yok 11).
 
 - 2026-12-12 — Site raporu: "Yön isabeti" (sahibi: "yap"). Site long/short dediği kutularda Claude'un okuması aynı yönde mi (`directional`/`directionAgree`/`directionShare`) ve yönü doğru okunup sonra stop olan kutu sayısı (`agreeButStopped`) — tespit doğruluğu işlem sonucundan ayrı görünsün diye. Mevcut 18 BTC kutusunda 8/8 (%100), 5'i yön doğruyken stop. `crtReport.test.ts`. 384 test + 1 atlanan.
+
+- 2026-12-12 — Günlük kontrol görevi (her akşam 21:17 İstanbul): alarm defterini okur, OpenMarket'ten bağımsız mumlarla (kripto Binance Futures, altın XAUUSDT, NAS100 `xyz:XYZ100`, FX Hyperliquid) her uyarıyı denetler, Site raporu tablosuna (Notion) satır yazar; kural değiştirmez. Tabloya sitenin 12 sembolü seçenek olarak eklendi. İlk koşunun bulduğu hata düzeltildi: "CRT OLUŞTU" ön-uyarısı giriş dolduktan sonra da gidebiliyordu (NAS100 1W, READY'den 3 gün sonra); artık yalnız giriş dolmadan (`buildTelegramCrtAlertPayload`, `outcome.entryTouched`). 385 test + 1 atlanan.
