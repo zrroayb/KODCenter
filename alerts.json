@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.7797621232700696,
+   "r": 0.7037003046877857,
    "mfeR": 1.2835431885760413,
-   "checkedAt": 1796990586799
+   "checkedAt": 1797054905625
   }
  },
  {
@@ -220,5 +220,35 @@
   "exitModel": "eq-partial-be",
   "currentStage": "ready",
   "lastSeenAt": 1796929227259
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|BTCUSD|long|1d|50435|46693",
+  "setupKey": "crt|BTCUSD|long|1d|standard|50435|46693|770:45649",
+  "signalId": "BTCUSD-long-1797030000000-crt-1d",
+  "symbol": "BTCUSD",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 85,
+  "sentAt": 1797033836689,
+  "createdAt": 1797033835971,
+  "entry": 46707.93,
+  "stopLoss": 45529.23,
+  "targets": [
+   48563.994999999995,
+   50434.99
+  ],
+  "rr": 2.806750989369136,
+  "reasons": [
+   "1D C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial-be",
+  "currentStage": "watch",
+  "lastSeenAt": 1797033836689
  }
 ]
