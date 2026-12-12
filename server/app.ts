@@ -10,6 +10,7 @@ import { type YahooProxyRequest, type YahooProxyResponse, type TelegramEnv, type
 import { handleGeminiCrtAnalysis, handleGeminiTradeCommentary, handleGeminiMarketPick, handleGeminiReplayReview } from "./gemini";
 import { handleTelegramReadyAlert, handleLiveAlerts } from "./telegram";
 import { scanLoopStatus, startServerScanLoop } from "./scanLoop";
+import { handleCrtReport } from "./crtReport";
 
 const yahooUserAgent = "Mozilla/5.0";
 
@@ -101,9 +102,11 @@ function registerRoutes(server: { middlewares: { use: (path: string, handler: (r
   server.middlewares.use("/api/health", (_request, response) => {
     jsonResponse(response, 200, { status: "ok", startedAt: SERVER_STARTED_AT, uptimeSec: Math.round(process.uptime()), scan: scanLoopStatus,
       // Presence only (never values): which settings actually reached the server.
-      config: { scanToken: Boolean(env.SCAN_TOKEN), telegramBot: Boolean(env.TELEGRAM_BOT_TOKEN), telegramChat: Boolean(env.TELEGRAM_CHAT_ID), gemini: Boolean(env.GEMINI_API_KEY), ai: Boolean(env.AI_API_KEY && env.AI_MODEL), externalUrl: Boolean(process.env.RENDER_EXTERNAL_URL) } });
+      config: { scanToken: Boolean(env.SCAN_TOKEN), telegramBot: Boolean(env.TELEGRAM_BOT_TOKEN), telegramChat: Boolean(env.TELEGRAM_CHAT_ID), gemini: Boolean(env.GEMINI_API_KEY), ai: Boolean(env.AI_API_KEY && env.AI_MODEL), notion: Boolean(env.NOTION_TOKEN), externalUrl: Boolean(process.env.RENDER_EXTERNAL_URL) } });
   });
   server.middlewares.use("/api/calendar", guarded("yahoo", (request, response) => handleCalendar(request, response)));
+  // Notion read for Geçmiş → Site raporu; same-site + the Yahoo limiter (it is one call per tab open).
+  server.middlewares.use("/api/crt-report", guarded("yahoo", (request, response) => handleCrtReport(request, response, env)));
   server.middlewares.use("/api/live-alerts", (request, response) => {
     void handleLiveAlerts(request, response, env);
   });

@@ -24,6 +24,10 @@ export type TelegramEnv = {
   AI_API_KEY?: string;
   AI_BASE_URL?: string;
   AI_MODEL?: string;
+  // Notion integration token for the Geçmiş → Site raporu tab (read-only; the table must be shared
+  // with the integration). Without it the tab says how to connect it.
+  NOTION_TOKEN?: string;
+  NOTION_CRT_DATA_SOURCE?: string;
 };
 
 export type JsonRequest = IncomingMessage;
