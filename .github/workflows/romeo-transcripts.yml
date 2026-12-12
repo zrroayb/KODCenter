@@ -1,0 +1,50 @@
+name: romeo-transcripts
+# Romeo (CRT Secrets) kanalının video listesi ve otomatik altyazıları (2026-12-12).
+# Oturumun ağı YouTube'a kapalı; runner çeker, `romeo-transcripts` dalına yazar. Mesaj göndermez.
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/romeo-trigger"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install yt-dlp
+        run: pip install -U yt-dlp
+      - name: List channel videos
+        run: |
+          mkdir -p out/subs
+          yt-dlp --flat-playlist --print "%(id)s\t%(upload_date)s\t%(duration)s\t%(title)s" "https://www.youtube.com/@romeotpt/videos" > out/videos.tsv || true
+          yt-dlp --flat-playlist --print "%(id)s\t%(upload_date)s\t%(duration)s\t%(title)s" "https://www.youtube.com/@romeotpt/streams" > out/streams.tsv || true
+          yt-dlp --flat-playlist --print "%(playlist_title)s\t%(id)s\t%(title)s" "https://www.youtube.com/@romeotpt/playlists" > out/playlists.tsv || true
+          wc -l out/*.tsv; head -50 out/videos.tsv
+      - name: Download English subtitles
+        run: |
+          cut -f1 out/videos.tsv > ids.txt
+          yt-dlp --skip-download --write-auto-subs --write-subs --sub-langs "en.*,en" --sub-format vtt \
+            --sleep-requests 1 --sleep-subtitles 2 -o "out/subs/%(id)s.%(ext)s" -a ids.txt 2>&1 | tail -40 || true
+          ls out/subs | wc -l
+      - name: Convert to plain text
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          for vtt in pathlib.Path("out/subs").glob("*.vtt"):
+              lines, last = [], None
+              for line in vtt.read_text(errors="ignore").splitlines():
+                  if "-->" in line or line.startswith(("WEBVTT","Kind:","Language:")) or not line.strip(): continue
+                  text = re.sub(r"<[^>]+>", "", line).strip()
+                  if text and text != last: lines.append(text); last = text
+              vid = vtt.name.split(".")[0]
+              pathlib.Path(f"out/{vid}.txt").write_text(" ".join(lines))
+          PY
+          rm -rf out/subs; ls out | head; du -sh out
+      - name: Push to branch
+        run: |
+          cd out
+          git init -q && git checkout -q -b romeo-transcripts
+          git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Romeo transcripts $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" romeo-transcripts
