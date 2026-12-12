@@ -106,14 +106,13 @@ export function crtKeyLevels(
   context: MarketContext,
   rangeTf: string,
   c1Time: number,
-  opensFor?: "long" | "short"
+  opensFor?: "long" | "short",
+  // Romeo, "Key levels that actually work" (CRTology ep.8, 2026-12-12 default): closing prices and
+  // the 50% of candles are key levels too, next to highs, lows and opening prices.
+  closesAndMid = false
 ): Array<{ level: number; timeframe: HtfCrtTimeframe }> {
   const levels: Array<{ level: number; timeframe: HtfCrtTimeframe }> = [];
-  const push = (candle: Candle, timeframe: HtfCrtTimeframe) => {
-    levels.push({ level: candle.high, timeframe }, { level: candle.low, timeframe });
-    const opensSide = opensFor === "long" ? candle.close < candle.open : opensFor === "short" ? candle.close > candle.open : false;
-    if (opensSide) levels.push({ level: candle.open, timeframe });
-  };
+  const push = (candle: Candle, timeframe: HtfCrtTimeframe) => levels.push(...candleKeyLevels(candle, opensFor, closesAndMid).map((level) => ({ level, timeframe })));
   const higher = higherCrtTimeframes(rangeTf);
   if (higher.length === 0) {
     const older = closedHtfCandles(context.timeframes.monthly).filter((candle) => candle.time < c1Time).slice(-10);
@@ -128,6 +127,17 @@ export function crtKeyLevels(
     const older = closedHtfCandles(all).filter((candle) => candle.time < before).slice(-3);
     for (const candle of older) push(candle, timeframe);
   }
+  return levels;
+}
+
+// Price levels one old candle offers as key levels: high, low, the opening price on the side that
+// acts as support/resistance (long: a down-close candle's open, short: an up-close candle's open)
+// and, with closesAndMid, the close and the 50% of the candle.
+export function candleKeyLevels(candle: Candle, opensFor?: "long" | "short", closesAndMid = false): number[] {
+  const levels = [candle.high, candle.low];
+  const opensSide = opensFor === "long" ? candle.close < candle.open : opensFor === "short" ? candle.close > candle.open : false;
+  if (opensSide) levels.push(candle.open);
+  if (closesAndMid) levels.push(candle.close, (candle.high + candle.low) / 2);
   return levels;
 }
 

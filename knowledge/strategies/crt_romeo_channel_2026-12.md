@@ -83,9 +83,9 @@
 
 | # | Konu | Kanal (yeni videolar) | Motor bugün | Durum |
 |---|------|-----------------------|-------------|-------|
-| 1 | Key level TF'si | ep.8: M key level → D, W → 4H, D → 1H (key level CRT range TF'sinde; 1D CRT için günlük key level, ör. günlük mum açılışı) | Yalnız üst TF (1D CRT → W/M); 2026-12-10 sahibi "kalsın" dedi | FARKLI — sahibine sor |
-| 2 | FVG | "FVGs are useless except if they are regarded as old highs/lows" | 2026-12-10: düz FVG tek başına key level | FARKLI — sahibine sor |
-| 3 | Key level türleri | high, low, açılış, KAPANIŞ, mumun/range'in %50'si (ep.2: fitilin %50'si) | high, low, açılış, HTF swing, FVG | EKSİK: kapanış, %50 |
+| 1 | Key level TF'si | ep.8: M key level → D, W → 4H, D → 1H (key level CRT range TF'sinde; 1D CRT için günlük key level, ör. günlük mum açılışı) | 2026-12-12: range TF + üst TF (`keyLevelSource`) | UYGULANDI |
+| 2 | FVG | "FVGs are useless except if they are regarded as old highs/lows" | 2026-12-12: FVG tek başına key level değil | UYGULANDI |
+| 3 | Key level türleri | high, low, açılış, KAPANIŞ, mumun/range'in %50'si (ep.2: fitilin %50'si) | 2026-12-12: high, low, açılış, kapanış, %50, swing | UYGULANDI (fitilin %50'si yok) |
 | 4 | MPS kırılan seviye | turtle soup'tan hemen önceki tepe; tek kapanış yeter | `mssReference: "last-swing"`, `chochBreak: "close"` | DOĞRULANDI |
 | 5 | MPS girişi | (1) kırılım kapanışından sonraki mum ("more accuracy"), stop sweep ucunda; (2) OTE %50–%66 (Romeo'nun çizimi 0.5–0.79), stop turtle soup ötesinde | MSS'te Giriş B (retest + kapanış); Giriş A yalnız Model #1; OTE yalnız ölçüm | FARKLI/EKSİK — ölçülebilir aday |
 | 6 | MPS'in arandığı TF (KOL) | M CRT ↔ 4H MPS, W ↔ 1H, D ↔ 5m, 4H ↔ 1m | onay TF: 1M→1D, 1W→4H, 1D→1H (CRT Secrets "expansion" eşlemesi) | FARKLI (iki ayrı eşleme) — sahibine sor |
