@@ -106,6 +106,7 @@ export function CrtReportView() {
           <dl className="stats">
             <div><dt>Site puanı</dt><dd className={`report-score ${scoreTone(summary.score)}`}>{summary.score === null ? "–" : `${summary.score.toLocaleString("tr-TR")}/100`}</dd></div>
             <div><dt>Kutu</dt><dd>{summary.total}</dd></div>
+            <div><dt>Yön isabeti</dt><dd>{summary.directional ? `${summary.directionAgree}/${summary.directional}` : "–"} <span className="muted small">{pct(summary.directionShare)}</span></dd></div>
             <div><dt>Hatalı</dt><dd>{summary.wrong} <span className="muted small">{pct(summary.wrongShare)}</span></dd></div>
             <div><dt>Hedefe ulaştı</dt><dd>{summary.target} <span className="muted small">{pct(summary.targetShare)}</span></dd></div>
             <div><dt>Stop önce kırıldı</dt><dd>{summary.stop} <span className="muted small">{pct(summary.stopShare)}</span></dd></div>
@@ -116,6 +117,7 @@ export function CrtReportView() {
             <div className="note">
               <h2 className="note-title">En sık hata: {topError.label}</h2>
               <p>{summary.total} kutunun {topError.count} tanesinde ({pct(topError.share)}). Hatasız kutu: {summary.clean}.</p>
+              {summary.agreeButStopped > 0 && <p className="muted small">Yönü doğru okunup sonra stop olan kutu: {summary.agreeButStopped}. Bunlar tespit hatası değil, işlemin sonucu.</p>}
             </div>
           )}
 

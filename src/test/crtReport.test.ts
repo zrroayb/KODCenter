@@ -21,6 +21,8 @@ describe("CRT site report (Notion → Geçmiş → Site raporu)", () => {
 
   it("summarizes the 18 boxes the way the Claude dashboard did", () => {
     const summary = summarizeCrtReport(filterBoxes(rows));
+    // Direction accuracy is separate from the trade result: 8 boxes gave a direction, all 8 read the same way, 5 of them stopped out.
+    expect([summary.directional, summary.directionAgree, summary.directionShare, summary.agreeButStopped]).toEqual([8, 8, 100, 5]);
     expect(summary).toMatchObject({ total: 18, score: 36.1, correct: 6, partial: 1, wrong: 11, wrongShare: 61.1, target: 7, targetShare: 38.9, stop: 11, stopShare: 61.1, clean: 5, avgWidth: 1387 });
     expect(summary.errors.slice(0, 3).map((row) => [row.label, row.count])).toEqual([["Stop kontrolü yok", 11], ["Gecikmeli süpürme", 5], ["Çelişen kutu", 2]]);
     expect(summary.misses).toHaveLength(12);
