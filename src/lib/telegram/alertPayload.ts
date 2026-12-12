@@ -200,9 +200,11 @@ export function buildTelegramExitAlertPayload(signal: TradingSignal): TelegramRe
 
 // "CRT formed" heads-up (owner, 2026-12-10): one per CRT cycle, sent when Candle 3 starts at a key
 // level with the HTF direction. Not a trade: the READY alert (entry confirmed) still follows.
+// Only before the entry: once filled the READY alert already covered this cycle (NAS100 1W, a
+// heads-up went out 3 days after its READY, 2026-12-10).
 export function buildTelegramCrtAlertPayload(signal: TradingSignal): TelegramReadyAlertPayload | undefined {
   const anchor = signal.crtAnchor;
-  if (!anchor?.crtFormed) return undefined;
+  if (!anchor?.crtFormed || signal.outcome?.entryTouched) return undefined;
   const ready = buildTelegramReadyAlertPayload(signal);
   const side = signal.direction === "short" ? "tepesini" : "dibini";
   return {
