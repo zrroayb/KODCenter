@@ -16,7 +16,7 @@ import { detectFairValueGaps, detectPlainFairValueGaps, detectOrderBlocks, detec
 import type { BacktestInput, StrategyInput, StrategyModule, StrategyResult } from "../types";
 import { detectLatestTurtleSoup, type TurtleSoupPattern } from "./turtleSoup";
 import { evaluateReferenceCandle, type ReferenceCandleScore } from "./referenceCandle";
-import { crtKeyLevels, crtSwingKeyLevels, htfTrendBiases, readHigherCrts, type HtfCrtRead, type HtfCrtTimeframe } from "./htfCrt";
+import { candleKeyLevels, crtKeyLevels, crtSwingKeyLevels, htfTrendBiases, readHigherCrts, type HtfCrtRead, type HtfCrtTimeframe } from "./htfCrt";
 
 const CRT_STRATEGY_ID = "crt";
 // Exit model (owner decision 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"):
@@ -480,6 +480,19 @@ export function crtC3BeyondC2Index(
 }
 
 // The range timeframe and every D/W/M above it, for FVG key levels.
+// Swing highs/lows on the CRT's own range timeframe: a candle whose high (low) is above (below)
+// the two candles on each side, among the closed candles before Candle 1 (same rule as the HTF swings).
+function rangeTfSwingLevels(candles: Candle[]): number[] {
+  const levels: number[] = [];
+  for (let index = 2; index < candles.length - 2; index += 1) {
+    const here = candles[index];
+    const side = candles.slice(index - 2, index + 3).filter((_, k) => k !== 2);
+    if (side.every((candle) => here.high > candle.high)) levels.push(here.high);
+    if (side.every((candle) => here.low < candle.low)) levels.push(here.low);
+  }
+  return levels;
+}
+
 function keyLevelFvgTimeframes(context: MarketContext, rangeTf: AnchorSpec["rangeTf"]): Candle[][] {
   const { h4, daily, weekly, monthly } = context.timeframes;
   if (rangeTf === "4h") return [h4, daily, weekly, monthly];
@@ -1415,23 +1428,38 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // (htfCrt.ts: never C1's own high/low, never a computed dealing-range edge) or an HTF FVG.
   // Weekly/monthly beats daily beats HTF-FVG.
   const nearSwept = (level: number) => Math.abs(level - sweptExtreme) <= buffer * 3;
+  // Romeo, "Key levels that actually work" (CRTology ep.8; default since 2026-12-12, keyLevelSource
+  // "htf" = the old reading): "a monthly key level gives a daily expansion, weekly → 4H, daily →
+  // hourly" — the key level sits on the CRT's OWN range timeframe (a 1D CRT keys off old DAILY
+  // levels), next to the higher D/W/M ones; closes and the 50% of candles count too; and "FVGs are
+  // useless except if they are regarded as old highs/lows", so a gap alone is no key level.
+  const sourceKeyLevels = settings.keyLevelSource !== "htf";
+  const opensFor = settings.keyLevelOpens === "off" ? undefined : direction;
+  const beforeC1 = referenceIndex > 0 ? anchor.rangeCandles.slice(0, referenceIndex) : [];
+  const rangeTfLevels = sourceKeyLevels
+    ? [
+      ...beforeC1.slice(-3).flatMap((candle) => candleKeyLevels(candle, opensFor, true)),
+      ...(settings.keyLevel === "candles" ? [] : rangeTfSwingLevels(beforeC1.slice(-20)))
+    ].filter(nearSwept)
+    : [];
   const keyLevels = [
     // Opening prices are key levels too (CRT Secrets #6, default since 2026-12-07; keyLevelOpens
     // "off" turns them off for measurement).
-    ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time, settings.keyLevelOpens === "off" ? undefined : direction),
+    ...crtKeyLevels(context, anchor.spec.rangeTf, c1Time, opensFor, sourceKeyLevels),
     // Default since 2026-11-28 (pre-registered rule, funnel run 46201532933): Romeo's HTF swing
     // highs/lows are key levels too; keyLevel "candles" = old D/W/M candle extremes only.
     ...(settings.keyLevel === "candles" ? [] : crtSwingKeyLevels(context, anchor.spec.rangeTf, c1Time))
   ].filter((item) => nearSwept(item.level));
-  const weeklyLocation = keyLevels.some((item) => item.timeframe === "1w" || item.timeframe === "1M");
-  const dailyLocation = keyLevels.some((item) => item.timeframe === "1d");
+  const rangeTfIsWeekly = anchor.spec.rangeTf === "1w" || anchor.spec.rangeTf === "1M";
+  const weeklyLocation = keyLevels.some((item) => item.timeframe === "1w" || item.timeframe === "1M") || (rangeTfIsWeekly && rangeTfLevels.length > 0);
+  const dailyLocation = keyLevels.some((item) => item.timeframe === "1d") || (!rangeTfIsWeekly && rangeTfLevels.length > 0);
   // FVG key level (2026-12-10): a plain three-candle gap on the range timeframe or any D/W/M above
   // it (XRPUSD 1D: C1's high sat inside a daily bearish FVG the old displacement filter dropped
   // — body 50.7% < 52%, a threshold that is ours, not Romeo's). keyLevelFvg "displacement" = old reading.
   const fvgZones = settings.keyLevelFvg === "displacement"
     ? anchor.htfFvgs
     : keyLevelFvgTimeframes(context, anchor.spec.rangeTf).flatMap((candles) => detectPlainFairValueGaps(candles));
-  const fvgConfluence = fvgZones.some((gap) => sweptExtreme >= gap.low - buffer && sweptExtreme <= gap.high + buffer);
+  const fvgConfluence = !sourceKeyLevels && fvgZones.some((gap) => sweptExtreme >= gap.low - buffer && sweptExtreme <= gap.high + buffer);
   const locationTier: CrtSetup["locationTier"] = weeklyLocation ? "weekly" : dailyLocation ? "daily" : fvgConfluence ? "fvg" : "none";
   const anchorAtKeyLevel = weeklyLocation || dailyLocation;
   // STEP 7: the range must be respected — closes since the raid stay inside it.
@@ -1480,7 +1508,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // HTF yönü = üstteki D/W/M CRT (en az biri bu yönde, hiçbiri ters). Nötr yetmez.
     !htfAlignment.aligned ? `HTF yönü yok/ters: ${htfAlignment.summary}` : undefined,
     // CRT Secrets: key level'a (eski D/W/M high/low, mum açılışı, HTF FVG) denk gelmeyen CRT işlenmez.
-    !anchorAtKeyLevel && !fvgConfluence ? "Key level yok: sweep üst zaman dilimindeki eski günlük/haftalık/aylık high/low'a, mum açılış fiyatına (C1'in kendisi sayılmaz) veya HTF FVG'ye denk gelmiyor — key level'sız CRT işlenmez." : undefined,
+    !anchorAtKeyLevel && !fvgConfluence ? (sourceKeyLevels
+      ? "Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışına ya da %50'sine denk gelmiyor (C1'in kendisi sayılmaz) — key level'sız CRT işlenmez."
+      : "Key level yok: sweep üst zaman dilimindeki eski günlük/haftalık/aylık high/low'a, mum açılış fiyatına (C1'in kendisi sayılmaz) veya HTF FVG'ye denk gelmiyor — key level'sız CRT işlenmez.") : undefined,
     !hasRealTarget ? "Gerçek distribution/DOL hedefi yok; entry range'in ötesine taşmış." : undefined,
     !stopValid ? "Stop entry'nin yanlış tarafında; plan geometrisi bozuk, trade edilemez." : undefined,
     !pdAligned ? "CRT range P/D yanlış: long discounttan, short premiumdan gelmeli." : undefined,

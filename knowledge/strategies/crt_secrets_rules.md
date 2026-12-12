@@ -239,3 +239,7 @@ Aşağıdaki "Kaynak" kelimeleri 2026-12-07 öncesindeki doğrulanmamış özete
 ## 2026-12-10 — Aynı zaman diliminin eski high/low'u key level mı? (sahibinin kararı: değişmez)
 
 Kaynak "old daily/weekly/monthly high/low" diyor ama aynı TF'nin (1D CRT için eski günlük) seviyesinin sayılıp sayılmadığını söylemiyor. Örnek: SOLUSD 1D short, C2 63.00'ı süpürdü, eski günlük dip 62.97; motor yalnız üstündeki W/M'ye baktığı için "key level yok". Sahibi: "bilemedim, kalsın böyle". Motor yalnız üst TF seviyelerine bakmaya devam eder; yeniden sorulmaz.
+
+## 2026-12-12 — Key level kaynağa göre düzeltildi
+
+10 Aralık'taki "aynı TF'nin eski high/low'u sayılmaz" kararı, Romeo'nun "Key levels that actually work" videosuyla (CRTology ep.8: "a daily key level gives an hourly expansion"; örnekte günlük mumun açılışı 1H expansion'ı başlatıyor) geçersiz kaldı. Motor artık key level'ı CRT'nin kendi range TF'sinde de arıyor (Kaynak), kapanış ve %50'yi key level sayıyor (Kaynak: "highs, lows, opening prices, closing prices of candles and 50% of candles"), FVG'yi tek başına key level saymıyor (Kaynak: "FVGs are useless except if they are regarded as old highs"). Seçim: range TF'de C1'den önceki son 3 mum + swing'ler — üst TF'lerde kullanılan sayıyla aynı (Çıkarım: kaynak sayı vermiyor). Ayrıntı: `crt_romeo_channel_2026-12.md`.
