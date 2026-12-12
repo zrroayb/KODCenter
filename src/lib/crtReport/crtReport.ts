@@ -141,6 +141,13 @@ export type CrtReportSummary = {
   stopShare: number | null;
   open: number;
   clean: number; // boxes with no error type
+  // Direction accuracy (2026-12-12): of the boxes where the site gave a direction (long/short), how
+  // many Claude read the same way — separate from the trade result, so a correctly detected CRT that
+  // later stopped out is not counted as a site error.
+  directional: number;
+  directionAgree: number;
+  directionShare: number | null;
+  agreeButStopped: number;
   avgWidth: number | null;
   distributions: Array<{ title: string; rows: CountRow[] }>;
   byLabel: Array<{ label: string; n: number; target: number; stop: number; open: number }>;
@@ -184,6 +191,8 @@ export function summarizeCrtReport(boxes: CrtReportBox[]): CrtReportSummary {
   const stop = count((box) => box.sonuc === "Stop önce kırıldı");
   const widths = boxes.map((box) => box.genislik).filter((w): w is number => w !== null);
   const avgWidth = mean(widths);
+  const directional = boxes.filter((box) => box.siteEtiketi === "long" || box.siteEtiketi === "short");
+  const agreeing = directional.filter((box) => (box.siteEtiketi === "long" ? "Bullish CRT" : "Bearish CRT") === box.benimOkumam);
 
   const byDay = [...groupBy(boxes, (box) => box.tarih).entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -213,6 +222,10 @@ export function summarizeCrtReport(boxes: CrtReportBox[]): CrtReportSummary {
     stopShare: share(stop, total),
     open: count((box) => box.sonuc === "Açık"),
     clean: count((box) => box.hataTurleri.length === 0),
+    directional: directional.length,
+    directionAgree: agreeing.length,
+    directionShare: share(agreeing.length, directional.length),
+    agreeButStopped: agreeing.filter((box) => box.sonuc === "Stop önce kırıldı").length,
     avgWidth: avgWidth === null ? null : Math.round(avgWidth),
     distributions: [
       { title: "Site doğru mu?", rows: counts(boxes, SITE_DOGRU, (box) => box.siteDogruMu) },
