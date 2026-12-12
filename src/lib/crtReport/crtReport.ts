@@ -17,6 +17,13 @@ export type CrtReportRow = {
   hataTurleri: string[];
   not: string;
   raporTarihi: string | null;
+  // Detailed daily check (2026-12-12): independent OpenMarket read, rule by rule, and why it won/lost.
+  giris: string; // Doldu | Dolmadı | Bilinmiyor
+  openMarketCrt: string; // Var | Kısmen | Yok
+  uyanKurallar: string[];
+  uymayanKurallar: string[];
+  r: number | null;
+  neden: string[];
 };
 
 export const SITE_DOGRU = ["Doğru", "Kısmen", "Hatalı"] as const;
@@ -24,7 +31,13 @@ export const SONUC = ["Hedefe ulaştı", "Stop önce kırıldı", "Açık"] as c
 export const SITE_ETIKETI = ["long", "short", "tükendi"] as const;
 export const SUPURME = ["Sonraki mum", "2-3 mum sonra", "Yok"] as const;
 export const BENIM_OKUMAM = ["Bullish CRT", "Bearish CRT", "CRT yok"] as const;
-export const HATA_TURLERI = ["Stop kontrolü yok", "Gecikmeli süpürme", "Çelişen kutu", "Seviye hatası", "Kaçırılan CRT"] as const;
+// Detection errors only: a stop-out is a trade result, and a C2 2-3 candles after C1 is allowed by
+// the engine, so neither is an error (2026-12-12).
+export const HATA_TURLERI = ["Yanlış yön", "CRT yokken kutu", "Seviye hatası", "Çelişen kutu", "Kaçırılan CRT"] as const;
+export const KURALLAR = ["C1 range", "C2 süpürme", "C2 içeride kapanış", "Key level", "HTF yönü", "Onay (Model #1 / True MSS)", "Giriş C3 içinde", "C3 açılış tarafı", "RR ≥ 1"] as const;
+export const NEDENLER = ["T2 DOL alındı", "T1 alındı ve kalan BE", "Stop: fiyat HTF yönüne ters gitti", "Stop: key level tutmadı", "Stop: haber / ani hareket", "Stop: C3 C2 ucunu aştı", "Giriş dolmadı", "Hâlâ açık"] as const;
+export const GIRIS = ["Doldu", "Dolmadı", "Bilinmiyor"] as const;
+export const OPENMARKET_CRT = ["Var", "Kısmen", "Yok"] as const;
 
 const PUAN: Record<string, number> = { "Doğru": 100, "Kısmen": 50, "Hatalı": 0 };
 const GUNLER = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -56,6 +69,7 @@ const numberValue = (page: unknown, name: string) => {
   const value = prop(page, name)?.number;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
+const multiNames = (page: unknown, name: string) => (prop(page, name)?.multi_select ?? []).map((item) => item.name ?? "").filter(Boolean);
 const dateStart = (page: unknown, name: string) => prop(page, name)?.date?.start ?? null;
 
 export function rowFromNotionPage(page: unknown): CrtReportRow {
@@ -70,9 +84,15 @@ export function rowFromNotionPage(page: unknown): CrtReportRow {
     supurme: selectName(page, "Süpürme"),
     sonuc: selectName(page, "Sonuç"),
     siteDogruMu: selectName(page, "Site doğru mu"),
-    hataTurleri: (prop(page, "Hata türü")?.multi_select ?? []).map((item) => item.name ?? "").filter(Boolean),
+    hataTurleri: multiNames(page, "Hata türü"),
     not: plain(prop(page, "Not")?.rich_text),
-    raporTarihi: dateStart(page, "Rapor tarihi")
+    raporTarihi: dateStart(page, "Rapor tarihi"),
+    giris: selectName(page, "Giriş"),
+    openMarketCrt: selectName(page, "OpenMarket CRT"),
+    uyanKurallar: multiNames(page, "Uyan kurallar"),
+    uymayanKurallar: multiNames(page, "Uymayan kurallar"),
+    r: numberValue(page, "R"),
+    neden: multiNames(page, "Neden")
   };
 }
 
@@ -99,7 +119,8 @@ export function deriveBox(row: CrtReportRow): CrtReportBox {
     mumSaati: saat,
     gun: ok ? GUNLER[time.getUTCDay()] : null,
     gunSirasi: ok ? (time.getUTCDay() + 6) % 7 : null,
-    puan: row.siteDogruMu in PUAN ? PUAN[row.siteDogruMu] : null,
+    // A "tükendi" box is not a trade call, so it does not count toward the detection score.
+    puan: row.siteEtiketi !== "tükendi" && row.siteDogruMu in PUAN ? PUAN[row.siteDogruMu] : null,
     genislik: row.rangeHigh !== null && row.rangeLow !== null ? Math.round((row.rangeHigh - row.rangeLow) * 10) / 10 : null
   };
 }
@@ -118,6 +139,25 @@ export function filterBoxes(rows: CrtReportRow[], filter: CrtReportFilter = {}):
 // ---- Summary ---------------------------------------------------------------------------
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+function tradeSummary(boxes: CrtReportBox[]): CrtReportSummary["trades"] {
+  const filled = boxes.filter((box) => box.giris === "Doldu");
+  const closed = filled.filter((box) => box.sonuc !== "Açık" && box.r !== null);
+  const rs = filled.map((box) => box.r).filter((r): r is number => r !== null);
+  const totalR = rs.length ? round2(rs.reduce((a, b) => a + b, 0)) : null;
+  const wins = closed.filter((box) => (box.r ?? 0) > 0).length;
+  return {
+    filled: filled.length,
+    closed: closed.length,
+    wins,
+    losses: closed.filter((box) => (box.r ?? 0) < 0).length,
+    totalR,
+    avgR: rs.length && totalR !== null ? round2(totalR / rs.length) : null,
+    winShare: share(wins, closed.length),
+    notFilled: boxes.filter((box) => box.giris === "Dolmadı").length
+  };
+}
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 const share = (count: number, total: number) => (total ? round1((count / total) * 100) : null);
 const scoreOf = (boxes: CrtReportBox[]) => {
@@ -160,6 +200,13 @@ export type CrtReportSummary = {
   widthByResult: Array<{ label: string; n: number; avg: number | null; min: number | null; max: number | null }>;
   bySymbol: Array<{ symbol: string; n: number; score: number | null; wrong: number; targetShare: number | null }>;
   misses: CrtReportBox[]; // not fully correct, newest first
+  scored: number; // boxes in the detection score (tükendi excluded)
+  // Trades: boxes whose entry filled, with the realized R (live exit: T1 at EQ 50% + BE, T2 at DOL).
+  trades: { filled: number; closed: number; wins: number; losses: number; totalR: number | null; avgR: number | null; winShare: number | null; notFilled: number };
+  byReason: Array<{ label: string; count: number; totalR: number | null; avgR: number | null }>;
+  rules: Array<{ label: string; ok: number; failed: number; failedStopped: number }>;
+  openMarket: CountRow[];
+  all: CrtReportBox[]; // every box, newest first
 };
 
 function counts(boxes: CrtReportBox[], values: readonly string[], pick: (box: CrtReportBox) => string): CountRow[] {
@@ -282,6 +329,22 @@ export function summarizeCrtReport(boxes: CrtReportBox[]): CrtReportSummary {
         wrong: group.filter((box) => box.siteDogruMu === "Hatalı").length,
         targetShare: share(group.filter((box) => box.sonuc === "Hedefe ulaştı").length, group.length)
       })),
-    misses: boxes.filter((box) => box.siteDogruMu && box.siteDogruMu !== "Doğru").reverse()
+    misses: boxes.filter((box) => box.puan !== null && box.siteDogruMu !== "Doğru").reverse(),
+    scored: boxes.filter((box) => box.puan !== null).length,
+    trades: tradeSummary(boxes),
+    byReason: NEDENLER.map((label) => {
+      const group = boxes.filter((box) => box.neden.includes(label));
+      const rs = group.map((box) => box.r).filter((r): r is number => r !== null);
+      const total = rs.length ? round2(rs.reduce((a, b) => a + b, 0)) : null;
+      return { label, count: group.length, totalR: total, avgR: rs.length && total !== null ? round2(total / rs.length) : null };
+    }).filter((row) => row.count > 0),
+    rules: KURALLAR.map((label) => ({
+      label,
+      ok: boxes.filter((box) => box.uyanKurallar.includes(label)).length,
+      failed: boxes.filter((box) => box.uymayanKurallar.includes(label)).length,
+      failedStopped: boxes.filter((box) => box.uymayanKurallar.includes(label) && box.sonuc === "Stop önce kırıldı").length
+    })).filter((row) => row.ok + row.failed > 0),
+    openMarket: counts(boxes.filter((box) => box.openMarketCrt), OPENMARKET_CRT, (box) => box.openMarketCrt),
+    all: [...boxes].reverse()
   };
 }
