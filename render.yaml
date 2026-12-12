@@ -42,3 +42,7 @@ services:
         sync: false
       - key: AI_MODEL
         sync: false
+      # Optional: Notion integration token (read-only) for Geçmiş → Site raporu. Share the Notion table
+      # "CRT Site Karşılaştırma" with the integration. Without it the tab shows how to connect it.
+      - key: NOTION_TOKEN
+        sync: false

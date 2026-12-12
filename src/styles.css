@@ -277,6 +277,24 @@
 .error-boundary__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 
 /* ---------- Responsive ---------- */
+/* ---------- Geçmiş → Site raporu (CRT site vs Claude's read) ---------- */
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-md); }
+.report-card { display: grid; gap: var(--space-sm); align-content: start; padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); }
+.bars { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.bars li { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); }
+.bars-track { height: 8px; border-radius: var(--radius-pill); background: var(--color-paper-3); overflow: hidden; }
+.bars-fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-cool); }
+.bars-fill.is-good { background: var(--color-ok); }
+.bars-fill.is-mid { background: var(--color-accent); }
+.bars-fill.is-bad { background: var(--color-bad); }
+.bars-value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.report-score.is-good { color: var(--color-ok); }
+.report-score.is-mid { color: var(--color-accent); }
+.report-score.is-bad { color: var(--color-bad); }
+.report-select { width: 100%; min-height: 40px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-pill); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-3); color: var(--color-ink); }
+.report-select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.report-ledger tbody tr { cursor: default; }
+
 @media (max-width: 60rem) {
   .chart-layout { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; max-height: none; }
@@ -295,7 +313,8 @@
   .page-head h1 { font-size: var(--text-2xl); }
   .reading-panel { padding: var(--space-md); }
   .chart-box { margin-inline: calc(-1 * var(--space-md)); border-radius: 0; border-inline: 0; }
-  .form textarea, .form input, .settings input { font-size: var(--text-md); }
+  .form textarea, .form input, .settings input, .report-select { font-size: var(--text-md); }
+  .bars li { grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr) auto; }
 
   /* Tables restack as labelled blocks; the market and its link stay first. */
   .ledger thead { display: none; }

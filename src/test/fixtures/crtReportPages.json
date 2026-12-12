@@ -1,0 +1,1455 @@
+[
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#7"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-24T00:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 61667.7
+},
+"Range low": {
+"type": "number",
+"number": 59405.9
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "2-3 mum sonra"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Gecikmeli süpürme"
+},
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#1"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-21T00:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 59213
+},
+"Range low": {
+"type": "number",
+"number": 56335
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": []
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#18"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-28T12:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 59547.1
+},
+"Range low": {
+"type": "number",
+"number": 58885.8
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "short"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Çelişen kutu"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#9"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-24T12:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60666.5
+},
+"Range low": {
+"type": "number",
+"number": 59578.4
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#4"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-22T08:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 61364.2
+},
+"Range low": {
+"type": "number",
+"number": 59051.4
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "short"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#6"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-23T12:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 64572.5
+},
+"Range low": {
+"type": "number",
+"number": 61033.3
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#8"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-24T08:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60544.8
+},
+"Range low": {
+"type": "number",
+"number": 59360.3
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": []
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#2"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-21T16:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60450.4
+},
+"Range low": {
+"type": "number",
+"number": 59744.5
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": []
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#15"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-27T16:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60526.2
+},
+"Range low": {
+"type": "number",
+"number": 59462.9
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "2-3 mum sonra"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Gecikmeli süpürme"
+},
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#14"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-27T04:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 62000
+},
+"Range low": {
+"type": "number",
+"number": 61308
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": []
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#17"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-28T08:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 59835.3
+},
+"Range low": {
+"type": "number",
+"number": 59006.8
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+},
+{
+"name": "Çelişen kutu"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#3"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-22T00:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60329.7
+},
+"Range low": {
+"type": "number",
+"number": 59103.2
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Doğru"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": []
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#13"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-27T00:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 61850
+},
+"Range low": {
+"type": "number",
+"number": 60438.4
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#16"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-28T04:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60063
+},
+"Range low": {
+"type": "number",
+"number": 59143
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#5"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-23T04:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 61810
+},
+"Range low": {
+"type": "number",
+"number": 61023.1
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "Sonraki mum"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#12"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-26T12:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60973.8
+},
+"Range low": {
+"type": "number",
+"number": 59879.9
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bearish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "2-3 mum sonra"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Gecikmeli süpürme"
+},
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#11"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-26T00:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 61630.8
+},
+"Range low": {
+"type": "number",
+"number": 60345.1
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "long"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "2-3 mum sonra"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Hedefe ulaştı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Kısmen"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Gecikmeli süpürme"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+},
+{
+"object": "page",
+"properties": {
+"Kutu": {
+"type": "title",
+"title": [
+{
+"plain_text": "#10"
+}
+]
+},
+"Sembol": {
+"type": "select",
+"select": {
+"name": "BTCUSDT"
+}
+},
+"Range mumu": {
+"type": "date",
+"date": {
+"start": "2026-11-24T16:00:00.000Z"
+}
+},
+"Range high": {
+"type": "number",
+"number": 60259.1
+},
+"Range low": {
+"type": "number",
+"number": 59231
+},
+"Site etiketi": {
+"type": "select",
+"select": {
+"name": "tükendi"
+}
+},
+"Benim okumam": {
+"type": "select",
+"select": {
+"name": "Bullish CRT"
+}
+},
+"Süpürme": {
+"type": "select",
+"select": {
+"name": "2-3 mum sonra"
+}
+},
+"Sonuç": {
+"type": "select",
+"select": {
+"name": "Stop önce kırıldı"
+}
+},
+"Site doğru mu": {
+"type": "select",
+"select": {
+"name": "Hatalı"
+}
+},
+"Hata türü": {
+"type": "multi_select",
+"multi_select": [
+{
+"name": "Gecikmeli süpürme"
+},
+{
+"name": "Stop kontrolü yok"
+}
+]
+},
+"Not": {
+"type": "rich_text",
+"rich_text": []
+},
+"Rapor tarihi": {
+"type": "date",
+"date": {
+"start": "2026-12-12"
+}
+}
+}
+}
+]

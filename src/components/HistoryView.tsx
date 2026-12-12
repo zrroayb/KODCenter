@@ -12,8 +12,9 @@ import { AlertRow } from "./SignalsView";
 import { DirTag, priceText, timeText } from "./ui";
 
 const BacktestView = lazyWithReload(() => import("./BacktestView").then((m) => ({ default: m.BacktestView })));
+const CrtReportView = lazyWithReload(() => import("./CrtReportView").then((m) => ({ default: m.CrtReportView })));
 
-type HistoryTab = "alerts" | "replay" | "journal";
+type HistoryTab = "alerts" | "replay" | "journal" | "report";
 
 const LEDGER_URL = "https://github.com/zrroayb/KODCenter/tree/alert-ledger";
 
@@ -114,7 +115,8 @@ export function HistoryView({
           options={[
             { value: "alerts", label: `Alarmlar ${telegramAlerts.length}` },
             { value: "replay", label: "Replay" },
-            { value: "journal", label: `Notlar ${journalEntries.length}` }
+            { value: "journal", label: `Notlar ${journalEntries.length}` },
+            { value: "report", label: "Site raporu" }
           ]}
         />
       </div>
@@ -135,6 +137,11 @@ export function HistoryView({
       {tab === "replay" && (
         <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
           <BacktestView result={backtestResult} onRun={onRunBacktest} loading={backtestLoading} />
+        </Suspense>
+      )}
+      {tab === "report" && (
+        <Suspense fallback={<p className="empty">Yükleniyor…</p>}>
+          <CrtReportView />
         </Suspense>
       )}
       {tab === "journal" && <JournalList entries={journalEntries} signals={signals} onSelectSignal={onSelectSignal} onDelete={onDeleteJournal} />}
