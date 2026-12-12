@@ -5,7 +5,7 @@ Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). So
 kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-12 22:15 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 137 dk açık · ayarlar tam
+**Sunucu (2026-12-12 23:05 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 187 dk açık · ayarlar tam
 > Son tarama: 12 piyasa · READY 0 · WATCH 12 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
