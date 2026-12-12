@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 386 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 387 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -434,3 +434,5 @@ Rules:
 - 2026-12-12 — Günlük kontrol görevi (her akşam 21:17 İstanbul): alarm defterini okur, OpenMarket'ten bağımsız mumlarla (kripto Binance Futures, altın XAUUSDT, NAS100 `xyz:XYZ100`, FX Hyperliquid) her uyarıyı denetler, Site raporu tablosuna (Notion) satır yazar; kural değiştirmez. Tabloya sitenin 12 sembolü seçenek olarak eklendi. İlk koşunun bulduğu hata düzeltildi: "CRT OLUŞTU" ön-uyarısı giriş dolduktan sonra da gidebiliyordu (NAS100 1W, READY'den 3 gün sonra); artık yalnız giriş dolmadan (`buildTelegramCrtAlertPayload`, `outcome.entryTouched`). 385 test + 1 atlanan.
 
 - 2026-12-12 — **Site raporu ayrıntılı** (sahibi: "neyden kazanıyoruz neyden kaybediyoruz, çok ayrıntılı"). Notion tablosuna sütunlar: Giriş (doldu/dolmadı), OpenMarket CRT (bağımsız mumlarda kurallara uygun CRT var mı), Uyan / Uymayan kurallar (9 kural), R, Neden (T2 / T1+BE / stop nedeni / giriş dolmadı / açık). "Site doğru mu" artık YALNIZ tespit: stop olmak ve C2'nin 2-3 mum sonra gelmesi hata değil (eski "Stop kontrolü yok" / "Gecikmeli süpürme" seçenekleri silindi, eski kutular yeniden notlandı), "tükendi" kutular puanlanmaz; BTCUSDT → BTCUSD. Site (`crtReport.ts`, `CrtReportView.tsx`): tespit puanı, dolan işlem / toplam R / ortalama R / kazanma, "Neyden kazanıyoruz, neyden kaybediyoruz" (nedene göre R), kural kontrolü tablosu (uymayıp stop olan), tüm kutular ayrıntılı tablo. Günlük görev her kutuyu kural kural kanıtla (mum zamanı + fiyat) doldurur, satır sayfasına ayrıntılı analiz yazar, kaçırılan CRT'leri de ekler. 386 test + 1 atlanan.
+
+- 2026-12-12 — Romeo kanalının kalan 6 videosu okundu (`crt_romeo_channel_2026-12.md`, tablo satırları 13–17): "What is CRT" TF eşlemesinin sabit olmadığını söylüyor (örnek M↔4H, W↔1H, D↔15m, 4H↔5m), canlı videoda 4H CRT ↔ 15m Model #1; günlük range NY gece yarısı sıfırlanır; T2 iki parça (C1 açılışı ya da karşı ucu); Kiss of Death turtle soup. Motor DEĞİŞMEDİ. İki aday ölçülebilir (varsayılan değişmedi): `--daily-anchor ny-midnight` (FX/altın/NAS günlük mumu NY 00:00, `setNyDailyAnchorHour`, yalnız huni; kripto UTC aynı) = V27, `entryModel: "break-close"` (True MSS kırılımında da giriş kırılım mumunun kapanışı) = V28. **Ön-kayıtlı kural (sonuçtan önce):** V28 iki uzun testin ikisinde de NET toplam R'ı V3'ten yüksekse varsayılan adayı; V27 yalnız 2 yıllık testte ölçülür (kripto etkilenmez), NET toplam R yüksekse aday; karar sahibinde. 387 test + 1 atlanan.
