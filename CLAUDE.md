@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 385 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 386 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -432,3 +432,5 @@ Rules:
 - 2026-12-12 — Site raporu: "Yön isabeti" (sahibi: "yap"). Site long/short dediği kutularda Claude'un okuması aynı yönde mi (`directional`/`directionAgree`/`directionShare`) ve yönü doğru okunup sonra stop olan kutu sayısı (`agreeButStopped`) — tespit doğruluğu işlem sonucundan ayrı görünsün diye. Mevcut 18 BTC kutusunda 8/8 (%100), 5'i yön doğruyken stop. `crtReport.test.ts`. 384 test + 1 atlanan.
 
 - 2026-12-12 — Günlük kontrol görevi (her akşam 21:17 İstanbul): alarm defterini okur, OpenMarket'ten bağımsız mumlarla (kripto Binance Futures, altın XAUUSDT, NAS100 `xyz:XYZ100`, FX Hyperliquid) her uyarıyı denetler, Site raporu tablosuna (Notion) satır yazar; kural değiştirmez. Tabloya sitenin 12 sembolü seçenek olarak eklendi. İlk koşunun bulduğu hata düzeltildi: "CRT OLUŞTU" ön-uyarısı giriş dolduktan sonra da gidebiliyordu (NAS100 1W, READY'den 3 gün sonra); artık yalnız giriş dolmadan (`buildTelegramCrtAlertPayload`, `outcome.entryTouched`). 385 test + 1 atlanan.
+
+- 2026-12-12 — **Site raporu ayrıntılı** (sahibi: "neyden kazanıyoruz neyden kaybediyoruz, çok ayrıntılı"). Notion tablosuna sütunlar: Giriş (doldu/dolmadı), OpenMarket CRT (bağımsız mumlarda kurallara uygun CRT var mı), Uyan / Uymayan kurallar (9 kural), R, Neden (T2 / T1+BE / stop nedeni / giriş dolmadı / açık). "Site doğru mu" artık YALNIZ tespit: stop olmak ve C2'nin 2-3 mum sonra gelmesi hata değil (eski "Stop kontrolü yok" / "Gecikmeli süpürme" seçenekleri silindi, eski kutular yeniden notlandı), "tükendi" kutular puanlanmaz; BTCUSDT → BTCUSD. Site (`crtReport.ts`, `CrtReportView.tsx`): tespit puanı, dolan işlem / toplam R / ortalama R / kazanma, "Neyden kazanıyoruz, neyden kaybediyoruz" (nedene göre R), kural kontrolü tablosu (uymayıp stop olan), tüm kutular ayrıntılı tablo. Günlük görev her kutuyu kural kural kanıtla (mum zamanı + fiyat) doldurur, satır sayfasına ayrıntılı analiz yazar, kaçırılan CRT'leri de ekler. 386 test + 1 atlanan.

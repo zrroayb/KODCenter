@@ -8,6 +8,8 @@ import { timeText } from "./ui";
 
 const NOTION_TABLE_URL = "https://www.notion.so/4346ac6eb8e78157b4c0f33ad4255965";
 
+const rText = (value: number | null) => (value === null ? "–" : `${value > 0 ? "+" : ""}${value.toLocaleString("tr-TR")}R`);
+const rTone = (value: number | null) => (value === null ? "" : value > 0 ? "is-ok" : value < 0 ? "is-bad" : "");
 const pct = (value: number | null) => (value === null ? "–" : `%${Math.round(value)}`);
 const num = (value: number | null) => (value === null ? "–" : value.toLocaleString("tr-TR"));
 const scoreTone = (score: number | null) => (score === null ? "" : score >= 70 ? "is-good" : score >= 40 ? "is-mid" : "is-bad");
@@ -84,6 +86,7 @@ export function CrtReportView() {
   if (!rows.length) return <p className="empty">Tabloda henüz satır yok. Akşam raporu her hafta içi 20:47’de satır ekliyor.</p>;
 
   const topError = summary.errors.find((row) => row.count > 0);
+  const boxKey = (box: { kutu: string; rangeMumu: string | null }) => `${box.kutu}-${box.rangeMumu}`;
   return (
     <div className="stack">
       <p className="muted">
@@ -104,25 +107,60 @@ export function CrtReportView() {
       {boxes.length === 0 ? <p className="empty">Bu filtrede kutu yok.</p> : (
         <>
           <dl className="stats">
-            <div><dt>Site puanı</dt><dd className={`report-score ${scoreTone(summary.score)}`}>{summary.score === null ? "–" : `${summary.score.toLocaleString("tr-TR")}/100`}</dd></div>
-            <div><dt>Kutu</dt><dd>{summary.total}</dd></div>
+            <div><dt>Tespit puanı</dt><dd className={`report-score ${scoreTone(summary.score)}`}>{summary.score === null ? "–" : `${summary.score.toLocaleString("tr-TR")}/100`}</dd></div>
+            <div><dt>Kutu</dt><dd>{summary.total} <span className="muted small">{summary.scored} puanlı</span></dd></div>
             <div><dt>Yön isabeti</dt><dd>{summary.directional ? `${summary.directionAgree}/${summary.directional}` : "–"} <span className="muted small">{pct(summary.directionShare)}</span></dd></div>
-            <div><dt>Hatalı</dt><dd>{summary.wrong} <span className="muted small">{pct(summary.wrongShare)}</span></dd></div>
+            <div><dt>Dolan işlem</dt><dd>{summary.trades.filled} <span className="muted small">{summary.trades.notFilled} dolmadı</span></dd></div>
+            <div><dt>Toplam R</dt><dd className={rTone(summary.trades.totalR)}>{rText(summary.trades.totalR)} <span className="muted small">ort. {rText(summary.trades.avgR)}</span></dd></div>
+            <div><dt>Kazanan</dt><dd>{summary.trades.closed ? `${summary.trades.wins}/${summary.trades.closed}` : "–"} <span className="muted small">{pct(summary.trades.winShare)}</span></dd></div>
             <div><dt>Hedefe ulaştı</dt><dd>{summary.target} <span className="muted small">{pct(summary.targetShare)}</span></dd></div>
             <div><dt>Stop önce kırıldı</dt><dd>{summary.stop} <span className="muted small">{pct(summary.stopShare)}</span></dd></div>
-            <div><dt>Ort. range</dt><dd>{num(summary.avgWidth)}</dd></div>
           </dl>
+          <p className="muted small">Tespit puanı yalnız sitenin CRT'yi doğru bulup bulmadığını ölçer; stop olmak hata sayılmaz, “tükendi” kutular puanlanmaz. İşlem sonucu R ile ayrı.</p>
+
+          {summary.byReason.length > 0 && (
+            <section className="stack">
+              <h3 className="note-title">Neyden kazanıyoruz, neyden kaybediyoruz</h3>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead><tr><th scope="col">Neden</th><th scope="col" className="num">Kutu</th><th scope="col" className="num">Toplam R</th><th scope="col" className="num">Ort. R</th></tr></thead>
+                  <tbody>
+                    {summary.byReason.map((row) => (
+                      <tr key={row.label}><th scope="row">{row.label}</th><td className="num">{row.count}</td><td className={`num ${rTone(row.totalR)}`}>{rText(row.totalR)}</td><td className="num">{rText(row.avgR)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {summary.rules.length > 0 && (
+            <section className="stack">
+              <h3 className="note-title">Kural kontrolü (OpenMarket mumlarıyla)</h3>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead><tr><th scope="col">Kural</th><th scope="col" className="num">Uydu</th><th scope="col" className="num">Uymadı</th><th scope="col" className="num">Uymayıp stop olan</th></tr></thead>
+                  <tbody>
+                    {summary.rules.map((row) => (
+                      <tr key={row.label}><th scope="row">{row.label}</th><td className="num">{row.ok}</td><td className="num">{row.failed}</td><td className="num">{row.failedStopped}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           {topError && (
             <div className="note">
               <h2 className="note-title">En sık hata: {topError.label}</h2>
-              <p>{summary.total} kutunun {topError.count} tanesinde ({pct(topError.share)}). Hatasız kutu: {summary.clean}.</p>
+              <p>{summary.total} kutunun {topError.count} tanesinde. Hatasız kutu: {summary.clean}.</p>
               {summary.agreeButStopped > 0 && <p className="muted small">Yönü doğru okunup sonra stop olan kutu: {summary.agreeButStopped}. Bunlar tespit hatası değil, işlemin sonucu.</p>}
             </div>
           )}
 
           <div className="report-grid">
-            <Bars title="Hata türleri" rows={summary.errors} total={summary.total} />
+            <Bars title="Hata türleri (yalnız tespit)" rows={summary.errors} total={summary.scored} />
+            {summary.openMarket.some((row) => row.count > 0) && <Bars title="OpenMarket'te CRT görüldü mü" rows={summary.openMarket} total={summary.openMarket.reduce((sum, row) => sum + row.count, 0)} />}
             {summary.distributions.map((dist) => <Bars key={dist.title} title={dist.title} rows={dist.rows} total={summary.total} />)}
             <ScoreBars title="Süpürme zamanına göre puan" rows={summary.bySweep} />
             <ScoreBars title="Mum saatine göre puan (UTC)" rows={summary.byHour} />
@@ -158,27 +196,27 @@ export function CrtReportView() {
           </section>
 
           <section className="stack">
-            <h3 className="note-title">Sitenin yanıldığı kutular {summary.misses.length}</h3>
-            {summary.misses.length ? (
-              <div className="table-wrap">
-                <table className="ledger report-ledger">
-                  <thead><tr><th scope="col">Kutu</th><th scope="col">Mum (UTC)</th><th scope="col">Site</th><th scope="col">Claude</th><th scope="col">Sonuç</th><th scope="col">Hata</th><th scope="col">Not</th></tr></thead>
-                  <tbody>
-                    {summary.misses.map((box) => (
-                      <tr key={`${box.kutu}-${box.rangeMumu}`}>
-                        <th scope="row" data-label="Kutu">{box.kutu} <span className="muted small">{box.sembol}</span></th>
-                        <td data-label="Mum (UTC)">{box.mum}</td>
-                        <td data-label="Site"><span className={`chip-state ${box.siteDogruMu === "Hatalı" ? "is-invalidated" : "is-watch"}`}>{box.siteEtiketi || "–"} · {box.siteDogruMu}</span></td>
-                        <td data-label="Claude">{box.benimOkumam || "–"}</td>
-                        <td data-label="Sonuç">{box.sonuc || "–"}</td>
-                        <td data-label="Hata">{box.hataTurleri.join(", ") || "–"}</td>
-                        <td data-label="Not" className="need">{box.not || "–"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className="empty">Bu filtrede site hiç yanılmamış.</p>}
+            <h3 className="note-title">Tüm kutular, ayrıntılı ({summary.all.length})</h3>
+            <div className="table-wrap">
+              <table className="ledger report-ledger">
+                <thead><tr><th scope="col">Kutu</th><th scope="col">Mum (UTC)</th><th scope="col">Site</th><th scope="col">OpenMarket</th><th scope="col">Giriş</th><th scope="col">Sonuç</th><th scope="col">Neden</th><th scope="col">Uymayan kural</th><th scope="col">Not</th></tr></thead>
+                <tbody>
+                  {summary.all.map((box) => (
+                    <tr key={boxKey(box)}>
+                      <th scope="row" data-label="Kutu">{box.kutu} <span className="muted small">{box.sembol}</span></th>
+                      <td data-label="Mum (UTC)">{box.mum}</td>
+                      <td data-label="Site"><span className={`chip-state ${box.siteDogruMu === "Hatalı" ? "is-invalidated" : box.siteDogruMu === "Kısmen" ? "is-watch" : "is-ready"}`}>{box.siteEtiketi || "–"}: {box.siteDogruMu || "–"}</span></td>
+                      <td data-label="OpenMarket">{box.openMarketCrt || box.benimOkumam || "–"}</td>
+                      <td data-label="Giriş">{box.giris || "–"}</td>
+                      <td data-label="Sonuç">{box.sonuc || "–"} <span className={`small ${rTone(box.r)}`}>{box.r === null ? "" : rText(box.r)}</span></td>
+                      <td data-label="Neden">{box.neden.join(", ") || "–"}</td>
+                      <td data-label="Uymayan kural">{box.uymayanKurallar.join(", ") || "–"}</td>
+                      <td data-label="Not" className="need">{box.not || "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         </>
       )}
