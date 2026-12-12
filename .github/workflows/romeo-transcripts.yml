@@ -23,7 +23,7 @@ jobs:
           wc -l out/*.tsv; head -50 out/videos.tsv
       - name: Download English subtitles
         run: |
-          cut -f1 out/videos.tsv > ids.txt
+          sed "s/\\\\t.*//; s/\t.*//" out/videos.tsv > ids.txt; head -3 ids.txt
           yt-dlp --skip-download --write-auto-subs --write-subs --sub-langs "en.*,en" --sub-format vtt \
             --sleep-requests 1 --sleep-subtitles 2 -o "out/subs/%(id)s.%(ext)s" -a ids.txt 2>&1 | tail -40 || true
           ls out/subs | wc -l
