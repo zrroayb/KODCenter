@@ -243,3 +243,7 @@ Kaynak "old daily/weekly/monthly high/low" diyor ama aynı TF'nin (1D CRT için 
 ## 2026-12-12 — Key level kaynağa göre düzeltildi
 
 10 Aralık'taki "aynı TF'nin eski high/low'u sayılmaz" kararı, Romeo'nun "Key levels that actually work" videosuyla (CRTology ep.8: "a daily key level gives an hourly expansion"; örnekte günlük mumun açılışı 1H expansion'ı başlatıyor) geçersiz kaldı. Motor artık key level'ı CRT'nin kendi range TF'sinde de arıyor (Kaynak), kapanış ve %50'yi key level sayıyor (Kaynak: "highs, lows, opening prices, closing prices of candles and 50% of candles"), FVG'yi tek başına key level saymıyor (Kaynak: "FVGs are useless except if they are regarded as old highs"). Seçim: range TF'de C1'den önceki son 3 mum + swing'ler — üst TF'lerde kullanılan sayıyla aynı (Çıkarım: kaynak sayı vermiyor). Ayrıntı: `crt_romeo_channel_2026-12.md`.
+
+
+## 2026-12-13 — Günlük mum saati
+- Sahibinin kararı ("Romeo'ya uy full"), kaynak: Romeo "What is CRT" — "a reset tomorrow at midnight New York", günlük CRT'de "sell above the Monday midnight open". FX/altın/NAS günlük mumu NY 00:00 → 00:00; önceki NY 17:00 (TradingView FX günlüğü) kaldırıldı. Haftalık Pazar 17:00 NY, 4H NY 17:00 ızgarası, kripto UTC değişmedi.

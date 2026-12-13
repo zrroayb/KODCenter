@@ -4,10 +4,11 @@ import { tzOffsetHours } from "../session/sessionClock";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// Measurement only (2026-12-12, Romeo "What is CRT": "a reset tomorrow at midnight New York"): the
-// FX / futures daily candle can be anchored at New York 00:00 instead of the 17:00 close. The live
-// site keeps 17:00; the funnel flips this with --daily-anchor ny-midnight. Crypto (utc) is untouched.
-let nyDailyAnchorHour = 17;
+// FX / futures daily candle = New York calendar day, 00:00 → 00:00 NY (owner, 2026-12-13: "Romeo'ya
+// uy full"; Romeo "What is CRT": "a reset tomorrow at midnight New York", daily C3 opens Monday
+// midnight New York). Before: the 17:00 NY close (TradingView FX daily). The funnel can go back with
+// --daily-anchor ny-close (17). Crypto (utc) is untouched; 4H stays on the 17:00 session grid.
+let nyDailyAnchorHour = 0;
 export function setNyDailyAnchorHour(hour: number) {
   nyDailyAnchorHour = hour;
 }
@@ -82,7 +83,7 @@ function bucketStart(time: number, targetTimeframe: Timeframe, options: Aggregat
     return Math.floor(time / bucketSize) * bucketSize;
   }
   if (targetTimeframe === "1d") {
-    // FX / futures daily = New York-close day (TradingView's FX daily): 17:00 NY -> 17:00 NY.
+    // FX / futures daily = New York day from nyDailyAnchorHour (00:00 NY by default, see above).
     // DST only flips on a Sunday 02:00 NY, while the market is shut, so per-candle offset is safe.
     const offset = tzOffsetHours("America/New_York", time);
     const anchorShift = ((((nyDailyAnchorHour - offset) % 24) + 24) % 24) * HOUR_MS;
