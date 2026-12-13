@@ -146,3 +146,19 @@ describe("last week closes when the new week's first session opens (2026-12-07)"
     expect(weekly.map((candle) => [new Date(candle.time).toISOString().slice(0, 10), candle.closed])).toEqual([["2026-11-30", true], ["2026-12-07", false]]);
   });
 });
+
+describe("New York midnight daily (measurement only)", () => {
+  it("anchors the FX daily at 00:00 New York when asked, 17:00 otherwise", async () => {
+    const { aggregateCandles: aggregate, setNyDailyAnchorHour } = await import("../lib/data/candleAggregation");
+    const start = Date.UTC(2026, 0, 12, 0); // Monday 12 Jan 2026, winter: NY = UTC-5
+    const h1 = Array.from({ length: 72 }, (_, i) => ({ time: start + i * 3600000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1 }));
+    const hourNy = (time: number) => (new Date(time).getUTCHours() + 24 - 5) % 24;
+    expect(new Set(aggregate(h1, "1d").map((day) => hourNy(day.time)))).toEqual(new Set([17]));
+    setNyDailyAnchorHour(0);
+    try {
+      expect(new Set(aggregate(h1, "1d").map((day) => hourNy(day.time)))).toEqual(new Set([0]));
+    } finally {
+      setNyDailyAnchorHour(17);
+    }
+  });
+});

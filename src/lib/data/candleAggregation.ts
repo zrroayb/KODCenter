@@ -4,6 +4,14 @@ import { tzOffsetHours } from "../session/sessionClock";
 
 const HOUR_MS = 60 * 60 * 1000;
 
+// Measurement only (2026-12-12, Romeo "What is CRT": "a reset tomorrow at midnight New York"): the
+// FX / futures daily candle can be anchored at New York 00:00 instead of the 17:00 close. The live
+// site keeps 17:00; the funnel flips this with --daily-anchor ny-midnight. Crypto (utc) is untouched.
+let nyDailyAnchorHour = 17;
+export function setNyDailyAnchorHour(hour: number) {
+  nyDailyAnchorHour = hour;
+}
+
 function bucketEnd(bucketTime: number, targetTimeframe: Timeframe): number {
   if (targetTimeframe === "1M") {
     const date = new Date(bucketTime);
@@ -77,7 +85,7 @@ function bucketStart(time: number, targetTimeframe: Timeframe, options: Aggregat
     // FX / futures daily = New York-close day (TradingView's FX daily): 17:00 NY -> 17:00 NY.
     // DST only flips on a Sunday 02:00 NY, while the market is shut, so per-candle offset is safe.
     const offset = tzOffsetHours("America/New_York", time);
-    const anchorShift = ((((17 - offset) % 24) + 24) % 24) * HOUR_MS;
+    const anchorShift = ((((nyDailyAnchorHour - offset) % 24) + 24) % 24) * HOUR_MS;
     const bucketSize = timeframeToMs("1d");
     return Math.floor((time - anchorShift) / bucketSize) * bucketSize + anchorShift;
   }

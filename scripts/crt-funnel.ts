@@ -29,6 +29,8 @@ import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import * as crtModule from "../src/lib/strategies/crt/crt.strategy";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { symbolSpec } from "../src/lib/ict/symbolSpec";
+import { isCryptoSymbol } from "../src/lib/ict/symbols";
+import { aggregateCandles, setNyDailyAnchorHour } from "../src/lib/data/candleAggregation";
 import { CHOCH_FAILURE_LABEL, chochFailureReason, isResolvedReady, mergeReadyArchive, type ArchivedReady, DEPTH_GATES, depth, GATE_LABEL, gateFlags, type ChochFailure, type Gate } from "./crtFunnelGates";
 
 const args = process.argv.slice(2);
@@ -185,6 +187,15 @@ function loadSavedMarkets(path: string): DemoMarket[] {
   return rows.map(({ m5IsM15, ...market }) => (m5IsM15 ? { ...market, timeframes: { ...market.timeframes, m5: market.timeframes.m15 } } : market));
 }
 
+function rebuildDailyAtNyMidnight(market: DemoMarket): DemoMarket {
+  if (isCryptoSymbol(market.symbol) || !market.timeframes.h1.length) return market;
+  const fromH1 = aggregateCandles(market.timeframes.h1, "1d").slice(1);
+  const first = fromH1[0]?.time ?? Infinity;
+  const daily = [...market.timeframes.daily.filter((candle) => candle.time < first - 12 * 60 * 60 * 1000), ...fromH1];
+  // Only the daily changes; weekly / monthly stay as loaded so the comparison isolates the daily open.
+  return { ...market, timeframes: { ...market.timeframes, daily } };
+}
+
 async function loadMarkets(): Promise<DemoMarket[]> {
   const input = option("input");
   if (input) {
@@ -259,7 +270,13 @@ function pct(part: number, total: number) {
 }
 
 async function main() {
-  const markets = await loadMarkets();
+  // --daily-anchor ny-midnight (measurement only): FX / gold / NAS daily candles from New York 00:00
+  // instead of 17:00. Saved inputs carry the 17:00 daily, so it is rebuilt from h1 (older days kept).
+  const nyMidnight = option("daily-anchor") === "ny-midnight";
+  if (nyMidnight) setNyDailyAnchorHour(0);
+  const loadedMarkets = await loadMarkets();
+  const markets = nyMidnight ? loadedMarkets.map(rebuildDailyAtNyMidnight) : loadedMarkets;
+  if (nyMidnight) smtMarkets = smtMarkets.map(rebuildDailyAtNyMidnight);
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
   const first = Math.min(...markets.map((market) => market.timeframes.m15[0]?.time ?? end));
   const start = Math.max(first, end - windowDays * DAY);
@@ -307,7 +324,7 @@ async function main() {
   const all = [...setups.values()];
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
-  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · sweepRestart=${String(settings.sweepRestart ?? "motor varsayılanı")} · sweepCandle=${String(settings.sweepCandle ?? "motor varsayılanı")} · c3BeyondC2=${String(settings.c3BeyondC2 ?? "motor varsayılanı")} · c3Open=${String(settings.c3Open ?? "motor varsayılanı")} · keyLevelSource=${String(settings.keyLevelSource ?? "motor varsayılanı")} · week4=${String(settings.week4 ?? "motor varsayılanı")} · cryptoWeekend=${String(settings.cryptoWeekend ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
+  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · sweepRestart=${String(settings.sweepRestart ?? "motor varsayılanı")} · sweepCandle=${String(settings.sweepCandle ?? "motor varsayılanı")} · c3BeyondC2=${String(settings.c3BeyondC2 ?? "motor varsayılanı")} · c3Open=${String(settings.c3Open ?? "motor varsayılanı")} · keyLevelSource=${String(settings.keyLevelSource ?? "motor varsayılanı")} · week4=${String(settings.week4 ?? "motor varsayılanı")} · cryptoWeekend=${String(settings.cryptoWeekend ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · günlük mum=${option("daily-anchor") === "ny-midnight" ? "NY 00:00" : "NY 17:00"} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
   lines.push(`Veri: ${option("input") ? option("input") : option("long-1h") ? "Yahoo 1h (gerçek, ~2 yıl; m15 yerine 1h)" : option("binance-long") ? `Binance (gerçek, ${option("binance-long")} gün sayfalı)` : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;

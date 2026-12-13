@@ -75,9 +75,42 @@
 - Kural-of-thumb: close above → daha yüksek; close below → daha düşük; wick above → daha düşük; wick below → daha yüksek.
 - Fitilin %50'si de key level olarak işaretleniyor.
 
-## İşlenmeyenler
-- 8LblVvGZaGY CRTology Introduction, aWMxVQniA0s / Pmmx41M7KhA / 1EK-LMwgJ3c canlı tape-reading 1-3, UUq_wKQ61Wo What is CRT, U-gNCwbGtTI What is turtle soup. (Giriş/canlı/temel; Monid ücretsiz kota saatte 50, sonra çekilebilir.)
-- CRT Secrets 1-10 ve TPT serisi zaten `crt_secrets_source_all.md` / `crt_secrets_source_tpt.md`'de.
+## Kalan 6 video (2026-12-12, Monid altyazı)
+
+### What is CRT — UUq_wKQ61Wo (temel ders)
+- Her mum bir range: sonraki mum ya dışında KAPANIR (breakout, devam) ya fitille geçip içeride kapanır (turtle soup → ters yön). Üçüncü seçenek yok; aradaki iç mumlar sonucu değiştirmez.
+- TF eşlemesi SABİT DEĞİL: "there is no sequence of time frame alignment … anyone who tells you that there's a fixed time frame alignment is lying". Power of three'yi görmek için örnek: M ↔ 4H, W ↔ 1H, D ↔ 15m, 4H ↔ 5m. Romeo: "mostly a daily and 4-Hour range trader; clean weekly range varsa onu da alır".
+- Günlük range "yarın New York gece yarısı" sıfırlanır; haftalık mum Pazar 17:00 NY açılır ("true week open Monday").
+- Özet formül: **open → key level / eski high-low → turtle soup → ters yöne hareket**. C1 birikim, C2 manipülasyon (mümkünse kaçın), C3 dağıtım; "sell above the open of candle 3" (günlük CRT'de Pazartesi gece yarısı NY açılışı).
+- Hedef: önce %50 ("always take partial at the 50%"), sonra range'in karşı ucu.
+- Yön kuralı: önceki mumun üstünde KAPANIŞ → sonraki mum yukarı; altında kapanış → aşağı; üstünde FİTİL → aşağı; altında fitil → yukarı.
+- Giriş sırası (zaman sırası): (1) turtle soup'un kendisi / C2 içinde (en ileri), (2) Model #1 (eski low'u süpüren KALIN düşüş mumu; onun gövdesi üstünde kapanış), (3) order block, (4) MSS sonrası breaker ya da OTE (ikinci bacak). Breaker/OTE'ye gelindiyse Model #1 aranmaz.
+- "Don't force a turtle soup": C2 dışarıda kapanırsa bırak.
+- Her turtle soup'tan sonra bir "failure swing" (dibe yakın ikinci düşüş) olur, korkutmak için.
+- Range → trend → range: range'in ilk kırılımı çoğunlukla sahte.
+
+### What is turtle soup — U-gNCwbGtTI (Turtle Soup serisi #1)
+- Turtle soup = eski high/low üstüne/altına sahte kırılım; stop'lar ve breakout emirleri doldurulur, sonra asıl yön.
+- Kurallar (sonraki bölümlerde açılacak): ucuzdan al pahalıdan sat, market profile'ları bil, giriş modelleri, HER ZAMAN üst TF'yi izle, risk yönetimi. "Pattern trading" (her eski low'da al) yetmez.
+
+### CRTology Introduction — 8LblVvGZaGY
+- Yalnız tanıtım ve çalışma tavsiyesi; kural yok.
+
+### Canlı tape-reading 1 — aWMxVQniA0s (BTC, 4H CRT)
+- **4H CRT, 15m Model #1 ile eşleniyor** (kalın düşüş mumu CRT low'unu süpürür, üstünde kapanış = Model #1). Motorun 4H→15m ailesi canlıda kapalı (sahibinin kararı, ölçümde zarar); kaynakta bu eşleme var.
+- %50 kırıldıktan sonra destek olarak kullanılır; CRT high'a kadar her düşüş alınır.
+- **YENİ: T2 iki parçalı** — T2A = C1'in AÇILIŞ fiyatı, T2B = C1'in karşı ucu; "whichever one hits, the CRT is considered completed". Motorda T2 yalnız karşı uç.
+
+### Canlı tape-reading 2 — Pmmx41M7KhA (EURUSD)
+- Hedefe (eşit low'lar) varmadan önce sahte dip / sahte MSS olur; yön DOL'a doğruysa karşı MSS yok sayılır.
+- Journal seviyeleri: önce/sırası/sonra → resim → resim + not → duygular → kayıt (video).
+
+### Canlı tape-reading 3 — 1EK-LMwgJ3c (EURUSD, 4H CRT)
+- C1, C2 turtle soup, C3 dağıtım (açılış, high, düşüş, kapanış).
+- **Kiss of Death turtle soup**: hedefe varmadan önce "kesin" bir son ters turtle soup olur; ters yönlü Model #1 burada başarısız olur. DOL'a giderken ters tüm pattern'ler yok sayılır.
+- Hedefe varılmamasının tek nedeni SMT; SMT'yi ciddiye almak için kilit high'ın üstünde birkaç net kapanış gerekir.
+- İlk hedefte (initial target) her zaman kısmi kâr; ötesi "açgözlülük".
+- Ranging piyasada trend bekleme, trend piyasada range zorlama.
 
 ## Motor ile karşılaştırma (2026-12-12; motor DEĞİŞMEDİ, kararlar sahibinde)
 
@@ -95,3 +128,9 @@
 | 10 | Model #1 | eski high/low'u süpüren TEK, KALIN mum; üstünde/altında kapanış = işlem | `model1Candle: "any"` (kalın mum filtresi 2026-12-06 ölçüldü, reddedildi) | Kaynak "kalın" diyor; ölçüm reddetti |
 | 11 | 2027 odağı | "weekly key level → 4H expansion" | 1W→4H anchor (uzun testlerde tek net artıda olan aile) | UYUMLU |
 | 12 | Zaman | "time is more important than price"; MPS belli zamanlarda; Salı Londra/NY 08:15–10:30 örneği | saat kuralı yok (kaynak mekanik saat vermiyor) | Bilgi |
+| 13 | TF eşlemesi | "What is CRT": sabit eşleme yok; örnek M↔4H, W↔1H, D↔15m, 4H↔5m; canlı #1: 4H CRT ↔ 15m Model #1 | 1M→1D / 1W→4H / 1D→1H; 4H→15m canlıda kapalı | FARKLI (videolar arası da farklı) — sahibine sor |
+| 14 | T2 hedefi | T2A = C1'in açılışı, T2B = C1'in karşı ucu; hangisi gelirse CRT tamam | T2 = karşı uç | EKSİK — ölçülebilir aday |
+| 15 | Kiss of Death | hedef öncesi son sahte ters turtle soup; ters Model #1 burada başarısız | yok (yalnız bilgi) | EKSİK — bilgi |
+| 16 | Günlük açılış | "reset at midnight New York"; günlük CRT'de C3 açılışı = Pazartesi 00:00 NY | günlük mum NY 17:00 | FARKLI — ölçülüyor (V27) |
+| 17 | Giriş sırası | turtle soup → Model #1 → order block → MSS sonrası breaker/OTE | Giriş A (Model #1 kapanışı) / Giriş B (retest + kapanış) | KISMEN — break-close ölçülüyor (V28) |
+

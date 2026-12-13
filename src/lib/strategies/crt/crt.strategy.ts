@@ -1298,7 +1298,10 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     const chochCandle = choch ? anchor.confirmCandles[choch.candleIndex] : undefined;
     // Default since 2026-12-06 (pre-registered rule, funnel run 47697619843: V12 22.50 READY, +3.37R
     // mean over shifts 0..3). entryModel "retest" (or "ote") = Entry B only.
-    const model1Entry = Boolean((settings.entryModel ?? "model1-close") === "model1-close" && choch?.kind === "model1" && c3 && chochCandle
+    // entryModel "break-close" (measurement only, 2026-12-12, Romeo channel: MPS entry at the break
+    // candle's close): the same close entry for a True MSS break too, not only Model #1.
+    const entryA = settings.entryModel ?? "model1-close";
+    const model1Entry = Boolean(((entryA === "model1-close" && choch?.kind === "model1") || (entryA === "break-close" && (choch?.kind === "model1" || choch?.kind === "mss"))) && c3 && chochCandle
       && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside");
     const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
     const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
