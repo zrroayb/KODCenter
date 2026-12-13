@@ -2017,7 +2017,7 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target === "c1-open");
+  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite");
   return anchor ? signalFromAnchor(context, settings, anchor) : undefined;
 }
 

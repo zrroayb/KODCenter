@@ -247,3 +247,7 @@ Kaynak "old daily/weekly/monthly high/low" diyor ama aynı TF'nin (1D CRT için 
 
 ## 2026-12-13 — Günlük mum saati
 - Sahibinin kararı ("Romeo'ya uy full"), kaynak: Romeo "What is CRT" — "a reset tomorrow at midnight New York", günlük CRT'de "sell above the Monday midnight open". FX/altın/NAS günlük mumu NY 00:00 → 00:00; önceki NY 17:00 (TradingView FX günlüğü) kaldırıldı. Haftalık Pazar 17:00 NY, 4H NY 17:00 ızgarası, kripto UTC değişmedi.
+
+## 2026-12-13 — T2 hedefi (Romeo "What is CRT")
+
+T2A = C1'in açılışı, T2B = C1'in karşı ucu; "whichever one hits, the CRT is considered completed". Motor: C1'in açılışı EQ ile karşı uç arasındaysa T2 = açılış, değilse karşı uç (`t2Target`, varsayılan; `"opposite"` eski). Kaynak: Romeo kanalı "What is CRT". NET ölçüm: 2 yıl +5.77R → +6.41R, 4 yıl kripto +0.20R → +4.94R.

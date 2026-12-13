@@ -38,7 +38,7 @@ jobs:
           DAYS: ${{ inputs.days || '700' }}
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every 4 --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
-          run V29 --t2-target c1-open
+          run V29 --t2-target opposite
       - name: Summary
         if: always()
         run: |
