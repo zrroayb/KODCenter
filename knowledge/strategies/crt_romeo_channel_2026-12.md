@@ -129,7 +129,7 @@
 | 11 | 2027 odağı | "weekly key level → 4H expansion" | 1W→4H anchor (uzun testlerde tek net artıda olan aile) | UYUMLU |
 | 12 | Zaman | "time is more important than price"; MPS belli zamanlarda; Salı Londra/NY 08:15–10:30 örneği | saat kuralı yok (kaynak mekanik saat vermiyor) | Bilgi |
 | 13 | TF eşlemesi | "What is CRT": sabit eşleme yok; örnek M↔4H, W↔1H, D↔15m, 4H↔5m; canlı #1: 4H CRT ↔ 15m Model #1 | 1M→1D / 1W→4H / 1D→1H; 4H→15m canlıda kapalı | FARKLI (videolar arası da farklı) — sahibine sor |
-| 14 | T2 hedefi | T2A = C1'in açılışı, T2B = C1'in karşı ucu; hangisi gelirse CRT tamam | T2 = karşı uç | EKSİK — ölçülebilir aday |
+| 14 | T2 hedefi | T2A = C1'in açılışı, T2B = C1'in karşı ucu; hangisi gelirse CRT tamam | T2 = karşı uç | UYGULANDI 2026-12-13 (`t2Target`, ölçüm iki uzun testte de iyi) |
 | 15 | Kiss of Death | hedef öncesi son sahte ters turtle soup; ters Model #1 burada başarısız | yok (yalnız bilgi) | EKSİK — bilgi |
 | 16 | Günlük açılış | "reset at midnight New York"; günlük CRT'de C3 açılışı = Pazartesi 00:00 NY | günlük mum NY 17:00 | FARKLI — ölçülüyor (V27) |
 | 17 | Giriş sırası | turtle soup → Model #1 → order block → MSS sonrası breaker/OTE | Giriş A (Model #1 kapanışı) / Giriş B (retest + kapanış) | KISMEN — break-close ölçülüyor (V28) |
