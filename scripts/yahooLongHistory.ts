@@ -2,12 +2,12 @@
 // ~60 days but 1h for ~730 days and daily for decades. 1D→1H, 1W→4H and 1M→1D confirm on 1h or slower,
 // so the replay can run on 1h: the "m15" slot carries the 1h candles (scan grid and outcome checks on
 // 1h; a same-candle stop+target still counts as the stop, so outcomes lean conservative). Candles are
-// built like the live loader: NY 17:00 daily from 1h for FX/gold/index, UTC for crypto, weekly/monthly
+// built like the live loader: NY 00:00 daily from 1h (Romeo; Sunday stub left out of the daily) for FX/gold/index, UTC for crypto, weekly/monthly
 // from that daily — but without the live trims, so the replay can walk the whole history.
 import type { DemoMarket } from "../src/data/demoData";
 import { enrichWithSyntheticBidAsk } from "../src/lib/data/bidAsk";
 import { aggregateCandles } from "../src/lib/data/candleAggregation";
-import { nyCloseDaily, parseYahooChartResponse, type YahooSymbolDefinition } from "../src/lib/data/yahooProvider";
+import { nyCloseDaily, withoutSundayStubs, parseYahooChartResponse, type YahooSymbolDefinition } from "../src/lib/data/yahooProvider";
 import { isCryptoSymbol } from "../src/lib/ict/symbols";
 import type { Candle } from "../src/lib/ict/types";
 
@@ -36,7 +36,7 @@ export async function loadYahooLongMarket(item: YahooSymbolDefinition): Promise<
     timeframes: {
       monthly: tag(aggregateCandles(daily, "1M")),
       weekly: tag(aggregateCandles(daily, "1w", { sundayOpensWeek: !crypto })),
-      daily: tag(daily),
+      daily: tag(crypto ? daily : withoutSundayStubs(daily)),
       h4: tag(aggregateCandles(h1, "4h", { utc: crypto })),
       h1: tag(h1),
       m15: tag(h1),

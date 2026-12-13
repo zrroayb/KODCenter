@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Candle } from "../lib/ict/types";
-import { aggregateCandles } from "../lib/data/candleAggregation";
+import { aggregateCandles, setNyDailyAnchorHour } from "../lib/data/candleAggregation";
 import { latestClosed } from "../lib/ict/candles";
 
 function candle(time: number, open: number, high: number, low: number, close: number): Candle {
@@ -90,8 +90,10 @@ describe("weekly bucket and the Sunday open", () => {
   });
 });
 
-describe("New York-close daily (FX/futures CRT Candle 1)", () => {
+describe("New York-close daily (old 17:00 reading, funnel --daily-anchor ny-close)", () => {
   const HOUR = 60 * 60 * 1000;
+  beforeAll(() => setNyDailyAnchorHour(17));
+  afterAll(() => setNyDailyAnchorHour(0));
   // Hourly bars from Wed 2026-09-23 18:00 UTC to Thu 23:00 UTC (EDT: 17:00 NY = 21:00 UTC).
   const start = Date.UTC(2026, 8, 23, 18);
   const h1 = Array.from({ length: 30 }, (_, i) => {
@@ -147,18 +149,17 @@ describe("last week closes when the new week's first session opens (2026-12-07)"
   });
 });
 
-describe("New York midnight daily (measurement only)", () => {
-  it("anchors the FX daily at 00:00 New York when asked, 17:00 otherwise", async () => {
-    const { aggregateCandles: aggregate, setNyDailyAnchorHour } = await import("../lib/data/candleAggregation");
-    const start = Date.UTC(2026, 0, 12, 0); // Monday 12 Jan 2026, winter: NY = UTC-5
-    const h1 = Array.from({ length: 72 }, (_, i) => ({ time: start + i * 3600000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1 }));
+describe("New York midnight daily (default since 2026-12-13, Romeo)", () => {
+  it("anchors the FX daily at 00:00 New York and leaves the Sunday stub out of the daily series", async () => {
+    const { withoutSundayStubs } = await import("../lib/data/yahooProvider");
+    const start = Date.UTC(2026, 0, 11, 22); // Sunday 11 Jan 2026 17:00 NY (winter, UTC-5): FX week opens
+    const h1 = Array.from({ length: 60 }, (_, i) => ({ time: start + i * 3600000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1 }));
     const hourNy = (time: number) => (new Date(time).getUTCHours() + 24 - 5) % 24;
-    expect(new Set(aggregate(h1, "1d").map((day) => hourNy(day.time)))).toEqual(new Set([17]));
-    setNyDailyAnchorHour(0);
-    try {
-      expect(new Set(aggregate(h1, "1d").map((day) => hourNy(day.time)))).toEqual(new Set([0]));
-    } finally {
-      setNyDailyAnchorHour(17);
-    }
+    const days = aggregateCandles(h1, "1d");
+    expect(new Set(days.map((day) => hourNy(day.time)))).toEqual(new Set([0]));
+    expect(days[0].time).toBe(Date.UTC(2026, 0, 11, 5)); // Sunday stub (17:00–24:00 NY)
+    const daily = withoutSundayStubs(days);
+    expect(daily[0].time).toBe(Date.UTC(2026, 0, 12, 5)); // Monday 00:00 NY = Candle 3 open on a daily CRT
+    expect(aggregateCandles(days, "1w", { sundayOpensWeek: true })).toHaveLength(1); // the week keeps Sunday's hours
   });
 });
