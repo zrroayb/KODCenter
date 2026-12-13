@@ -70,6 +70,7 @@ type AnchorCtx = {
   liveConfirmCandles: Candle[];
   range: DealingRange;
   raid?: AnchorRaid;
+  t2C1Open?: boolean;
   swings: SwingPoint[];
   fvgs: FairValueGap[];
   orderBlocks: OrderBlock[];
@@ -236,7 +237,7 @@ function liveConfirmCandlesFor(context: MarketContext, spec: AnchorSpec): Candle
 }
 
 function rangeFromCandle(candle: Candle, spec: AnchorSpec): DealingRange {
-  return { high: candle.high, low: candle.low, midpoint: (candle.high + candle.low) / 2, source: `CRT ${spec.rangeTf} range: previous closed candle` };
+  return { high: candle.high, low: candle.low, midpoint: (candle.high + candle.low) / 2, open: candle.open, source: `CRT ${spec.rangeTf} range: previous closed candle` };
 }
 
 function raidFromPair(range: DealingRange, raidCandle: Candle, closed: boolean): AnchorRaid | undefined {
@@ -351,7 +352,7 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
   return { range: rangeFromCandle(closed[n - 1], spec) };
 }
 
-function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true): AnchorCtx | undefined {
+function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false): AnchorCtx | undefined {
   const rangeCandles = rangeCandlesFor(context, spec);
   const confirmCandles = confirmCandlesFor(context, spec);
   if (rangeCandles.length < 2 || confirmCandles.length < 20) return undefined;
@@ -366,6 +367,7 @@ function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC
     liveConfirmCandles,
     range,
     raid,
+    t2C1Open,
     swings,
     fvgs: detectFairValueGaps(confirmCandles),
     orderBlocks: detectOrderBlocks(confirmCandles, swings),
@@ -1017,7 +1019,16 @@ function targetDol(anchor: AnchorCtx, direction: TradeDirection, entry: number):
   // anchor bias draw level never applied to READY — the entry is always inside the range once a
   // ChoCH exists — and is not in the source; removed 2026-11-14, audit B10.)
   const rangeTarget = direction === "short" ? anchor.range.low : anchor.range.high;
-  return (direction === "short" ? rangeTarget < entry : rangeTarget > entry) ? rangeTarget : undefined;
+  if (!(direction === "short" ? rangeTarget < entry : rangeTarget > entry)) return undefined;
+  // Measurement only (t2Target: "c1-open"): Romeo "What is CRT" T2A = Candle 1's open, T2B = the
+  // opposite end, "whichever one hits, the CRT is completed". C1's open is reached first when it
+  // sits past EQ on the way to the opposite end; otherwise T2 stays the opposite end.
+  const open = anchor.range.open;
+  if (anchor.t2C1Open && typeof open === "number") {
+    const pastEq = direction === "short" ? open < anchor.range.midpoint && open > rangeTarget : open > anchor.range.midpoint && open < rangeTarget;
+    if (pastEq) return open;
+  }
+  return rangeTarget;
 }
 
 function executionCostStress(settings: StrategyInput["settings"]): ExecutionCostStress {
@@ -2006,7 +2017,7 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow");
+  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target === "c1-open");
   return anchor ? signalFromAnchor(context, settings, anchor) : undefined;
 }
 

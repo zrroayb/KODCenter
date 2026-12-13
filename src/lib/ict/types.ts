@@ -50,6 +50,8 @@ export type DealingRange = {
   low: number;
   midpoint: number;
   source: string;
+  // Candle 1's open (CRT ranges only) — Romeo's T2A target, measured via t2Target: "c1-open".
+  open?: number;
 };
 
 // Yapı temelli HTF bias okuması (structuralBias.ts üretir, UI/context tüketir).

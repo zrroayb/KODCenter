@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 387 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 389 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -441,3 +441,5 @@ Rules:
 - 2026-12-13 — V27/V28 ölçüldü (NET; ön-kayıtlı kural geçmedi, varsayılan DEĞİŞMEDİ). 2 yıl 1D/1W/1M tüm semboller (koşu 49042548732): V3 77 işlem +12.28R; V27 (günlük mum NY 00:00) 82 işlem +12.16R; V28 (kırılım kapanışından giriş) V3 ile birebir aynı; V26 (eski key level) 91 işlem +16.33R. 4 yıl kripto (koşu 49042576612): V3 134 işlem −1.33R (1W +8.64R, 1D −8.16R, 1M −1.81R); V28 birebir aynı; V26 −6.85R. V28'in hiç fark yaratmaması: Model #1'in seviyesi (sweep mumunun gövdesi) True MSS seviyesinden hep daha yakında, C3 içinde önce o kırılıyor → MSS kırılımıyla gelen C3 girişi pratikte yok. Ayarlar ölçüm için duruyor.
 
 - 2026-12-13 — **Günlük mum NY 00:00** (sahibi: "Romeo'ya uy full"; Romeo "What is CRT": "reset at midnight New York", günlük CRT'de C3 açılışı Pazartesi NY gece yarısı). FX/altın/NAS günlük mumu artık NY 00:00 → 00:00 (canlı tarama, site, Telegram, replay, huni); Pazar akşamı parçası günlük seride ayrı mum değil, haftalığa dahil (`withoutSundayStubs`); 4H ve haftalık değişmedi; kripto UTC aynı. Ölçüm (V27, 2 yıl): +12.16R'a karşı +12.28R, fark yok denecek kadar küçük. Eski 17:00 = huni `--daily-anchor ny-close` (V27 artık karşı-olgu). Gemini: crtKnowledge timeframe-pairing, CRT sistem talimatı, mentor prompt'u. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-13-ny-midnight-daily`. 387 test + 1 atlanan.
+
+- 2026-12-13 — T2A hedefi ölçülebilir (varsayılan DEĞİŞMEDİ): `t2Target: "c1-open"` (UI'da yok) — Romeo "What is CRT": T2A = C1'in açılışı, T2B = karşı uç, "hangisi gelirse CRT tamam"; C1'in açılışı EQ ile karşı uç arasındaysa T2 o olur, değilse karşı uç (`targetDol`, `DealingRange.open`). Huni V29 (`--t2-target c1-open`); uzun testler yalnız V3 + V29. **Ön-kayıtlı kural (sonuçtan önce):** iki uzun testin ikisinde de NET toplam R V3'ten yüksekse varsayılan adayı, karar sahibinde. 4H→15m kapalı kalıyor (sahibi: "bildiğin gibi"). `crtT2Target.test.ts`. 389 test + 1 atlanan.
