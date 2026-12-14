@@ -1,1 +1,10 @@
-[]
+[
+ {
+  "key": "ready-alert-v5|crt|ETHUSD|short|1d|1467|1412",
+  "symbol": "ETHUSD",
+  "direction": "short",
+  "rangeTf": "1d",
+  "firstReady": 1797134400000,
+  "entry": 1471.09
+ }
+]
