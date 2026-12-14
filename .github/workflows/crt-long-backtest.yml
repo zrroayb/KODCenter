@@ -40,6 +40,7 @@ jobs:
           run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
           run V30 --eq-before-entry t2-only
           run V31 --eq-before-entry t2-only --kiss-of-death on
+          run V32 --stale-raid hold
       - name: Summary
         if: always()
         run: |
@@ -47,7 +48,7 @@ jobs:
           {
             echo "# Uzun backtest — kripto, Binance"
             [ -f out/summary.md ] && cat out/summary.md
-            for f in out/V3-0.md out/V30-0.md out/V31-0.md; do
+            for f in out/V3-0.md out/V30-0.md out/V31-0.md out/V32-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
