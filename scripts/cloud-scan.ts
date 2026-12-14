@@ -15,6 +15,7 @@ import { FF_CALENDAR_URL, refreshLiveCalendar } from "../src/lib/data/economicCa
 import { alertWasDelivered, parseSentAlertState, seedSentStateFromLedger } from "../src/lib/telegram/sentAlertState";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { buildWidgetSnapshot } from "../src/lib/widget/widgetSnapshot";
 
 const cloudUrl = process.env.CLOUD_SCAN_URL?.replace(/\/+$/, "");
 const scanToken = process.env.SCAN_TOKEN;
@@ -139,6 +140,12 @@ async function run() {
     .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
   for (const { signal, payload } of exitPayloads) alerts.push(await postAlert(signal, payload));
   saveSentState();
+  // Home Screen widget feed: open trades + possible setups of this scan. A failure costs only the widget.
+  const widgetStatus = await fetch(`${cloudUrl}/api/widget`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${scanToken}`, "content-type": "application/json" },
+    body: JSON.stringify(buildWidgetSnapshot(result, scannedAt, markets.length))
+  }).then((response) => response.status, () => 0);
   const failed = alerts.filter((alert) => alert.httpStatus >= 400);
 
   console.log(JSON.stringify({
@@ -149,6 +156,7 @@ async function run() {
     calendarEvents,
     crtFormed: crtPayloads.length,
     exitWarnings: exitPayloads.length,
+    widget: widgetStatus,
     watch: result.signals.filter((signal) => signal.stage === "watch").length,
     errors,
     alerts
