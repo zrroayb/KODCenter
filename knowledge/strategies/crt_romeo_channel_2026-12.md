@@ -134,3 +134,24 @@
 | 16 | Günlük açılış | "reset at midnight New York"; günlük CRT'de C3 açılışı = Pazartesi 00:00 NY | günlük mum NY 17:00 | FARKLI — ölçülüyor (V27) |
 | 17 | Giriş sırası | turtle soup → Model #1 → order block → MSS sonrası breaker/OTE | Giriş A (Model #1 kapanışı) / Giriş B (retest + kapanış) | KISMEN — break-close ölçülüyor (V28) |
 
+
+## Kiss of Death + "EQ girişten önce görüldü" (2026-12-14, Monid altyazı)
+
+Okunan: CRT Secrets ep.2 (FYr6J5pIDB4), ep.7 (h7NCST2wPw8), ep.8 (-mWYppebugo), ep.9 (2sxdsgcIeYA), CRTology ep.6 KOL (RXCkZEKTBBU), tape-reading 1EK-LMwgJ3c, Pmmx41M7KhA, aWMxVQniA0s, What is CRT (UUq_wKQ61Wo). Romeo'nun kanalında KOD'u anlatan başka herkese açık video yok; "UTS" yüklemeleri ücretli kursun izinsiz kopyası, kullanılmadı.
+
+### %50 (EQ) önce alınırsa
+- ep.8: CRT "başarısız" görünmesinin 3 nedeninden biri "it's already hit the 50%". Ama: T1 her zaman %50; %50'den sonra fiyat ya döner (CRT yine geçerli, kural yerine geldi) ya karşı uca devam eder, "both are valid, both are correct, both are within the rules". %50'den sonra fiyatın davranışı izlenir.
+- tape-reading aWMxVQniA0s: %50 alındıktan sonra %50 sıçrama noktası olur, CRT'nin karşı ucuna kadar her geri çekilme fade edilip alınır (long).
+- → %50'ye girişten önce değmesi CRT'yi öldürmez; T1 bitmiştir, kalan iş T2. Motorun `eqConsumed` blocker'ı kaynakta yok (Çıkarım, #8'in yanlış okuması).
+
+### Kiss of Death turtle soup (KOD)
+- Tanım (ep.2, CRTology ep.4): hedefe (key level, CRT ucu ya da %50) varmadan önceki SON turtle soup; çok hızlı, sert hareketle hedefe.
+- "Hep var" (tape 1EK): hedef çizildiyse ona varmadan önce yolda mutlaka bir KOD olur. Döngü (KOL ep.6): her CRT Kiss of Life (MPS) ile başlar, OTE ortada, Kiss of Death ile biter; KOD bazen OTE'nin kendisidir (ep.7).
+- Mantık (ep.2): fiyat %50'de seker, kararsız kalanlar olur; fiyat önceden oluşmuş likidite havuzunun (yakın tepe, short'ta) ötesine itilir, eski short'ları stop eder, breakout'çuları long'a çeker, sonra hedefe dökülür. Büyük yeşil mumda satmayı öğren.
+- Şekli: hedefin TERSİNE sahte bir hareket — ters turtle soup / sahte dip-tepe / sahte MSS (ep.7: C3 içinde "close above the high that broke the low" ikna edici bullish MSS = sat yeri; tape 1EK ve Pmmx: DOL'a giderken ters tüm pattern'ler yok sayılır, ters Model #1 başarısız olur). Yolda highs turtle soup'lanır, lows kırılır (short) — hedef alınana kadar.
+- Yeri: ep.2 "I like it to happen in the lower 25% of the range" (bearish örnek: hedefe yakın son çeyrek, yani son sekme hedefin dibinde) ya da OTE (son bacağın %50–79'u; ep.7 %50'ye "almost" + key level turtle soup'u yeterli).
+- Uyum: eski tepenin üstünde bearish FVG (ep.2).
+- Giriş (ep.2): alt TF'de Model #1; giriş uçta ("enter at the extremities", tape 1EK). Stop KOD süpürmesinin ötesinde, hedef CRT'nin karşı ucu.
+- Geçersizlik (tape 1EK): fiyat KOD ucunun ötesinde birkaç net kapanış + onaylı SMT → yön yeniden değerlendirilir; kapanış yoksa "pop up to go down".
+- TF (ep.2): "monthly–daily, weekly–4H, daily–1H golden rule" ile bakılır; giriş alt TF Model #1 (tape 3: 4H CRT ↔ 15m Model #1). KOL'de MPS TF'si daha aşağı (D ↔ 5m).
+- Açık kalan: hangi tepenin "doğru" olduğu (KOL ep.6: daha çok tepe kıran dip daha önemli; tam seçim 2027 özel mentorlukta). Canlıda "son" olduğunu bilmek gerekmez: hedef alınmadıkça ve geçersizlik olmadıkça hedefe doğru her ters turtle soup + Model #1 alınır (tape aWMx).

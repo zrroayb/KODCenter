@@ -283,6 +283,26 @@ describe("CRT raid persistence", () => {
     expect(signal.governance.blockers.join(" ")).toContain("reclaim yok");
   });
 
+  it("eqBeforeEntry t2-only keeps an EQ-touched setup alive and trades the whole position to T2 (Romeo ep.8)", () => {
+    const patches = {
+      16: { open: 98, high: 102, low: 94, close: 98 },
+      17: { open: 98, high: 102, low: 94, close: 98 },
+      18: { open: 98, high: 102, low: 94, close: 98 },
+      19: { open: 98, high: 102, low: 94, close: 98 },
+      20: { open: 98, high: 102, low: 94, close: 98 },
+      21: { open: 98, high: 102, low: 94, close: 98 },
+      22: { open: 98, high: 101, low: 95, close: 98, closed: true },
+      23: { open: 98, high: 101.2, low: 97, close: 100.8, closed: false }
+    };
+    const consumed = scanWithH4(patches, 98.2);
+    const kept = scanWithH4(patches, 98.2, { eqBeforeEntry: "t2-only" });
+    expect(consumed.governance.blockers.join(" ")).toContain("setup tüketildi");
+    expect(kept.governance.blockers.join(" ")).not.toContain("setup tüketildi");
+    expect(kept.plan.targets[0]).toBe(kept.plan.targets[1]);
+    const kod = scanWithH4(patches, 98.2, { kissOfDeath: "on" });
+    expect(kod.direction).toBe("short");
+  });
+
   it("drops a raided setup once price has already reached the CRT midpoint", () => {
     const signal = scanWithH4({
       16: { open: 98, high: 102, low: 94, close: 98 },

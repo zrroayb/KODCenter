@@ -1362,6 +1362,42 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     manipulation = { ...manipulation, candleIndex: next };
     read = readEntry(manipulation);
   }
+  // Kiss of Death (measurement only, 2026-12-14; owner approved after the source study in
+  // knowledge/strategies/crt_romeo_channel_2026-12.md): once EQ (T1) traded before any entry, Romeo
+  // keeps fading every counter move on the way to the opposing end (CRT Secrets ep.2, ep.8 "both are
+  // valid", tape-reading). The Kiss of Death is the final counter turtle soup: after the EQ touch a
+  // confirm swing high (short; low for long) forms, a later CLOSED candle inside Candle 3 trades
+  // beyond it and closes back. That candle is read as the sweep candle, so the same Model #1 / True MSS
+  // reader gives the entry and the stop sits beyond the trap. Target = T2 (T1 already done).
+  let kodEntry = false;
+  if (settings.kissOfDeath === "on" && rawManipulation && c3 && c3FirstIndex >= 0) {
+    const candles = anchor.confirmCandles;
+    const mid = anchor.range.midpoint;
+    const eqIndex = candles.findIndex((candle, index) => index >= rawManipulation.candleIndex
+      && (direction === "short" ? candle.low <= mid : candle.high >= mid));
+    const regularBeforeEq = typeof read.retestIndex === "number" && eqIndex >= 0 && read.retestIndex < eqIndex;
+    if (eqIndex >= 0 && !regularBeforeEq) {
+      const beyond = (a: number, b: number) => direction === "short" ? a > b : a < b;
+      const edge = (candle: Candle) => direction === "short" ? candle.high : candle.low;
+      for (let j = Math.max(eqIndex + 2, c3FirstIndex); j <= lastClosedConfirm && !kodEntry; j += 1) {
+        const trap = candles[j];
+        if (trap.closed === false || inCandle3(c3, trap.time) !== "inside") continue;
+        let pool: number | undefined;
+        for (let p = j - 1; p > eqIndex; p -= 1) {
+          if (beyond(edge(candles[p]), edge(candles[p - 1])) && beyond(edge(candles[p]), edge(candles[p + 1]))) { pool = edge(candles[p]); break; }
+        }
+        if (typeof pool !== "number" || !beyond(edge(trap), pool) || beyond(trap.close, pool)) continue;
+        const trapManipulation = { ...rawManipulation, candleIndex: j, level: edge(trap) };
+        const trapRead = readEntry(trapManipulation);
+        if (typeof trapRead.retestIndex === "number" && trapRead.retestIndex > j
+          && inCandle3(c3, candles[trapRead.retestIndex].time) === "inside") {
+          manipulation = trapManipulation;
+          read = trapRead;
+          kodEntry = true;
+        }
+      }
+    }
+  }
   const { chochRead, structuralShift, poi, linkedShiftFvg, choch, plannedEntry, chochCandle, model1Entry } = read;
   // Owner decision 2026-12-07 (CRT Secrets #7: stop at C2's extreme): a CLOSED confirm candle inside
   // Candle 3 that trades beyond C2's own extreme before the entry voids the CRT — there is no entry.
@@ -1380,7 +1416,18 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const lateCandle3Entry = Boolean(c3 && typeof retestIndex === "number"
     && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
   const fillClose = (entryAtClose || model1Entry) && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
-  const plan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
+  const basePlan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
+  // EQ before the entry fill: by default the setup is consumed. Romeo (CRT Secrets ep.8): reaching the
+  // 50% is T1 fulfilled, the CRT may still complete to the opposing end ("both are valid"). Measurement
+  // option eqBeforeEntry: "t2-only" (2026-12-14) and every Kiss of Death entry keep the setup and trade
+  // the whole position to T2: no half at EQ, the range PD gate does not apply (T1 is behind).
+  // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
+  const eqTouched = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
+  const t2Only = eqTouched && (settings.eqBeforeEntry === "t2-only" || kodEntry);
+  const plan: TradePlan = t2Only
+    ? { ...basePlan, targets: [basePlan.targets[1] ?? basePlan.targets[0], basePlan.targets[1] ?? basePlan.targets[0]], managementRR: basePlan.rr, extensionRR: basePlan.rr,
+        planWarnings: [...basePlan.planWarnings, kodEntry ? "Kiss of Death girişi: %50 önceden alındı, pozisyonun tamamı T2'de." : "%50 girişten önce alındı (T1 tamam); pozisyonun tamamı T2'de."] }
+    : basePlan;
   // Romeo TPT #2/#4 + CRT Secrets #7 ("every single buy when you're bullish should be below the
   // opening price ... every single sell is above the opening price"; "trade the open of candle 3"):
   // the entry must sit on the trade side of Candle 3's open (long at/below it, short at/above it).
@@ -1400,16 +1447,16 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const week4Fill = settings.week4 === "skip" && typeof fillTime === "number" && new Date(fillTime).getUTCDate() >= 22;
   const weekendFill = settings.cryptoWeekend === "skip" && typeof fillTime === "number" && isCryptoSymbol(context.symbol)
     && [0, 6].includes(new Date(fillTime).getUTCDay());
-  // EQ before the entry fill = consumed setup; EQ after the fill = the open trade arming BE.
-  // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
-  const eqConsumed = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
+  // EQ before the entry fill = consumed setup (unless t2Only, above); EQ after the fill = the open
+  // trade arming BE.
+  const eqConsumed = eqTouched && !t2Only;
   const bias = anchorBias(anchor);
   const biasConflict = directionSource === "raid" && bias.direction !== "neutral" && bias.direction !== direction;
   const continuationAgainst = (bias.kind === "bullish-continuation" && direction === "short")
     || (bias.kind === "bearish-continuation" && direction === "long");
   const lastClose = anchor.confirmCandles[anchor.confirmCandles.length - 1].close;
   const crtZone = plan.entry >= anchor.range.midpoint ? "premium" : "discount";
-  const pdAligned = crtZone === expectedPd(direction);
+  const pdAligned = t2Only || crtZone === expectedPd(direction);
   const smtAligned = context.smtDivergences.some((item) => item.direction === direction);
   const tp1Valid = direction === "short" ? plan.targets[0] < plan.entry : plan.targets[0] > plan.entry;
   const stopValid = direction === "short" ? plan.stopLoss > plan.entry : plan.stopLoss < plan.entry;
