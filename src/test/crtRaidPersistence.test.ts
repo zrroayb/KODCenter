@@ -10,6 +10,48 @@ function bar(high: number, low: number, close: number): Candle {
   return { time: 0, open: (high + low) / 2, high, low, close, volume: 1, closed: true };
 }
 
+describe("CRT spent raid does not shadow a newer CRT", () => {
+  const day = (iso: string, open: number, high: number, low: number, close: number, closed = true): Candle =>
+    ({ time: Date.parse(`${iso}T00:00:00Z`), open, high, low, close, volume: 1, closed });
+  // ETHUSD 1D, 2026-12-13 (Binance daily candles): the long C1 10 Dec / C2 11 Dec had its Candle 3 on
+  // 12 Dec, which closed without an entry. 12 Dec itself swept 11 Dec's high and closed back inside:
+  // a short CRT whose Candle 3 is the forming 13 Dec candle. The engine used to keep the spent long.
+  const candles: Candle[] = [
+    day("2026-12-06", 1328.86, 1463.95, 1326.38, 1431.57),
+    day("2026-12-07", 1431.57, 1517.7, 1415.33, 1442.37),
+    day("2026-12-08", 1442.36, 1466.79, 1406.21, 1428.59),
+    day("2026-12-09", 1428.58, 1542.13, 1401.27, 1509.29),
+    day("2026-12-10", 1509.28, 1509.78, 1435.28, 1448.67),
+    day("2026-12-11", 1448.68, 1466.95, 1410.55, 1448.89),
+    day("2026-12-12", 1448.9, 1479.62, 1448.5, 1457.51),
+    day("2026-12-13", 1457.51, 1479, 1457.08, 1470, false)
+  ];
+  const spec = { rangeTf: "1d", confirmTf: "1h" } as const;
+
+  it("reads the newer short CRT, like the chart", () => {
+    const { range, raid } = detectAnchorRaid(candles, spec);
+    expect(raid?.direction).toBe("short");
+    expect(raid?.closed).toBe(true);
+    expect(raid?.time).toBe(Date.parse("2026-12-12T00:00:00Z"));
+    expect(range.high).toBe(1466.95);
+    expect(range.low).toBe(1410.55);
+  });
+
+  it("keeps the old reading with staleRaidYields: false (measurement only)", () => {
+    const { range, raid } = detectAnchorRaid(candles, spec, { staleRaidYields: false });
+    expect(raid?.direction).toBe("long");
+    expect(range.high).toBe(1509.78);
+  });
+
+  it("still returns the spent raid when no newer CRT exists", () => {
+    // 12 Dec stays inside 11 Dec: no newer pair, so the spent long is kept as before.
+    const inside = candles.map((candle) => candle.time === Date.parse("2026-12-12T00:00:00Z")
+      ? { ...candle, high: 1460, low: 1420, close: 1450 } : candle);
+    const { raid } = detectAnchorRaid(inside.slice(0, -1).concat({ ...inside.at(-1)!, high: 1455, low: 1440, open: 1450, close: 1450 }), spec);
+    expect(raid?.direction).toBe("long");
+  });
+});
+
 describe("CRT delayed manipulation", () => {
   it("starts LTF confirmation at the candle that actually sweeps the HTF edge", () => {
     const candles = [
@@ -90,7 +132,7 @@ function patchCandles<T extends { open: number; high: number; low: number; close
   return candles.map((candle, index) => patches[index] ? { ...candle, ...patches[index] } : candle);
 }
 
-function scanWithH4(patches: Record<number, CandlePatch>, executionClose = 98) {
+function scanWithH4(patches: Record<number, CandlePatch>, executionClose = 98, extraSettings: Record<string, string> = {}) {
   const base = createStructureContext();
   const patched = patchCandles(base.timeframes.h4, patches);
   // Shift the 4H series one 15m bar earlier: the forming 4H's first 15m candle has closed.
@@ -117,7 +159,7 @@ function scanWithH4(patches: Record<number, CandlePatch>, executionClose = 98) {
   });
   return crtStrategy.scan({
     context,
-    settings: { ...crtStrategy.defaultSettings, minimumRR: 0.1, useExecutionCosts: false }
+    settings: { ...crtStrategy.defaultSettings, minimumRR: 0.1, useExecutionCosts: false, ...extraSettings }
   }).signals[0];
 }
 
@@ -276,10 +318,29 @@ describe("CRT raid persistence", () => {
     expect(signal.outcome.summary).toContain("%50/EQ");
   });
 
-  it("keeps the long direction while the raid's reclaim holds and the target is untouched", () => {
+  it("keeps the long direction while the raid's reclaim holds and the target is untouched (old reading, staleRaid hold)", () => {
     // h4[20] is the range candle (101/95), h4[21] raids its low and closes back inside (long),
     // h4[22] pokes above h4[21]'s high — under the old rolling window this read as a fresh
     // short raid and flipped the signal while we were still waiting for the long's ChoCH.
+    // Since 2026-12-14 this is the measurement-only reading: h4[22] is the long's Candle 3 and it
+    // has closed, so the long can no longer be traded (see the next test).
+    const signal = scanWithH4({
+      20: { open: 100, high: 101, low: 95, close: 99 },
+      21: { open: 98, high: 98.4, low: 94.6, close: 96 },
+      22: { open: 96, high: 99, low: 95.8, close: 96.5 },
+      23: { open: 96.5, high: 97, low: 96.1, close: 96.5 }
+    }, 96.5, { staleRaid: "hold" });
+
+    expect(signal.direction).toBe("long");
+    expect(signal.crtAnchor?.rangeHigh).toBe(101);
+    expect(signal.crtAnchor?.rangeLow).toBe(95);
+    expect(signal.crtAnchor?.raidActive).toBe(true);
+  });
+
+  it("a raid whose Candle 3 has closed does not hide the newer CRT (owner decision 2026-12-14)", () => {
+    // Same candles: the long (C1 h4[20], C2 h4[21]) had its Candle 3 in h4[22], which closed without
+    // an entry, so it is finished. h4[22] swept h4[21]'s high and closed back inside: C1 h4[21],
+    // C2 h4[22] is a fresh short CRT whose Candle 3 (h4[23]) is forming — the chart reads it too.
     const signal = scanWithH4({
       20: { open: 100, high: 101, low: 95, close: 99 },
       21: { open: 98, high: 98.4, low: 94.6, close: 96 },
@@ -287,10 +348,9 @@ describe("CRT raid persistence", () => {
       23: { open: 96.5, high: 97, low: 96.1, close: 96.5 }
     }, 96.5);
 
-    expect(signal.direction).toBe("long");
-    expect(signal.crtAnchor?.rangeHigh).toBe(101);
-    expect(signal.crtAnchor?.rangeLow).toBe(95);
-    expect(signal.crtAnchor?.raidActive).toBe(true);
+    expect(signal.direction).toBe("short");
+    expect(signal.crtAnchor?.rangeHigh).toBe(98.4);
+    expect(signal.crtAnchor?.rangeLow).toBe(94.6);
   });
 
   it("a raid candle that CLOSED beyond the range is acceptance even if price later trades back inside (audit B8)", () => {

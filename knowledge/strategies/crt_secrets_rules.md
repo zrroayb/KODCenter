@@ -105,6 +105,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | C2 range dışında kapanırsa CRT yok | Kaynak (#1, #7) | |
 | Giriş C3 açılışının işlem tarafında (long altında, short üstünde) | Kaynak (TPT #2/#4, #7) | 2026-12-10 varsayılan; ölçüm: 2 yıl net +3.40R → +6.84R, 4 yıl kripto −19.33R → +1.76R |
 | C3 girişsiz kapanırsa setup biter (C4 yok) | Çıkarım | Kaynakta C4 kuralı yok; "yalnız C3"ten |
+| C3'ü kapanmış (biten) CRT yeni C1/C2 çiftini gölgelemez; motor grafikle aynı en yeni CRT'yi okur | Çıkarım + Sahibinin kararı | 2026-12-14 (ETHUSD 1D 13 Ara kaçışı; 30 günde 5 coinde 50 CRT'nin 17'si gölgedeydi). `staleRaid: "hold"` eskisi |
 | Giriş C3'ün herhangi bir anında; ikinci yarıda kalite uyarısı | Farklı (kısmen) | Kaynak: giriş C3 açılışında (#7). Uyarı Power of 3'ten |
 | C1, C2'den 6 mum geriye kadar aranır | Sahibinin kararı | Kaynak: bilmiyorum |
 | Range fitil (wick) ile | Tahmin | Kaynak: net değil |

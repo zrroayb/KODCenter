@@ -300,8 +300,16 @@ function firstSweepIndex(closed: Candle[], rangeIndex: number, range: DealingRan
 // c3VoidsBeyondC2 (default, owner decision 2026-12-07): a Candle 3 (closed or forming) that traded beyond
 // Candle 2's own extreme voids that C1/C2 pair (CRT Secrets #7: stop at C2), so a newer raid can surface;
 // buildAnchorSetup re-checks C3 on closed confirm candles up to the entry.
-export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, options: { c3VoidsBeyondC2?: boolean } = {}): { range: DealingRange; raid?: AnchorRaid } {
+// staleRaidYields (default, owner decision 2026-12-14): a raid whose Candle 3 has already CLOSED can no longer be
+// traded (only Candle 3 is traded, no C4), so it must not shadow a newer C1/C2 pair in the persistence window.
+// It is kept only as a fallback when no newer raid exists, so nothing changes while no fresh CRT has formed.
+// Before this, the oldest-first scan held the spent raid and the newer CRT the chart shows was never read
+// (ETHUSD 1D 2026-12-13: spent long C1 10 Dec / C2 11 Dec hid the short C1 11 Dec / C2 12 Dec).
+// staleRaid: "hold" = old reading (measurement only).
+export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, options: { c3VoidsBeyondC2?: boolean; staleRaidYields?: boolean } = {}): { range: DealingRange; raid?: AnchorRaid } {
   const c3VoidsBeyondC2 = options.c3VoidsBeyondC2 !== false;
+  const staleRaidYields = options.staleRaidYields !== false;
+  let stale: { range: DealingRange; raid: AnchorRaid } | undefined;
   const hasExplicitState = rangeCandles.some((candle) => typeof candle.closed === "boolean");
   const last = rangeCandles.at(-1);
   // Legacy/demo fixtures have no candle-state metadata. Preserve their original contract:
@@ -335,7 +343,13 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
       const level = raid.direction === "short"
         ? legCandles.reduce((max, candle) => Math.max(max, candle.high), raid.level)
         : legCandles.reduce((min, candle) => Math.min(min, candle.low), raid.level);
-      return { range, raid: { ...raid, level } };
+      const found = { range, raid: { ...raid, level } };
+      // C3 = closed[raidIndex + 1] already closed: the raid's tradable window is over.
+      if (staleRaidYields && closed[raidIndex + 1]) {
+        stale ??= found;
+        continue;
+      }
+      return found;
     }
   }
   // Forming raid: the most recent closed range candle every later closed candle respected,
@@ -349,15 +363,16 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
       if (raid) return { range, raid };
     }
   }
+  if (stale) return stale;
   return { range: rangeFromCandle(closed[n - 1], spec) };
 }
 
-function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false): AnchorCtx | undefined {
+function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false, staleRaidYields = true): AnchorCtx | undefined {
   const rangeCandles = rangeCandlesFor(context, spec);
   const confirmCandles = confirmCandlesFor(context, spec);
   if (rangeCandles.length < 2 || confirmCandles.length < 20) return undefined;
   const liveConfirmCandles = liveConfirmCandlesFor(context, spec);
-  const { range, raid } = detectAnchorRaid(rangeCandles, spec, { c3VoidsBeyondC2 });
+  const { range, raid } = detectAnchorRaid(rangeCandles, spec, { c3VoidsBeyondC2, staleRaidYields });
   const swings = detectSwingPoints(confirmCandles, 3);
   const ranges = confirmCandles.slice(-20).map((candle) => candle.high - candle.low);
   return {
@@ -2017,7 +2032,7 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite");
+  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite", settings.staleRaid !== "hold");
   return anchor ? signalFromAnchor(context, settings, anchor) : undefined;
 }
 
