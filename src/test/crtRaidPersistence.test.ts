@@ -28,8 +28,8 @@ describe("CRT spent raid does not shadow a newer CRT", () => {
   ];
   const spec = { rangeTf: "1d", confirmTf: "1h" } as const;
 
-  it("reads the newer short CRT, like the chart", () => {
-    const { range, raid } = detectAnchorRaid(candles, spec);
+  it("reads the newer short CRT with staleRaidYields: true (measurement only)", () => {
+    const { range, raid } = detectAnchorRaid(candles, spec, { staleRaidYields: true });
     expect(raid?.direction).toBe("short");
     expect(raid?.closed).toBe(true);
     expect(raid?.time).toBe(Date.parse("2026-12-12T00:00:00Z"));
@@ -37,8 +37,8 @@ describe("CRT spent raid does not shadow a newer CRT", () => {
     expect(range.low).toBe(1410.55);
   });
 
-  it("keeps the old reading with staleRaidYields: false (measurement only)", () => {
-    const { range, raid } = detectAnchorRaid(candles, spec, { staleRaidYields: false });
+  it("holds the older active raid by default (2026-12-15)", () => {
+    const { range, raid } = detectAnchorRaid(candles, spec);
     expect(raid?.direction).toBe("long");
     expect(range.high).toBe(1509.78);
   });
@@ -338,7 +338,7 @@ describe("CRT raid persistence", () => {
     expect(signal.outcome.summary).toContain("%50/EQ");
   });
 
-  it("keeps the long direction while the raid's reclaim holds and the target is untouched (old reading, staleRaid hold)", () => {
+  it("keeps the long direction while the raid's reclaim holds and the target is untouched (default, staleRaid hold)", () => {
     // h4[20] is the range candle (101/95), h4[21] raids its low and closes back inside (long),
     // h4[22] pokes above h4[21]'s high — under the old rolling window this read as a fresh
     // short raid and flipped the signal while we were still waiting for the long's ChoCH.
@@ -349,7 +349,7 @@ describe("CRT raid persistence", () => {
       21: { open: 98, high: 98.4, low: 94.6, close: 96 },
       22: { open: 96, high: 99, low: 95.8, close: 96.5 },
       23: { open: 96.5, high: 97, low: 96.1, close: 96.5 }
-    }, 96.5, { staleRaid: "hold" });
+    }, 96.5);
 
     expect(signal.direction).toBe("long");
     expect(signal.crtAnchor?.rangeHigh).toBe(101);
@@ -357,7 +357,7 @@ describe("CRT raid persistence", () => {
     expect(signal.crtAnchor?.raidActive).toBe(true);
   });
 
-  it("a raid whose Candle 3 has closed does not hide the newer CRT (owner decision 2026-12-14)", () => {
+  it("a raid whose Candle 3 has closed does not hide the newer CRT with staleRaid yield (measurement only)", () => {
     // Same candles: the long (C1 h4[20], C2 h4[21]) had its Candle 3 in h4[22], which closed without
     // an entry, so it is finished. h4[22] swept h4[21]'s high and closed back inside: C1 h4[21],
     // C2 h4[22] is a fresh short CRT whose Candle 3 (h4[23]) is forming — the chart reads it too.
@@ -366,7 +366,7 @@ describe("CRT raid persistence", () => {
       21: { open: 98, high: 98.4, low: 94.6, close: 96 },
       22: { open: 96, high: 99, low: 95.8, close: 96.5 },
       23: { open: 96.5, high: 97, low: 96.1, close: 96.5 }
-    }, 96.5);
+    }, 96.5, { staleRaid: "yield" });
 
     expect(signal.direction).toBe("short");
     expect(signal.crtAnchor?.rangeHigh).toBe(98.4);
