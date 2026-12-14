@@ -11,6 +11,7 @@ import { handleGeminiCrtAnalysis, handleGeminiTradeCommentary, handleGeminiMarke
 import { handleTelegramReadyAlert, handleLiveAlerts } from "./telegram";
 import { scanLoopStatus, startServerScanLoop } from "./scanLoop";
 import { handleCrtReport } from "./crtReport";
+import { handleWidget } from "./widget";
 
 const yahooUserAgent = "Mozilla/5.0";
 
@@ -107,6 +108,10 @@ function registerRoutes(server: { middlewares: { use: (path: string, handler: (r
   server.middlewares.use("/api/calendar", guarded("yahoo", (request, response) => handleCalendar(request, response)));
   // Notion read for Geçmiş → Site raporu; same-site + the Yahoo limiter (it is one call per tab open).
   server.middlewares.use("/api/crt-report", guarded("yahoo", (request, response) => handleCrtReport(request, response, env)));
+  // Home Screen widget: scanner POSTs (SCAN_TOKEN), the phone GETs (public, rate-limited).
+  server.middlewares.use("/api/widget", (request, response) => {
+    void handleWidget(request, response, env);
+  });
   server.middlewares.use("/api/live-alerts", (request, response) => {
     void handleLiveAlerts(request, response, env);
   });
