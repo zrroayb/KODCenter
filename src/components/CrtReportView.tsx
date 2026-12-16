@@ -116,6 +116,27 @@ export function CrtReportView() {
             <div><dt>Hedefe ulaştı</dt><dd>{summary.target} <span className="muted small">{pct(summary.targetShare)}</span></dd></div>
             <div><dt>Stop önce kırıldı</dt><dd>{summary.stop} <span className="muted small">{pct(summary.stopShare)}</span></dd></div>
           </dl>
+          {summary.running.length > 0 && (
+            <section className="stack">
+              <h3 className="note-title">Devam eden işlemler ({summary.running.length})</h3>
+              <div className="table-wrap">
+                <table className="ledger report-ledger">
+                  <thead><tr><th scope="col">Kutu</th><th scope="col">Yön</th><th scope="col" className="num">Şu anki R</th><th scope="col">Not</th></tr></thead>
+                  <tbody>
+                    {summary.running.map((box) => (
+                      <tr key={boxKey(box)}>
+                        <th scope="row" data-label="Kutu">{box.kutu} <span className="muted small">{box.sembol}</span></th>
+                        <td data-label="Yön">{box.siteEtiketi || "–"}</td>
+                        <td data-label="Şu anki R" className={`num ${rTone(box.r)}`}>{box.r === null ? "–" : rText(box.r)}</td>
+                        <td data-label="Not" className="need">{box.not || "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
           <p className="muted small">Tespit puanı yalnız sitenin CRT'yi doğru bulup bulmadığını ölçer; stop olmak hata sayılmaz, “tükendi” kutular puanlanmaz. İşlem sonucu R ile ayrı.</p>
 
           {summary.byReason.length > 0 && (
