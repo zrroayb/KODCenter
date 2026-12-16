@@ -174,7 +174,7 @@ describe("monthly runtime replay", () => {
     expect(review.gradeBuckets).toEqual([{ grade: "A", trades: 3, totalR: 1.2, expectancyR: 0.4 }]);
   });
 
-  it("scores CRT with Romeo T1: half at EQ, stop BE, rest to DOL (EQ touch then pullback = +0.5R)", async () => {
+  it("scores the old eq-partial-be exit: half at EQ, stop BE, rest to DOL (EQ touch then pullback = +0.5R)", async () => {
     const baseSignal = await createCrtSignal();
     const signal = {
       ...baseSignal,
@@ -198,7 +198,7 @@ describe("monthly runtime replay", () => {
     // Live model since 2026-12-07 (CRT Secrets "always take profit at the 50%", owner: 50% + BE):
     // the walk touches EQ (101, +1R) — half closes there — then pulls back to entry before DOL
     // (103): the rest scratches at BE. 0.5 × 1R = +0.5R.
-    const outcome = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles);
+    const outcome = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles, [], { exitModel: "eq-partial-be" });
 
     expect(outcome.status).toBe("tp1");
     expect(outcome.outcomeReason).toBe("eq-then-be");
@@ -206,7 +206,8 @@ describe("monthly runtime replay", () => {
     expect(outcome.tags).toContain("crt:eq");
     expect(outcome.tags).toContain("crt:be");
     // Counterfactuals from the same walk: the old DOL+BE model scratches at 0R, EQ-full banks 1R.
-    expect(outcome.managementVariants).toEqual({ noBe: 0.5, fullDol: 0, eqPartialBe: 0.5, dolBe: 0, eqFull: 1 });
+    // No-BE variant (live default): the rest is still open after the pullback, marked to the last close (+0.1R).
+    expect(outcome.managementVariants).toEqual({ noBe: 0.55, fullDol: 0, eqPartialBe: 0.5, dolBe: 0, eqFull: 1 });
 
     // Older models stay available behind the setting.
     const eqFull = __runtimeReplayInternals.evaluateForwardOutcome(signal, candles, [], { exitModel: "eq-full" });
@@ -238,6 +239,29 @@ describe("monthly runtime replay", () => {
     expect(stopped.rMultiple).toBe(-1);
   });
 
+
+  it("scores the default exit without break-even: half at EQ, the rest keeps the original stop (2026-12-16)", async () => {
+    const baseSignal = await createCrtSignal();
+    const signal = {
+      ...baseSignal,
+      strategyId: "crt",
+      direction: "long" as const,
+      plan: { ...baseSignal.plan, entry: 100, stopLoss: 99, targets: [101, 103], riskDistance: 1, entryStatus: "confirmed" as const, entrySource: "choch-close" as const, targetSource: "crt-dol" as const }
+    };
+    const pullback = [
+      { time: 1, open: 100, high: 101.2, low: 100, close: 101, volume: 1000 },
+      { time: 2, open: 101, high: 101.1, low: 99.95, close: 100.1, volume: 1000 }
+    ];
+    // Back to entry is no longer an exit: the rest is still open.
+    expect(__runtimeReplayInternals.evaluateForwardOutcome(signal, pullback).status).toBe("open");
+    const stopped = __runtimeReplayInternals.evaluateForwardOutcome(signal, [...pullback, { time: 3, open: 100, high: 100.2, low: 98.9, close: 99, volume: 1000 }]);
+    expect(stopped.status).toBe("tp1");
+    expect(stopped.outcomeReason).toBe("eq-then-stop");
+    expect(stopped.rMultiple).toBe(0);
+    const t2 = __runtimeReplayInternals.evaluateForwardOutcome(signal, [...pullback, { time: 3, open: 100, high: 103.1, low: 100, close: 103, volume: 1000 }]);
+    expect(t2.status).toBe("tp2");
+    expect(t2.rMultiple).toBe(2);
+  });
   it("marks an expired open trade at the final close instead of its MFE", async () => {
     const baseSignal = await createCrtSignal();
     const signal = {
@@ -309,7 +333,7 @@ describe("monthly runtime replay", () => {
     expect(scenarios.map((item) => item.id)).toEqual(["dol-be", "eq-full", "eq-partial-be", "no-be"]);
     // Default settings run Romeo T1 (half at EQ + BE), so that row is the live one.
     const live = scenarios.find((item) => item.live);
-    expect(live?.id).toBe("eq-partial-be");
+    expect(live?.id).toBe("no-be");
     expect(live?.deltaR).toBe(0);
     for (const scenario of scenarios) {
       expect(scenario.trades).toBe(live?.trades);

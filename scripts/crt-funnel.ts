@@ -109,13 +109,12 @@ function cycleOf(context: MarketContext, signal: TradingSignal) {
 type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
 
 // Outcome from the fill, stop first on a shared candle. Exit models measured on the SAME fills:
-// "eq-partial" = LIVE rule since 2026-12-07 (Romeo T1: half closed at EQ, stop of the rest to entry,
-// rest to DOL); "dol-be" = live 2026-09-27 → 12-07 (all to DOL, stop to entry once EQ printed);
+// "eq-partial-nobe" = LIVE rule since 2026-12-16 (half at EQ, the rest keeps the original stop to T2);
+// "eq-partial" = live 2026-12-07 → 12-16 (half at EQ, stop of the rest to entry, rest to T2); "dol-be" = live 2026-09-27 → 12-07 (all to DOL, stop to entry once EQ printed);
 // "eq-full" = everything closed at EQ.
-// "eq-partial-nobe": half at EQ, the rest keeps the ORIGINAL stop to T2 (no break-even);
 // "t2-only": no partial, no break-even, the whole position to T2 or the stop (measurement, 2026-12-16).
 type ExitModel = "dol-be" | "eq-partial" | "eq-full" | "eq-partial-nobe" | "t2-only";
-function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "eq-partial"): Outcome {
+function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "eq-partial-nobe"): Outcome {
   const { entry, stopLoss, targets, riskDistance } = signal.plan;
   const short = signal.direction === "short";
   const candles = m15.filter((candle) => candle.time >= fillTime).slice(0, maxCandles);
@@ -368,7 +367,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome; noBe: Outcome; t2Only: Outcome };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome; withBe: Outcome; t2Only: Outcome };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -389,7 +388,7 @@ async function main() {
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
       dolBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "dol-be"),
       eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
-      noBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial-nobe"),
+      withBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial"),
       t2Only: outcomeFromFill(signal, m15, fillTime, 96 * factor, "t2-only"),
       mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
       tags: {
@@ -415,7 +414,7 @@ async function main() {
   const summarize = (rows: Outcome[]) => {
     const filled = rows.filter((row) => row.status !== "not-filled");
     const total = filled.reduce((sum, row) => sum + row.r, 0);
-    return `${rows.length} setup · dolan ${filled.length} · tp2 ${filled.filter((row) => row.status === "tp2").length} / T1+BE ${filled.filter((row) => row.status === "tp1").length} / BE ${filled.filter((row) => row.status === "breakeven").length} / stop ${filled.filter((row) => row.status === "stopped").length} / açık ${filled.filter((row) => row.status === "open").length} · toplam ${total.toFixed(2)}R · ortalama ${filled.length ? (total / filled.length).toFixed(2) : "—"}R`;
+    return `${rows.length} setup · dolan ${filled.length} · tp2 ${filled.filter((row) => row.status === "tp2").length} / T1 ${filled.filter((row) => row.status === "tp1").length} / BE ${filled.filter((row) => row.status === "breakeven").length} / stop ${filled.filter((row) => row.status === "stopped").length} / açık ${filled.filter((row) => row.status === "open").length} · toplam ${total.toFixed(2)}R · ortalama ${filled.length ? (total / filled.length).toFixed(2) : "—"}R`;
   };
   lines.push("", "## READY sonuçları", "");
   if (!readyRows.length) {
@@ -442,10 +441,10 @@ async function main() {
     const exitTotal = (pick: (row: ReadyRow) => Outcome) => readyRows.reduce((sum, row) => sum + pick(row).r, 0);
     const exitLosing = (pick: (row: ReadyRow) => Outcome) => readyRows.filter((row) => pick(row).r < 0).length;
     lines.push("", "### Çıkış modeli (aynı girişler)", "", "| Model | Toplam R | Ortalama R | Zararlı işlem |", "|---|---|---|---|",
-      `| EQ'da yarım + BE, kalan DOL (Romeo T1, canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
+      `| EQ'da yarım, BE yok (kalan orijinal stopla T2, canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
       `| DOL + EQ'da BE (eski) | ${exitTotal((row) => row.dolBe).toFixed(2)} | ${(exitTotal((row) => row.dolBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.dolBe)} |`,
       `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`,
-      `| EQ'da yarım, BE yok (kalan orijinal stopla T2) | ${exitTotal((row) => row.noBe).toFixed(2)} | ${(exitTotal((row) => row.noBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.noBe)} |`,
+      `| EQ'da yarım + BE, kalan T2 (2026-12-07 → 12-16) | ${exitTotal((row) => row.withBe).toFixed(2)} | ${(exitTotal((row) => row.withBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.withBe)} |`,
       `| Kâr alma yok, BE yok (tamamı T2 ya da stop) | ${exitTotal((row) => row.t2Only).toFixed(2)} | ${(exitTotal((row) => row.t2Only) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.t2Only)} |`);
     lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {

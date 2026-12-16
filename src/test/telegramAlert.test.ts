@@ -100,7 +100,7 @@ describe("Telegram READY alert payload", () => {
     expect(payload.managementRR).toBe(signal.plan.managementRR);
     expect(payload.reasons.join(" ")).toContain("DOL net RR");
     expect(payload.reasons.join(" ")).toContain("T1 EQ");
-    expect(payload.exitModel).toBe("eq-partial-be");
+    expect(payload.exitModel).toBe("eq-partial");
     expect(payload.reasons.join(" ")).toContain("Range hazır");
     expect(payload.reasons.join(" ")).toContain("Manipulation");
     expect(payload.reasons.join(" ")).toContain("ChoCH/Just");

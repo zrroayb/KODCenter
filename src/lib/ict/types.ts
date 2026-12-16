@@ -334,7 +334,7 @@ export type TradePlan = {
   targets: number[];
   invalidation: number;
   // CRT (2026-12-07): net RR to DOL/TP2 — T2, where the second half of the position closes (the
-  // first half closes at EQ/T1 and the stop of the rest moves to break-even, exitModel
+  // first half closes at EQ/T1 and the rest keeps the original stop (2026-12-16), exitModel
   // "eq-partial-be"). Headline + READY gate.
   rr: number;
   grossRR: number;

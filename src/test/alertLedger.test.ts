@@ -52,6 +52,16 @@ describe("alert ledger scoring (Romeo T1 alerts, exitModel eq-partial-be, 2026-1
   });
 });
 
+describe("alert ledger scoring (exitModel eq-partial, no break-even, 2026-12-16)", () => {
+  const noBeAlert = { ...shortAlert, exitModel: "eq-partial" as const };
+  it("EQ then back to entry is not an exit; EQ then stop = half EQ R − 0.5", () => {
+    expect(scoreAlert(noBeAlert, [bar(0, 100.5, 97.9), bar(1, 100.2, 99)]).status).toBe("open");
+    const result = scoreAlert(noBeAlert, [bar(0, 100.5, 97.9), bar(1, 100.2, 99), bar(2, 102.1, 100)]);
+    expect(result.status).toBe("tp1");
+    expect(result.r).toBeCloseTo(0.5 * 1 - 0.5, 6);
+  });
+});
+
 describe("server keeps the full 7-day history for the ledger", () => {
   it("history() returns sent records older than the 24h UI window", () => {
     const store = createAlertStore(join(mkdtempSync(join(tmpdir(), "ledger-")), "log.json"));

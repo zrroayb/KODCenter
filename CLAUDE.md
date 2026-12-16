@@ -101,12 +101,12 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   olmalı, C3 girişsiz kapanırsa setup `missed` (`candle3Window`); giriş C3'ün AÇILIŞININ işlem tarafında olmalı (long açılışta/altında, short açılışta/üstünde; Romeo TPT #2/#4 + #7, 2026-12-10 varsayılan, `c3Open: "off"` eskisi)** + key level + HTF yönü +
   gerçek hedef + geçerli stop + model hazır + `dataConfidence>=35`.
 - **Çıkış modeli = Romeo T1/T2** (2026-12-07, kaynak #2/#6/#8 "always take profit at the 50%";
-  miktar ve BE sahibinin kararı): fiyat EQ'ya (`targets[0]`, T1) gelince pozisyonun **%50'si** kapanır
-  ve kalan yarının stop'u break-even'a çekilir; kalan %50 T2'de (`targets[1]`: C1'in açılışı EQ ile karşı uç arasındaysa o açılış — Romeo T2A, 2026-12-13 varsayılan, `t2Target: "opposite"` eskisi —, değilse C1'in karşı ucu)
-  kapanır. EQ öncesi stop = `stopped` (−1R); EQ sonra girişe dönüş = `tp1` (0.5 × EQ R); DOL = `tp2`
-  (0.5 × EQ R + 0.5 × DOL R). `plan.rr` = DOL (T2) net RR (headline + READY gate, değişmedi); EQ R
+  miktar sahibinin kararı; **BE yok** — 2026-12-16 sahibinin kararı, uzun testler): fiyat EQ'ya (`targets[0]`, T1) gelince pozisyonun **%50'si** kapanır,
+  kalan yarının stop'u yerinde kalır; kalan %50 T2'de (`targets[1]`: C1'in açılışı EQ ile karşı uç arasındaysa o açılış — Romeo T2A, 2026-12-13 varsayılan, `t2Target: "opposite"` eskisi —, değilse C1'in karşı ucu)
+  kapanır. EQ öncesi stop = `stopped` (−1R); EQ sonra stop = `tp1` (0.5 × EQ R − 0.5); T2 = `tp2`
+  (0.5 × EQ R + 0.5 × T2 R). `plan.rr` = DOL (T2) net RR (headline + READY gate, değişmedi); EQ R
   `managementRR`/`extensionRR`'da. Canlı outcome = `outcomeEngine.ts`; backtest = `runtimeReplay.ts`
-  (`exitModel: "eq-partial-be"` varsayılan, aynı kural → canlı == replay). Eskiler (`dol-be` =
+  (`exitModel: "eq-partial"` varsayılan, aynı kural → canlı == replay). Eskiler (`eq-partial-be` = 2026-12-07 → 12-16, EQ'da BE; `dol-be` =
   2026-09-27 → 12-07 tamamı DOL + EQ'da BE, `eq-full`) yalnız `settings.exitModel` ile ve karşı-olgu
   olarak ölçülür. `breakeven` durumu yalnız eski dol-be kayıtları için. Telegram kaydı `exitModel`
   taşır; alarm defteri her alarmı gönderildiği kurala göre puanlar. Boyutlandırma stop'a göre.
@@ -150,7 +150,7 @@ docs/                CRT_CHANGELOG (yalnız tarihçe; güncel kurallar §6 + kno
   `src/lib/gemini/systemInstructions.ts`; `server/gemini.ts` ve
   `crtInterpretation.ts` oradan import eder.
 - Trade yorumu kontratı `src/lib/gemini/commentaryGuard.ts`: stage=ready → Karar "Plan hazır…",
-  watch → "Bekle…", open-trade (missed + outcome open) → "İşlem açık…"; çıkış iki parça (T1 EQ'da %50 + kalan stop BE, T2 DOL'da %50), "tamamı DOL'da/EQ'da" tek-çıkış dili reddedilir. Uymayan Gemini
+  watch → "Bekle…", open-trade (missed + outcome open) → "İşlem açık…"; çıkış iki parça (T1 EQ'da %50, kalan stop yerinde, T2'de %50), "tamamı DOL'da/EQ'da" tek-çıkış dili reddedilir. Uymayan Gemini
   metni lokal fallback'e düşer.
 
 ## 8. UI konvansiyonları
@@ -463,3 +463,5 @@ Rules:
 - 2026-12-16 — Debug düzeltmeleri (sahibi: "hepsini düzelt"): (1) **Dolmuş işlem kaybolmuyor**: `detectAnchorRaid` C3 C2'nin ucunu aşınca C1/C2'yi girişe bakmadan atlıyordu; girişi C3'te dolmuş ve hâlâ açık işlem (BNBUSD 1D long, 16 Ara) sitede ve çıkış uyarısında kayboluyordu. `anchorSignal` artık aynı çifti raid düzeyindeki atlama olmadan da okur; girişi dolmuş, açık ve geçersiz değilse onu tutar (kural metni zaten "girişten önce aşarsa geçersiz" diyordu → Gemini aynı). Test `crtSweepRestart`. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-16-keep-filled-c3`. (2) `crt-quality` satır başına JSON kayıt dosyasını okuyabiliyor (düşüyordu). (3) `inspect-alerts`'e "CRT hücre taraması": 12 sembol × 1D/1W/1M grafik tanımıyla (`readCrtCycle`) ve motorun okuması yan yana, farklıysa "FARKLI" — günlük kontrol bunu okur. 399 test + 1 atlanan.
 
 - 2026-12-16 — Genel ölçüm sonuçları (varsayılan DEĞİŞMEDİ; motor `crt-2026-12-15-stale-raid-hold`). NET (maliyet düşülmüş): 2 yıl 1D/1W/1M tüm semboller (koşu 49841939663) hold 77 işlem +4.15R / yield 98 +3.89R / A yield-opposite 94 +6.65R / B yield-target 96 +1.74R; 4 yıl kripto (koşu 49841944366) hold 121 +2.27R / yield 161 −15.19R / A 156 −11.73R / B 160 −8.66R → iki testte de hold'dan iyi olan yok, hold kalır (A yalnız 2 yılda önde). Çıkış (brüt, hold girişleri; 2 yıl / 4 yıl kripto): T1 %50 + BE (canlı) +22.76R / +37.72R; EQ'da yarım, BE yok +24.08R / +40.71R (zararlı işlem 36→41, 58→63); EQ'da tam +35.01R / +34.07R; eski DOL+BE +10.52R / +23.25R; kâr alma yok, BE yok +12.54R / +26.40R. BE'siz fark işlem başı ~+0.02–0.03R, karar sahibinde.
+
+- 2026-12-16 — **Çıkış: EQ'da %50 kâr, BE yok** (sahibinin kararı, "tamma"; genel ölçümde iki uzun testte de en kârlı tutarlı seçenek: brüt 2 yıl +24.08R vs BE'li +22.76R, 4 yıl kripto +40.71R vs +37.72R). Kalan yarım orijinal stopla T2'ye koşar; EQ sonra stop = `tp1` (0.5 × EQ R − 0.5). `exitModel` varsayılanı `"eq-partial"` (canlı `outcomeEngine`, replay, huni, Telegram kaydı); `"eq-partial-be"` eski okuma, ölçümde satır. Telegram "kalan stop yerinde"; alarm defteri yeni alarmları BE'siz, eskileri kendi kuralıyla puanlar. Gemini: crtKnowledge crt-targets, CRT sistem talimatı, mentor SOP'u, `commentaryGuard`. `REPLAY_ARCHIVE_VERSION` → `crt-2026-12-16-no-be`. 401 test + 1 atlanan.

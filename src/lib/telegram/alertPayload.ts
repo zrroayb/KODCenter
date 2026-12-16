@@ -30,9 +30,10 @@ export type TelegramReadyAlertPayload = {
   reasons: string[];
   // Romeo entry path: "A" = Model #1 close inside Candle 3, "B" = retest + close.
   entryType?: "A" | "B";
-  // Exit rule the alert was sent under (2026-12-07): "eq-partial-be" = T1 half at EQ + stop BE,
+  // Exit rule the alert was sent under: "eq-partial" (2026-12-16) = T1 half at EQ, rest keeps the stop;
+  // "eq-partial-be" (2026-12-07) = T1 half at EQ + stop BE,
   // rest to DOL. Older alerts have no field = "dol-be" (all to DOL, BE at EQ).
-  exitModel?: "eq-partial-be" | "dol-be";
+  exitModel?: "eq-partial" | "eq-partial-be" | "dol-be";
   // When the entry filled (ms). A first send long after the fill is marked LATE in the caption.
   filledAt?: number;
   riskPct?: number;
@@ -65,7 +66,7 @@ export type TelegramAlertRecord = {
   reasons: string[];
   alertKind: "ready" | "exit" | "crt";
   entryType?: "A" | "B";
-  exitModel?: "eq-partial-be" | "dol-be";
+  exitModel?: "eq-partial" | "eq-partial-be" | "dol-be";
   rangeTf?: string;
   confirmTf?: string;
   currentStage?: SignalStage;
@@ -174,7 +175,7 @@ export function buildTelegramReadyAlertPayload(signal: TradingSignal): TelegramR
     reasons: readyReasons(signal),
     entryType: entryTypeOf(signal),
     filledAt: signal.evidence.find((item) => item.id === "entry")?.time,
-    ...(signal.strategyId === "crt" || signal.crtAnchor ? { exitModel: "eq-partial-be" as const } : {}),
+    ...(signal.strategyId === "crt" || signal.crtAnchor ? { exitModel: "eq-partial" as const } : {}),
     riskPct,
     priority,
     tradeContext: buildGeminiTradeCommentaryPayload(signal)
