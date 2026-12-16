@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.7166770676553713,
+   "r": 0.7509819756983946,
    "mfeR": 1.2835431885760413,
-   "checkedAt": 1797404356321
+   "checkedAt": 1797437312254
   }
  },
  {
@@ -280,5 +280,45 @@
   "exitModel": "eq-partial-be",
   "currentStage": "watch",
   "lastSeenAt": 1797379333157
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|BNBUSD|long|1d|452.31|429.56",
+  "setupKey": "crt|BNBUSD|long|1d|standard|452.31|429.56|753:417.57",
+  "signalId": "BNBUSD-long-1797411600000-crt-1d",
+  "symbol": "BNBUSD",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 87,
+  "sentAt": 1797415332564,
+  "createdAt": 1797415331367,
+  "entry": 426.62,
+  "stopLoss": 416.07,
+  "targets": [
+   440.935,
+   449.18
+  ],
+  "rr": 1.7028571428571415,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:1.70 · T1 EQ 1:1.03"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1797415332564,
+  "result": {
+   "status": "open",
+   "r": -0.7450236966824649,
+   "mfeR": 0.3298578199052146,
+   "checkedAt": 1797437312257
+  }
  }
 ]
