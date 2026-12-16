@@ -3,12 +3,12 @@
 // tradeCommentary.ts (istemci) aynı kuralı buradan okur.
 
 // Çıkış modeli (sahibi 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"): T1 = EQ —
-// pozisyonun %50'si kâr alınarak kapanır, kalan yarının stop'u break-even'a çekilir; T2 = DOL (C1'in
+// pozisyonun %50'si kâr alınarak kapanır, kalan yarım orijinal stopla devam eder (BE yok, 2026-12-16); T2 = DOL (C1'in
 // karşı ucu) — kalan %50 orada kapanır.
-export const EXIT_MODEL_RULE = "Çıkış modeli (Romeo T1/T2): fiyat EQ'ya (T1) gelince pozisyonun %50'si kâr alınarak kapanır ve kalan yarının stop'u break-even'a çekilir; kalan %50 T2'de (C1'in açılışı EQ ile karşı uç arasındaysa o açılış, değilse C1'in karşı ucu) kapanır. Pozisyonun tamamını tek hedefte kapatmak ya da EQ'da kâr almamak deme.";
+export const EXIT_MODEL_RULE = "Çıkış modeli (Romeo T1/T2): fiyat EQ'ya (T1) gelince pozisyonun %50'si kâr alınarak kapanır, kalan yarının stop'u yerinde kalır (break-even'a çekilmez); kalan %50 T2'de (C1'in açılışı EQ ile karşı uç arasındaysa o açılış, değilse C1'in karşı ucu) kapanır. Pozisyonun tamamını tek hedefte kapatmak ya da EQ'da kâr almamak deme.";
 
 export function exitManagementLine(entry: string, eq: string, dol: string): string {
-  return `Beklenen: Entry ${entry}; T1 EQ ${eq}'da %50 kâr al ve kalan stop'u BE'ye çek, T2 DOL ${dol}'da kalan %50'yi kapat.`;
+  return `Beklenen: Entry ${entry}; T1 EQ ${eq}'da %50 kâr al (kalan stop yerinde), T2 DOL ${dol}'da kalan %50'yi kapat.`;
 }
 
 const REQUIRED_KARAR: Record<string, string> = {
@@ -39,7 +39,7 @@ export function tradeCommentaryViolation(commentary: string, stage: string | und
   if (required && !karar.toLocaleLowerCase("tr").startsWith(required.toLocaleLowerCase("tr"))) {
     return `Stage=${stage} için Karar "${required}" ile başlamalı.`;
   }
-  if (SINGLE_EXIT_PATTERN.test(commentary)) return "Yorum tek çıkış diyor; çıkış iki parça: T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50.";
+  if (SINGLE_EXIT_PATTERN.test(commentary)) return "Yorum tek çıkış diyor; çıkış iki parça: T1 EQ'da %50 kâr (kalan stop yerinde), T2 DOL'da kalan %50.";
   return undefined;
 }
 

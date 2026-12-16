@@ -25,7 +25,7 @@ type CrtLiteChartProps = {
   rangeLabel?: string;
   // "C2 oluşuyor…" / "C3 · … işlem mumu" — where we are in the 3-candle cycle.
   phaseText?: string;
-  // Selected signal's plan: entry / stop / T1 EQ (half + break-even) / T2 DOL.
+  // Selected signal's plan: entry / stop / T1 EQ (half, stop stays) / T2 DOL.
   plan?: { entry: number; stopLoss: number; targets: number[] };
   // The confirmation-TF level a candle must close beyond (ChoCH / True MSS) and its header text.
   breakLevel?: ChartBreakLevel;
@@ -228,7 +228,7 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
     series.setData(end > start ? [{ time: start, value: breakLevel.level }, { time: end, value: breakLevel.level }] : [{ time: start, value: breakLevel.level }]);
   }, [breakLevel?.level, breakLevel?.time, breakLevel?.side, breakLevel?.done, padded]);
 
-  // Selected signal's plan: Entry / Stop / T1 EQ (half, stop -> BE) / T2 DOL. Single-target plans
+  // Selected signal's plan: Entry / Stop / T1 EQ (half, stop stays) / T2 DOL. Single-target plans
   // (continuation) draw only the exit.
   const planEntry = plan?.entry;
   const planStop = plan?.stopLoss;
@@ -244,7 +244,7 @@ export function CrtLiteChart({ candles, title, height = 460, bias, crtRange, ran
     const lines = [
       line(planEntry, "#e6e9ef", "GİRİŞ", LineStyle.Solid),
       line(planStop, "#f23645", "STOP", LineStyle.Solid),
-      line(planEq, "#8b95a8", "T1 EQ %50, BE", LineStyle.Dashed),
+      line(planEq, "#8b95a8", "T1 EQ %50", LineStyle.Dashed),
       line(planExit, "#089981", "ÇIKIŞ", LineStyle.Solid)
     ];
     return () => {

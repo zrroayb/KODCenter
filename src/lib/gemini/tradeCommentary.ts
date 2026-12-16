@@ -268,7 +268,7 @@ function buildChartMentorContext(signal: TradingSignal): GeminiTradeCommentaryPa
   keyLevels.push(
     { label: "ENTRY", price: signal.plan.entry, reason: `${signal.plan.entrySource}/${signal.plan.entryStatus}` },
     { label: "STOP", price: signal.plan.stopLoss, reason: `${signal.plan.stopSource} + buffer` },
-    { label: "T1 EQ", price: signal.plan.targets[0], reason: "CRT 0.5: pozisyonun %50'si kâr alınır, kalan stop break-even'a" },
+    { label: "T1 EQ", price: signal.plan.targets[0], reason: "CRT 0.5: pozisyonun %50'si kâr alınır, kalan yarımın stop'u yerinde kalır" },
     { label: "T2 DOL", price: signal.plan.targets[1], reason: `kalan %50; ${signal.plan.targetSource}` },
     { label: "CRT HIGH", price: signal.context.crt.activeRange.high, reason: signal.context.crt.activeRange.source },
     { label: "CRT MID", price: signal.context.crt.activeRange.midpoint, reason: "CRT range 0.5" },

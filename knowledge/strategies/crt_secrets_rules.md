@@ -137,7 +137,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | C3 girişten önce C2 ucunu aşarsa CRT geçersiz | Sahibinin kararı (#7'den) | 2026-12-07 |
 | Sweep mumu = en uç noktayı yapan mum | Sahibinin kararı | 2026-12-07; kaynak çok mumlu sweep'i söylemiyor |
 | Stop tamponu (spread payı) | Tahmin (teknik) | Kaynak: bilmiyorum |
-| T1 EQ'da %50 kâr + kalan stop BE, T2 DOL'da kalan %50 | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 ve BE sahibinin seçimi (kaynak miktar vermiyor) |
+| T1 EQ'da %50 kâr, kalan yarım orijinal stopla T2'de | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 sahibinin seçimi. 2026-12-16: BE kaldırıldı (sahibinin kararı, uzun testlerde BE'siz yarım kâr iki testte de daha kârlı) — TPT #6 BE'den söz ediyor, bu bilinçli sapma |
 | T2 = C1'in karşı ucu | Kaynak (#2, #3) | Kaynak daha uzak HTF likiditeye de izin veriyor |
 | Net RR ≥ 1.0 | Eski sistem | Kaynak: bilmiyorum |
 | Ters SMT + ters MSS → çıkış uyarısı | Kaynak (#8) | |

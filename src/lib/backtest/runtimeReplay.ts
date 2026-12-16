@@ -580,7 +580,8 @@ function evaluateCrtForwardOutcome(signal: TradingSignal, afterEntry: Candle[], 
       // the live rules (same-candle conventions, expiry handling, break-even arming).
       dolBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "dol-be" }).rMultiple,
       eqFull: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-full" }).rMultiple,
-      eqPartialBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-partial-be" }).rMultiple
+      eqPartialBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-partial-be" }).rMultiple,
+      noBe: evaluateCrtForwardOutcomeCore(signal, afterEntry, [], { ...settings, exitModel: "eq-partial" }).rMultiple
     }
   };
 }
@@ -595,10 +596,13 @@ function evaluateCrtForwardOutcomeCore(signal: TradingSignal, afterEntry: Candle
   // to entry, and it runs to DOL (T2 = C1's opposite end). Same rule as the live outcomeEngine, so
   // live == replay. "dol-be" (2026-09-27 → 12-07: all to DOL, BE at EQ) and "eq-full" (all at EQ)
   // stay selectable via settings.exitModel and are measured as management variants.
+  // Default since 2026-12-16 (owner, long tests): "eq-partial" — half at EQ, the rest keeps the
+  // ORIGINAL stop (no break-even) to T2. "eq-partial-be" (2026-12-07 → 12-16) moved that stop to entry.
   const exitModel = settings.exitModel === "dol-be"
     ? "dol-be"
-    : settings.exitModel === "eq-full" ? "eq-full" : "eq-partial-be";
-  const half = exitModel === "eq-partial-be";
+    : settings.exitModel === "eq-full" ? "eq-full" : settings.exitModel === "eq-partial-be" ? "eq-partial-be" : "eq-partial";
+  const half = exitModel === "eq-partial-be" || exitModel === "eq-partial";
+  const noBe = exitModel === "eq-partial";
   const t1R = half ? 0.5 * eqR : 0;
   const t2R = half ? 0.5 * eqR + 0.5 * dolR : dolR;
   let beArmed = false;
@@ -629,8 +633,21 @@ function evaluateCrtForwardOutcomeCore(signal: TradingSignal, afterEntry: Candle
       }
       continue;
     }
+    // No break-even (default): after T1 the rest keeps the original stop.
+    if (noBe && beArmed && stopHit(signal, candle)) {
+      return {
+        status: "tp1",
+        rMultiple: Number((t1R - 0.5).toFixed(2)),
+        maxFavorableR,
+        maxAdverseR,
+        candlesHeld: index + 1,
+        outcomeReason: "eq-then-stop",
+        tags: Array.from(new Set([...tags, "crt:eq", "crt:rest-stopped"])),
+        note: "T1: EQ'da %50 kâr alındı; kalan yarım T2 öncesi orijinal stopta kapandı."
+      };
+    }
     // BE is armed from a PREVIOUS candle's EQ touch (conservative, same as outcomeEngine).
-    if (beArmed ? priceTouched(candle, signal.plan.entry) : stopHit(signal, candle)) {
+    if (beArmed && !noBe ? priceTouched(candle, signal.plan.entry) : stopHit(signal, candle)) {
       if (!beArmed) {
         return { status: "stopped", rMultiple: -1, maxFavorableR, maxAdverseR, candlesHeld: index + 1, outcomeReason: stoppedReason(signal, maxFavorableR), tags, note: "CRT entry sonrası stop, EQ görülmeden önce çalıştı." };
       }
@@ -675,7 +692,7 @@ function evaluateCrtForwardOutcomeCore(signal: TradingSignal, afterEntry: Candle
   const closeR = expiryCloseR(signal, afterEntry);
   return {
     status: "open",
-    rMultiple: beArmed ? Number((t1R + (half ? 0.5 : 1) * Math.max(0, closeR)).toFixed(2)) : closeR,
+    rMultiple: beArmed ? Number((t1R + (half ? 0.5 : 1) * (noBe ? Math.max(-1, closeR) : Math.max(0, closeR))).toFixed(2)) : closeR,
     maxFavorableR,
     maxAdverseR,
     candlesHeld: afterEntry.length,
@@ -1036,7 +1053,8 @@ type ScenarioId = RuntimeReplayManagementScenario["id"];
 function liveExitModelId(settings: StrategySettings): ScenarioId {
   if (settings.exitModel === "eq-full") return "eq-full";
   if (settings.exitModel === "dol-be") return "dol-be";
-  return "eq-partial-be";
+  if (settings.exitModel === "eq-partial-be") return "eq-partial-be";
+  return "no-be";
 }
 
 // Compare exit rules over the SAME entered trades: same entries, same candles, only the exit
@@ -1052,8 +1070,8 @@ export function managementScenarios(trades: ScenarioTrade[], settings: StrategyS
   const rows: Array<{ id: ScenarioId; label: string; description: string; rOf: (trade: ScenarioTrade) => number }> = [
     { id: "dol-be", label: "DOL hedef + EQ'da BE", description: "Tamamı DOL'da kapanır; EQ görülünce stop BE'ye.", rOf: (trade) => trade.managementVariants?.dolBe ?? trade.rMultiple },
     { id: "eq-full", label: "EQ'da tam çıkış", description: "Tamamı ilk hedefte (EQ) kapanır; DOL beklenmez.", rOf: (trade) => trade.managementVariants?.eqFull ?? trade.rMultiple },
-    { id: "eq-partial-be", label: "EQ %50 + BE (Romeo T1)", description: "EQ'da yarısı alınır, kalan DOL'a; EQ sonrası stop BE.", rOf: (trade) => trade.managementVariants?.eqPartialBe ?? trade.rMultiple },
-    { id: "no-be", label: "EQ %50, BE yok", description: "EQ'da yarısı alınır, kalan yarım orijinal stopla DOL'u bekler.", rOf: (trade) => trade.managementVariants?.noBe ?? trade.rMultiple }
+    { id: "eq-partial-be", label: "EQ %50 + BE (eski)", description: "EQ'da yarısı alınır, kalan T2'ye; EQ sonrası stop BE.", rOf: (trade) => trade.managementVariants?.eqPartialBe ?? trade.rMultiple },
+    { id: "no-be", label: "EQ %50, BE yok (Romeo T1)", description: "EQ'da yarısı alınır, kalan yarım orijinal stopla T2'yi bekler.", rOf: (trade) => trade.managementVariants?.noBe ?? trade.rMultiple }
   ];
   const stats = (row: (typeof rows)[number]) => {
     const returns = sample.map(row.rOf);

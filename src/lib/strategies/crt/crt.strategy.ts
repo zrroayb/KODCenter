@@ -20,7 +20,7 @@ import { candleKeyLevels, crtKeyLevels, crtSwingKeyLevels, htfTrendBiases, readH
 
 const CRT_STRATEGY_ID = "crt";
 // Exit model (owner decision 2026-12-07, CRT Secrets #2/#6/#8 "always take profit at the 50%"):
-// T1 = EQ — half the position closes there and the stop of the other half moves to break-even;
+// T1 = EQ — half the position closes there; the other half keeps the original stop (no BE, 2026-12-16);
 // T2 = DOL (C1's opposite end) for the rest. The READY RR gate is still the DOL net RR (user rule
 // `crtExitMinimumRR`, default 1.0; not in the source).
 const DEFAULT_EXIT_MINIMUM_RR = 1;
@@ -1176,13 +1176,13 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
   const planWarnings = [
     ...(turtleSoup ? [`${anchor.spec.confirmTf} Turtle Soup ek kalite teyidi var.`] : []),
     `CRT ${anchor.spec.rangeTf} range ${formatPrice(anchor.range.low)}-${formatPrice(anchor.range.high)}; confirmation ${anchor.spec.confirmTf}.`,
-    `T1 EQ ${formatPrice(tp1)}: %50 kâr al, kalan stop BE; T2 DOL/TP ${formatPrice(tp2)}.`,
+    `T1 EQ ${formatPrice(tp1)}: %50 kâr al, kalan stop yerinde; T2 DOL/TP ${formatPrice(tp2)}.`,
     ...(useRiskFloor
       ? [`Structure stop gürültü bandında kaldı; risk tabanı ${formatPrice(minimumRiskFloor)} uygulandı.`]
       : [`Stop ${structuralStopSource === "manipulation" ? "manipulation wick" : "CRT structure"} dışına ${formatPrice(buffer)} buffer ile kondu.`]),
     ...(costs.netRR < minimumRR
       ? [`DOL/TP net RR ${costs.netRR.toFixed(2)}, minimum ${minimumRR}. READY değil.`]
-      : [`T2 DOL net RR ${costs.netRR.toFixed(2)}; T1 EQ'da %50 kâr (EQ net RR ${managementCosts.netRR.toFixed(2)}), kalan stop BE'ye.`]),
+      : [`T2 DOL net RR ${costs.netRR.toFixed(2)}; T1 EQ'da %50 kâr (EQ net RR ${managementCosts.netRR.toFixed(2)}), kalan stop yerinde.`]),
     ...(!choch ? [`${anchor.spec.confirmTf} ChoCH/Just mum kapanışı bekleniyor.`] : []),
     // Retest zorunlu (retest-mandatory-for-entry): ChoCH var ama retest yoksa plan WATCH'ta bekler.
     ...(choch && entryStatus === "pending" ? [`ChoCH kapandı; giriş ${formatPrice(entry)} retest teması + işlem yönünde mum kapanışı bekleniyor (kapanış kovalanmaz).`] : [])
@@ -1210,7 +1210,7 @@ function buildAnchorPlan(context: MarketContext, anchor: AnchorCtx, direction: T
     stopLoss,
     targets: [tp1, tp2],
     invalidation: stopLoss,
-    // Exit model: T1 half at EQ (+ stop BE), T2 rest at DOL. rr = DOL net RR (headline + READY
+    // Exit model: T1 half at EQ (stop stays), T2 rest at DOL. rr = DOL net RR (headline + READY
     // gate); managementRR/extensionRR carry the EQ (T1) net RR.
     rr: costs.netRR,
     grossRR: costs.grossRR,
@@ -1643,7 +1643,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     dealingPdConflict ? "Global dealing range PD ters (CRT range PD doğru); geniş resimde ters yarıda, boyutu küçük tut." : undefined,
     context.regime.type === "chop" ? "Chop/low-energy rejim; fake MSS ve zayıf FVG riski, boyutu küçük tut." : undefined,
     context.regime.type === "news-expansion" ? `Haber/spike expansion rejimi: ${context.regime.summary}` : undefined,
-    eqTooClose ? `EQ (T1) mesafesi ${eqDistanceR.toFixed(2)}R (0.5R altı); T1 kârı küçük, stop çok erken BE'ye çekilir — boyutu küçük tut.` : undefined,
+    eqTooClose ? `EQ (T1) mesafesi ${eqDistanceR.toFixed(2)}R (0.5R altı); T1 kârı küçük — boyutu küçük tut.` : undefined,
     context.regime.tradeability === "caution" ? context.regime.summary : undefined,
     !smtAligned ? "SMT (correlated pair divergence) yok; en güçlü kurumsal teyit eksik." : undefined,
     ...plan.planWarnings
@@ -1767,7 +1767,7 @@ function crtChecklist(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup
     checklistItem("Manipulation", setup.manipulation ? "pass" : "fail", setup.manipulation ? `${anchor.spec.rangeTf.toUpperCase()} CRT ${setup.direction === "short" ? "high" : "low"} alındı: ${formatPrice(setup.manipulation.level)}. ${setup.raidClosed ? "C2 range içinde kapandı → Candle 3." : "C2 henüz kapanmadı (sadece Candle 3 işlenir)."}` : `${anchor.spec.rangeTf.toUpperCase()} CRT ${setup.direction === "short" ? "high" : "low"} alınması bekleniyor.`),
     checklistItem("ChoCH / Just", setup.choch ? "pass" : "fail", setup.choch ? `${anchor.spec.confirmTf} kapanış ${formatPrice(setup.choch.level)} seviyesini kırdı.` : `${anchor.spec.confirmTf} kapanışla kırılma bekleniyor.`),
     checklistItem("Entry", setup.plan.entryStatus === "confirmed" ? "pass" : "neutral", setup.plan.entryStatus === "confirmed" ? `${formatPrice(setup.plan.entry)} ${setup.plan.entrySource} entry aktif.` : "ChoCH kapanışı gelmeden entry yok."),
-    checklistItem("T2 DOL RR", setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "fail", `T1 EQ ${formatPrice(setup.plan.targets[0])}: %50 kâr, kalan stop BE (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}). T2 DOL ${formatPrice(setup.plan.targets[1])}: net RR ${formatR(setup.plan.rr)}.`),
+    checklistItem("T2 DOL RR", setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "fail", `T1 EQ ${formatPrice(setup.plan.targets[0])}: %50 kâr, kalan stop yerinde (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}). T2 DOL ${formatPrice(setup.plan.targets[1])}: net RR ${formatR(setup.plan.rr)}.`),
     checklistItem("POI", setup.poi ? "pass" : "neutral", setup.poi ? `${setup.poi.label} ${formatPrice(setup.poi.low)}-${formatPrice(setup.poi.high)} kalite bonusu.` : "FVG/OB yok; CRT yine ChoCH kapanışıyla geçerli olabilir."),
     checklistItem("CRT Bias / DOL", bias.direction === direction ? "pass" : "neutral", bias.summary),
     checklistItem("Premium / Discount", pdAligned ? "pass" : "fail", `Entry CRT range ${crtZone}; ${expectedPd(direction)} olmalı (long discount, short premium) — hard gate.`),
@@ -1784,7 +1784,7 @@ function crtDecisionSummary(context: MarketContext, anchor: AnchorCtx, setup: Cr
     `${context.symbol} ${side} CRT: ${anchor.spec.rangeTf} range ${formatPrice(anchor.range.low)}-${formatPrice(anchor.range.high)}.`,
     setup.manipulation ? `Manipulation ${formatPrice(setup.manipulation.level)} seviyesinde tamam.` : "Manipulation bekleniyor.",
     setup.choch ? `${anchor.spec.confirmTf} dağılım kapanışı ${formatPrice(setup.choch.level)} iç yapısını kırdı.` : `${anchor.spec.confirmTf} iç yapı kapanışı bekleniyor.`,
-    `Plan ${formatPrice(setup.plan.entry)} giriş, ${formatPrice(setup.plan.stopLoss)} stop; T1 EQ ${formatPrice(setup.plan.targets[0])}'da %50 kâr ve kalan stop BE'ye, T2 DOL ${formatPrice(setup.plan.targets[1])}.`,
+    `Plan ${formatPrice(setup.plan.entry)} giriş, ${formatPrice(setup.plan.stopLoss)} stop; T1 EQ ${formatPrice(setup.plan.targets[0])}'da %50 kâr (kalan stop yerinde), T2 DOL ${formatPrice(setup.plan.targets[1])}.`,
     `Grade ${grade}, DOL net RR ${formatR(setup.plan.rr)}.`,
     ...riskWarnings
   ].join(" ");
@@ -1971,7 +1971,7 @@ function evidenceFor(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup)
       }
     },
     { id: "entry", label: "Entry", status: setup.plan.entryStatus === "confirmed" ? "pass" : "fail", detail: typeof setup.retestIndex === "number" ? setup.entryModel1 ? `Giriş A: Model #1 mumu C3 içinde gövdeyle kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)} (retest beklenmedi).` : setup.entryAtClose ? `Retest mumu işlem yönünde kapandı; giriş kapanıştan ${formatPrice(setup.plan.entry)}.` : `ChoCH sonrası ${formatPrice(setup.plan.entry)} retest entry görüldü.` : setup.choch ? `ChoCH kapandı; ${formatPrice(setup.plan.entry)} giriş seviyesine retest teması ve ardından işlem yönünde mum kapanışı bekleniyor (kapanış gelmeden işlem yok).` : "ChoCH kapanışı gelmeden entry yok.", timeframe: anchor.spec.confirmTf, candleIndex: setup.retestIndex ?? setup.choch?.candleIndex, time: (anchor.liveConfirmCandles[setup.retestIndex ?? setup.choch?.candleIndex ?? -1]?.time ?? 0) + (setup.entryAtClose ? confirmDurationMs(anchor.spec.confirmTf) : 0) || undefined, price: setup.plan.entry, ...(setup.entryAtClose ? { metadata: { atClose: true, entryModel: setup.entryModel1 ? "A" : "B" } } : typeof setup.retestIndex === "number" ? { metadata: { entryModel: "B" } } : {}) },
-    { id: "eq-management", label: "T1 EQ (%50)", status: "neutral", detail: `T1 EQ ${formatPrice(setup.plan.targets[0])}: pozisyonun %50'si burada kapanır, kalan stop break-even'a çekilir (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
+    { id: "eq-management", label: "T1 EQ (%50)", status: "neutral", detail: `T1 EQ ${formatPrice(setup.plan.targets[0])}: pozisyonun %50'si burada kapanır, kalan yarım orijinal stopla T2'ye koşar (EQ RR ${formatR(setup.plan.extensionRR ?? 0)}).`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[0] },
     { id: "dol-target", label: "T2 DOL / TP", status: setup.plan.rr >= (setup.plan.minimumRR ?? DEFAULT_EXIT_MINIMUM_RR) ? "pass" : "warning", detail: `T2 DOL ${formatPrice(setup.plan.targets[1])}: kalan %50 burada kapanır, DOL net RR ${formatR(setup.plan.rr)}.`, timeframe: anchor.spec.rangeTf, price: setup.plan.targets[1] }
   ];
 }
@@ -2084,7 +2084,7 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
 // Master §6: derive the CRT lifecycle state from the setup facts + realized outcome.
 function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeStatus: SignalOutcome["status"]): CrtState {
   if (outcomeStatus === "tp2") return "COMPLETED";
-  // tp1 = T1 taken at EQ and the rest closed at break-even; breakeven = the old dol-be scratch.
+  // tp1 = T1 taken at EQ and the rest closed before T2 (stop; old model: break-even); breakeven = the old dol-be scratch.
   if (outcomeStatus === "tp1" || outcomeStatus === "breakeven") return "COMPLETED";
   if (stage === "invalidated" || outcomeStatus === "stopped") return "INVALIDATED";
   if (outcomeStatus === "open") return "TARGETING_MIDPOINT";
@@ -2172,7 +2172,7 @@ export const crtStrategy: StrategyModule = {
     useExecutionCosts: true,
     slippageStress: "normal",
     noAutoExecution: true,
-    exitModel: "eq-partial-be"
+    exitModel: "eq-partial"
   },
   scan(input: StrategyInput): StrategyResult {
     // SMT-only data (DXY, silver, ES, YM) is a partner, never a setup.

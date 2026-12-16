@@ -40,11 +40,11 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
   let exitCandleIndex: number | undefined;
   const afterEntry = tracked.slice(entryIndex);
 
-  // CRT exit model (owner decision 2026-12-07, CRT Secrets "always take profit at the 50%"): at EQ
-  // (targets[0], T1) half the position closes and the stop of the other half moves to entry; that
-  // half runs to DOL (targets[1], T2). After EQ a return to entry ends the trade as "tp1" (T1 taken,
-  // rest scratched), never the original -1R stop. Same rule as runtimeReplay ("eq-partial-be").
-  let beArmed = false;
+  // CRT exit model (CRT Secrets "always take profit at the 50%"; owner decision 2026-12-16 after the
+  // long tests: no break-even): at EQ (targets[0], T1) half the position closes; the other half keeps
+  // the ORIGINAL stop and runs to T2 (targets[1]). After EQ a stop ends the trade as "tp1" (T1 taken,
+  // rest stopped: 0.5 × EQ R − 0.5). Same rule as runtimeReplay ("eq-partial", the default).
+  let t1Taken = false;
   for (let index = 0; index < afterEntry.length; index += 1) {
     const candle = afterEntry[index];
     const highR = rAtPrice(direction, plan.entry, risk, executableHigh(candle, direction === "short" ? "buy" : "sell"));
@@ -52,7 +52,7 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
     maxFavorableR = Math.max(maxFavorableR, highR, lowR);
     maxAdverseR = Math.min(maxAdverseR, highR, lowR);
 
-    const effectiveStop = beArmed ? plan.entry : plan.stopLoss;
+    const effectiveStop = plan.stopLoss;
     const stopHit = direction === "short"
       ? executableHigh(candle, "buy") >= effectiveStop
       : executableLow(candle, "sell") <= effectiveStop;
@@ -64,7 +64,7 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
       : executableHigh(candle, "sell") >= plan.targets[0]);
 
     if (stopHit) {
-      status = beArmed ? "tp1" : "stopped";
+      status = t1Taken ? "tp1" : "stopped";
       exitCandleIndex = setupStartIndex + entryIndex + index;
       break;
     }
@@ -73,8 +73,8 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
       exitCandleIndex = setupStartIndex + entryIndex + index;
       break;
     }
-    // EQ reached: T1 — half closes, the stop of the rest moves to break-even, the rest runs to DOL.
-    if (eqTouched) beArmed = true;
+    // EQ reached: T1 — half closes, the rest keeps the original stop and runs to T2.
+    if (eqTouched) t1Taken = true;
   }
 
   const entryCandleIndex = setupStartIndex + entryIndex;
@@ -89,13 +89,13 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
     maxAdverseR: Math.min(0, safeMaxAdverse),
     candlesTracked: afterEntry.length,
     summary: status === "open"
-      ? beArmed
-        ? `T1 alındı: EQ'da %50 kâr, kalan yarım BE'de DOL'a koşuyor; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R.`
+      ? t1Taken
+        ? `T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R.`
         : `Entry tetiklendi; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R, adverse ${Math.min(0, safeMaxAdverse).toFixed(2)}R.`
       : status === "stopped"
         ? "Entry sonrası stop/invalidation görüldü."
         : status === "tp1"
-          ? "T1: EQ'da %50 kâr alındı; kalan yarım DOL öncesi BE'de kapandı."
+          ? "T1: EQ'da %50 kâr alındı; kalan yarım T2 öncesi orijinal stopta kapandı."
           : status === "tp2"
             ? "T1 EQ'da %50 + T2 DOL'da kalan yarım: hedef görüldü."
             : "Entry sonrası EQ (T1) görüldü."

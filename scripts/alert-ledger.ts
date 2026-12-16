@@ -5,6 +5,8 @@
 // every READY on 15m candles from the moment it was sent, under the exit rule the alert carried:
 //   "eq-partial-be" (2026-12-07): stop before EQ = −1R · EQ = half closed (T1), stop of the rest to
 //   entry · back to entry = 0.5 × EQ R · DOL = 0.5 × EQ R + 0.5 × DOL R.
+//   "eq-partial" (2026-12-16, default): EQ = half closed (T1), the rest keeps the original stop ·
+//   stop after EQ = 0.5 × EQ R − 0.5 · T2 = 0.5 × EQ R + 0.5 × T2 R.
 //   no field (older alerts, "dol-be"): stop before EQ = −1R · EQ then entry = 0R · DOL = full DOL R.
 // A candle that touches the stop and a target counts as the stop (conservative). Sends nothing.
 //   CLOUD_SCAN_URL=https://… npx tsx scripts/alert-ledger.ts --dir ledger
@@ -34,7 +36,7 @@ type AlertRecord = {
   rangeTf?: string;
   confirmTf?: string;
   entryType?: "A" | "B";
-  exitModel?: "eq-partial-be" | "dol-be";
+  exitModel?: "eq-partial" | "eq-partial-be" | "dol-be";
 };
 type LedgerEntry = AlertRecord & {
   result?: { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open"; r: number; mfeR: number; closedAt?: number; checkedAt: number };
@@ -49,7 +51,8 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
   const short = alert.direction === "short";
   const risk = Math.abs(alert.entry - alert.stopLoss);
   const [eq, dol] = [alert.targets[0], alert.targets[1] ?? alert.targets[0]];
-  const half = alert.exitModel === "eq-partial-be";
+  const half = alert.exitModel === "eq-partial-be" || alert.exitModel === "eq-partial";
+  const noBe = alert.exitModel === "eq-partial";
   const eqR = Math.abs(eq - alert.entry) / risk;
   const dolR = Math.abs(dol - alert.entry) / risk;
   const start = Math.floor(alert.sentAt / M15) * M15;
@@ -58,10 +61,10 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
   let mfe = 0;
   for (const candle of candles) {
     mfe = Math.max(mfe, (short ? alert.entry - candle.low : candle.high - alert.entry) / risk);
-    const stop = be ? alert.entry : alert.stopLoss;
+    const stop = be && !noBe ? alert.entry : alert.stopLoss;
     if (short ? candle.high >= stop : candle.low <= stop) {
       if (!be) return { status: "stopped", r: -1, mfeR: mfe, closedAt: candle.time, checkedAt: now };
-      return { status: half ? "tp1" : "breakeven", r: half ? 0.5 * eqR : 0, mfeR: mfe, closedAt: candle.time, checkedAt: now };
+      return { status: half ? "tp1" : "breakeven", r: half ? 0.5 * eqR - (noBe ? 0.5 : 0) : 0, mfeR: mfe, closedAt: candle.time, checkedAt: now };
     }
     if (short ? candle.low <= dol : candle.high >= dol) {
       return { status: "tp2", r: half ? 0.5 * eqR + 0.5 * dolR : dolR, mfeR: mfe, closedAt: candle.time, checkedAt: now };
@@ -70,11 +73,11 @@ export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()):
   }
   const last = candles.at(-1);
   const markR = last ? (short ? alert.entry - last.close : last.close - alert.entry) / risk : 0;
-  const running = be ? Math.max(0, markR) : Math.max(-1, markR);
+  const running = be && !noBe ? Math.max(0, markR) : Math.max(-1, markR);
   return { status: "open", r: be && half ? 0.5 * eqR + 0.5 * running : running, mfeR: mfe, checkedAt: now };
 }
 
-const STATUS_TR: Record<string, string> = { tp1: "T1 + BE", tp2: "DOL ✓", breakeven: "BE (0R)", stopped: "Stop", open: "açık" };
+const STATUS_TR: Record<string, string> = { tp1: "T1 alındı", tp2: "DOL ✓", breakeven: "BE (0R)", stopped: "Stop", open: "açık" };
 const iso = (time: number) => new Date(time).toISOString().slice(0, 16).replace("T", " ");
 
 // Server health from /api/health: is the 5-minute scan loop running, and did its last run work?
@@ -184,8 +187,9 @@ function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAl
     "# KOD CRT alarm defteri",
     "",
     "Telegram'a giden her alarm (otomatik, saatte bir; `scripts/alert-ledger.ts`). Sonuç, alarmın gönderildiği",
-    "çıkış kuralıyla 15m mumlardan. 2026-12-07'den itibaren (Romeo T1): EQ öncesi stop −1R; EQ'da %50 kâr,",
-    "kalan stop BE — girişe dönüş 0.5 × EQ R, DOL 0.5 × EQ R + 0.5 × DOL R. Daha eski alarmlar: EQ'da BE,",
+    "çıkış kuralıyla 15m mumlardan. 2026-12-16'dan itibaren: EQ öncesi stop −1R; EQ'da %50 kâr, kalan yarım",
+    "orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 × T2 R. 2026-12-07 → 12-16: kalan stop BE",
+    "(girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,",
     "tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.",
     "",
     healthLine(health, Date.now()),

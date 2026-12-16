@@ -9,6 +9,7 @@ function reasonText(reason: string) {
   if (reason === "dol-be") return "DOL tam çıkış (EQ'da BE)";
   if (reason === "eq-full") return "EQ tam çıkış";
   if (reason === "eq-then-be") return "EQ sonra BE";
+  if (reason === "eq-then-stop") return "T1 sonra stop";
   if (reason === "dol-missed") return "DOL gelmedi";
   if (reason === "stop-too-tight") return "Stop / risk problemi";
   if (reason === "no-follow-through") return "Momentum EQ'ya taşımadı";
@@ -83,7 +84,7 @@ export function BacktestView({ result, onRun, loading = false }: { result: Backt
       <div className="replay-head">
         <div>
           <h2>{replay ? `Son ${replay.availableDays.toFixed(0)} günün replay'i` : "Replay: son 1-2 ay, canlı kurallarla"}</h2>
-          <p className="muted">Motor geçmiş mumlarda canlı tarama gibi oynatılır; her READY canlı çıkış kuralıyla (T1 EQ %50 + BE, T2 DOL) puanlanır.</p>
+          <p className="muted">Motor geçmiş mumlarda canlı tarama gibi oynatılır; her READY canlı çıkış kuralıyla (T1 EQ'da %50, kalan stop yerinde, T2) puanlanır.</p>
         </div>
         <div className="actions">
           {replay && <button type="button" className="btn" onClick={runAiReview} disabled={aiLoading}>{aiLoading ? "AI okuyor…" : "AI yorumu"}</button>}
@@ -170,9 +171,9 @@ export function BacktestView({ result, onRun, loading = false }: { result: Backt
             {replay.reviewMeasurements ? (
               <>
                 <div>
-                  <span>EQ-RR (T1: EQ'da %50 kâr + kalan stop BE; T2 DOL'da)</span>
+                  <span>EQ-RR (T1: EQ'da %50 kâr, kalan stop yerinde; T2'de)</span>
                   <b>ort. {replay.reviewMeasurements.eqRr.mean.toFixed(2)}R, {replay.reviewMeasurements.eqRr.sample} işlem</b>
-                  <small>{replay.reviewMeasurements.eqRr.below1} işlem &lt;1R, {replay.reviewMeasurements.eqRr.below1_5} işlem &lt;1.5R: EQ çok yakınsa T1 kârı küçük kalır ve stop erken BE'ye gelir.</small>
+                  <small>{replay.reviewMeasurements.eqRr.below1} işlem &lt;1R, {replay.reviewMeasurements.eqRr.below1_5} işlem &lt;1.5R: EQ çok yakınsa T1 kârı küçük kalır.</small>
                 </div>
                 {replay.reviewMeasurements.unfilled && (
                   <div>

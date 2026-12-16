@@ -25,6 +25,7 @@ export type RuntimeReplayOutcomeReason =
   | "dol-be"
   | "eq-full"
   | "eq-then-be"
+  | "eq-then-stop"
   | "dol-missed"
   | "stop-too-tight"
   | "be-scratch"
@@ -51,7 +52,7 @@ export type RuntimeReplayTrade = {
   target: number;
   rr: number;
   // Entry→EQ mesafesinin riske oranı. Çıkış modeli Romeo T1/T2: EQ'da (T1) pozisyonun %50'si kapanır
-  // ve kalan yarının stop'u break-even'a çekilir; tp1 = 0.5 × eqRR, tp2 = 0.5 × eqRR + 0.5 × rr.
+  // kalan yarım orijinal stopla devam eder (2026-12-16); tp1 = 0.5 × eqRR − 0.5 (eski BE kayıtları 0.5 × eqRR), tp2 = 0.5 × eqRR + 0.5 × rr.
   eqRR: number;
   // Dolmayan/süresi geçen retest emrinin karşı-olgusu: ChoCH sonrası ilk mumun açılışından
   // girilseydi aynı stop/hedeflerle ne öderdi. %48 dolmama sızıntısının maliyet ölçümü.
@@ -318,10 +319,10 @@ export function performanceFromSignals(signals: TradingSignal[]): BacktestResult
     if (signal.outcome.status === "stopped") return -1;
     // Old dol-be journal entries: BE at EQ then scratched before DOL (~0R).
     if (signal.outcome.status === "breakeven") return 0;
-    // Exit (2026-12-07): T1 = half at EQ (managementRR), the rest at break-even (tp1) or DOL (tp2).
+    // Exit (2026-12-16): T1 = half at EQ (managementRR), the rest at the original stop (tp1) or T2 (tp2).
     const eqRR = signal.plan.managementRR ?? Math.min(signal.plan.rr, Math.max(0, signal.outcome.maxFavorableR));
     if (signal.outcome.status === "tp2") return 0.5 * eqRR + 0.5 * signal.plan.rr;
-    return 0.5 * eqRR;
+    return 0.5 * eqRR - 0.5;
   });
   const wins = returns.filter((value) => value > 0).length;
   const losses = returns.filter((value) => value < 0).length;

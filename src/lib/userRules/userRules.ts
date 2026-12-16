@@ -5,7 +5,7 @@ export type UserRules = {
   useExecutionCosts: boolean;
   slippageStress: "normal" | "high";
   minimumRR: number;
-  // CRT runs the whole position to DOL (stop to break-even at EQ); its READY gate is the DOL net RR.
+  // CRT: half at EQ (T1), the rest to T2 with the original stop; its READY gate is the T2 net RR.
   crtExitMinimumRR: number;
   minimumScore: number;
   maxDailyRiskPct: number;
