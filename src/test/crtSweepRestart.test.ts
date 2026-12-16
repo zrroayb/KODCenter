@@ -108,6 +108,14 @@ describe("Candle 3 beyond Candle 2's extreme voids the CRT", () => {
     expect(old.plan.stopLoss).toBeGreaterThan(1.018);
   });
 
+  it("a breach AFTER the entry keeps the filled trade (bug fix 2026-12-16, BNBUSD 1D)", () => {
+    // Entry fills on the retest, then a C3 candle pokes past C2's high (101.6) but stays under the stop.
+    const signal = scan({ after: [[99.7, 101.65, 99.6, 99.8]] });
+    expect(signal.outcome.entryTouched).toBe(true);
+    expect(signal.outcome.status).toBe("open");
+    expect(signal.crtAnchor?.rangeHigh).toBeCloseTo(1.01, 6);
+  });
+
   it("now: no READY from that C1/C2 pair; the stop of a valid setup sits at C2's own extreme", () => {
     expect(scan(SPIKE).stage).not.toBe("ready");
     const valid = scan({});

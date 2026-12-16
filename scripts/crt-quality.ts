@@ -138,7 +138,11 @@ const [input] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 const outIndex = process.argv.indexOf("--out");
 const sinceIndex = process.argv.indexOf("--since");
 const since = sinceIndex > 0 ? Date.parse(process.argv[sinceIndex + 1]) : 0;
-const markets = JSON.parse(readFileSync(input, "utf8")) as DemoMarket[];
+// crt-funnel --save writes one JSON line per market since 2026-12-08 (m5 left out when equal to m15);
+// older files are a single JSON array.
+const raw = readFileSync(input, "utf8");
+const savedRows = (raw.trimStart().startsWith("[") ? JSON.parse(raw) : raw.split("\n").filter(Boolean).map((line) => JSON.parse(line))) as Array<DemoMarket & { m5IsM15?: boolean }>;
+const markets: DemoMarket[] = savedRows.map(({ m5IsM15, ...market }) => (m5IsM15 ? { ...market, timeframes: { ...market.timeframes, m5: market.timeframes.m15 } } : market));
 const all = markets.flatMap(measure).filter((row) => row.c2Time >= since);
 const clean = all.filter(isClean);
 const weak = all.filter((row) => !isClean(row));

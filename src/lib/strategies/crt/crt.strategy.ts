@@ -2096,8 +2096,22 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite", (["yield", "yield-opposite", "yield-target"].includes(String(settings.staleRaid)) ? settings.staleRaid : "hold") as StaleRaidMode);
-  return anchor ? signalFromAnchor(context, settings, anchor) : undefined;
+  const voids = settings.c3BeyondC2 !== "allow";
+  const t2C1Open = settings.t2Target !== "opposite";
+  const staleRaid = (["yield", "yield-opposite", "yield-target"].includes(String(settings.staleRaid)) ? settings.staleRaid : "hold") as StaleRaidMode;
+  const anchor = buildAnchorCtx(context, spec, voids, t2C1Open, staleRaid);
+  const signal = anchor ? signalFromAnchor(context, settings, anchor) : undefined;
+  if (!voids || !anchor) return signal;
+  // Bug fix 2026-12-16 (BNBUSD 1D long, 16 Dec): the raid-level C3-beyond-C2 skip ignores the entry,
+  // so a trade that FILLED inside C3 vanished (site, exit warnings) once C3 later traded past C2's
+  // extreme. The rule voids the CRT only when the breach comes BEFORE the entry; after it the breach
+  // only matters for the stop (at C2's extreme). The setup itself already checks the breach up to the
+  // entry (crtC3BeyondC2Index), so re-read the pair without the raid-level skip and keep it when its
+  // entry filled, it is still open and not invalidated.
+  const kept = buildAnchorCtx(context, spec, false, t2C1Open, staleRaid);
+  if (!kept?.raid || (anchor.raid && kept.raid.time === anchor.raid.time && kept.range.high === anchor.range.high && kept.range.low === anchor.range.low)) return signal;
+  const filled = signalFromAnchor(context, settings, kept);
+  return filled && filled.outcome.entryTouched && filled.outcome.status === "open" && filled.stage !== "invalidated" ? filled : signal;
 }
 
 const STAGE_RANK: Record<string, number> = { ready: 0, watch: 1, missed: 2, invalidated: 3 };
