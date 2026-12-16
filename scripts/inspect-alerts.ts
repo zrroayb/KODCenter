@@ -140,7 +140,6 @@ async function main() {
   // above), the nearest old D/W/M high/low, and the engine's verdict. "HATA" = inside an FVG but the
   // engine says no key level.
   out("", "## Key level denetimi (her CRT)", "", "| Sembol | Anchor | Yön | Süpürülen C1 ucu | İçinde olduğu FVG'ler | En yakın eski D/W/M ucu | Motor | Durum |", "|---|---|---|---|---|---|---|---|");
-  let auditErrors = 0;
   for (const context of lastContexts.filter((item) => wanted.includes(item.symbol))) {
     for (const signal of crtStrategy.scan({ context, settings }).signals) {
       const anchor = signal.crtAnchor;
@@ -165,12 +164,13 @@ async function main() {
         }
       }
       const noKey = signal.governance.blockers.some((item) => item.startsWith("Key level yok"));
-      const status = inside.length && noKey ? "HATA" : "ok";
-      if (status === "HATA") auditErrors += 1;
+      // Since 2026-12-12 (Romeo "Key levels that actually work") an FVG alone is NOT a key level, so an
+      // FVG without a key level is expected, not an error.
+      const status = inside.length && noKey ? "yalnız FVG (key level değil)" : "ok";
       out(`| ${signal.symbol} | ${anchor.rangeTf}→${anchor.confirmTf} | ${signal.direction} | ${px(swept)} | ${inside.join(", ") || "—"} | ${nearest || "—"} | ${noKey ? "key level YOK" : "key level var"} | ${status} |`);
     }
   }
-  out("", auditErrors ? `**${auditErrors} HATA: FVG içinde olduğu halde key level yok denmiş.**` : "Key level denetimi: FVG içinde olup reddedilen CRT yok.");
+  out("", "Not: 2026-12-12'den beri FVG tek başına key level değil (Romeo).");
   // The LIVE path, exactly as scripts/cloud-scan.ts runs it (full loader candles + Date.now() for the
   // stale-data check + scanContexts/alertableReadySignals): a READY above that is missing here explains
   // a "the engine says READY but no alert came" gap.
