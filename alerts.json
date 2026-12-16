@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.7509819756983946,
+   "r": 0.8037884071803518,
    "mfeR": 1.2835431885760413,
-   "checkedAt": 1797437312254
+   "checkedAt": 1797437890327
   }
  },
  {
@@ -316,9 +316,38 @@
   "lastSeenAt": 1797415332564,
   "result": {
    "status": "open",
-   "r": -0.7450236966824649,
+   "r": -0.7649289099526052,
    "mfeR": 0.3298578199052146,
-   "checkedAt": 1797437312257
+   "checkedAt": 1797437890329
   }
+ },
+ {
+  "dedupeKey": "exit|ready-alert-v5|crt|NAS100|short|1w|27137|25028",
+  "setupKey": "crt|NAS100|short|1w|standard|27137|25028|125:27793",
+  "signalId": "NAS100-short-1797415200000-crt-1w",
+  "symbol": "NAS100",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1797437676088,
+  "createdAt": 1797437675456,
+  "entry": 26887,
+  "stopLoss": 27847.810714285715,
+  "targets": [
+   26082.25,
+   25504.25
+  ],
+  "rr": 1.4190078409832365,
+  "reasons": [
+   "Hedef iptal riski: ters SMT (ES) + 26,363 swing high üstünde kapanış (ters MSS). Kaynak kuralı: DOL hedefi iptal — çıkışı/korumayı değerlendir."
+  ],
+  "alertKind": "exit",
+  "rangeTf": "1w",
+  "confirmTf": "4h",
+  "entryType": "B",
+  "exitModel": "eq-partial-be",
+  "currentStage": "ready",
+  "lastSeenAt": 1797437676088
  }
 ]
