@@ -201,11 +201,12 @@ export type CrtReportSummary = {
   bySymbol: Array<{ symbol: string; n: number; score: number | null; wrong: number; targetShare: number | null }>;
   misses: CrtReportBox[]; // not fully correct, newest first
   scored: number; // boxes in the detection score (tükendi excluded)
-  // Trades: boxes whose entry filled, with the realized R (live exit: T1 at EQ 50% + BE, T2 at DOL).
+  // Trades: boxes whose entry filled, with the realized R (live exit: T1 at EQ 50%, rest keeps its stop to T2).
   trades: { filled: number; closed: number; wins: number; losses: number; totalR: number | null; avgR: number | null; winShare: number | null; notFilled: number };
   byReason: Array<{ label: string; count: number; totalR: number | null; avgR: number | null }>;
   rules: Array<{ label: string; ok: number; failed: number; failedStopped: number }>;
   openMarket: CountRow[];
+  running: CrtReportBox[]; // running trades (entry filled, result still open), newest first
   all: CrtReportBox[]; // every box, newest first
 };
 
@@ -345,6 +346,7 @@ export function summarizeCrtReport(boxes: CrtReportBox[]): CrtReportSummary {
       failedStopped: boxes.filter((box) => box.uymayanKurallar.includes(label) && box.sonuc === "Stop önce kırıldı").length
     })).filter((row) => row.ok + row.failed > 0),
     openMarket: counts(boxes.filter((box) => box.openMarketCrt), OPENMARKET_CRT, (box) => box.openMarketCrt),
+    running: boxes.filter((box) => box.giris === "Doldu" && box.sonuc === "Açık").reverse(),
     all: [...boxes].reverse()
   };
 }

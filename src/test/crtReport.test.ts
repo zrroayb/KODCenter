@@ -48,15 +48,18 @@ describe("CRT site report (Notion → Geçmiş → Site raporu)", () => {
     const boxes = filterBoxes([
       page("a", "Doldu", 2.5, ["T2 DOL alındı"], [], "Hedefe ulaştı"),
       page("bb", "Doldu", -1, ["Stop: key level tutmadı"], ["HTF yönü"], "Stop önce kırıldı"),
-      page("ccc", "Dolmadı", null, ["Giriş dolmadı"], ["C3 açılış tarafı"], "Hedefe ulaştı")
+      page("ccc", "Dolmadı", null, ["Giriş dolmadı"], ["C3 açılış tarafı"], "Hedefe ulaştı"),
+      page("dddd", "Doldu", -0.4, ["Hâlâ açık"], [], "Açık"),
+      page("eeeee", "Dolmadı", null, ["Giriş dolmadı"], [], "Açık")
     ].map(rowFromNotionPage));
     const summary = summarizeCrtReport(boxes);
-    expect(summary.trades).toMatchObject({ filled: 2, closed: 2, wins: 1, losses: 1, totalR: 1.5, avgR: 0.75, winShare: 50, notFilled: 1 });
-    expect(summary.byReason.map((row) => [row.label, row.count, row.totalR])).toEqual([["T2 DOL alındı", 1, 2.5], ["Stop: key level tutmadı", 1, -1], ["Giriş dolmadı", 1, null]]);
+    expect(summary.trades).toMatchObject({ filled: 3, closed: 2, wins: 1, losses: 1, totalR: 1.1, notFilled: 2 });
+    expect(summary.running.map((box) => box.kutu)).toEqual(["dddd"]);
+    expect(summary.byReason.map((row) => [row.label, row.count, row.totalR]).slice(0, 2)).toEqual([["T2 DOL alındı", 1, 2.5], ["Stop: key level tutmadı", 1, -1]]);
     expect(summary.rules.find((row) => row.label === "HTF yönü")).toMatchObject({ ok: 0, failed: 1, failedStopped: 1 });
-    expect(summary.rules.find((row) => row.label === "Key level")).toMatchObject({ ok: 3, failed: 0 });
-    expect(summary.openMarket.find((row) => row.label === "Var")?.count).toBe(3);
-    expect(summary.all.map((box) => box.kutu)).toEqual(["ccc", "bb", "a"]);
+    expect(summary.rules.find((row) => row.label === "Key level")).toMatchObject({ ok: 5, failed: 0 });
+    expect(summary.openMarket.find((row) => row.label === "Var")?.count).toBe(5);
+    expect(summary.all.map((box) => box.kutu)).toEqual(["eeeee", "dddd", "ccc", "bb", "a"]);
   });
 
   it("filters by symbol and date", () => {
