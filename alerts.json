@@ -73,9 +73,9 @@
   "lastSeenAt": 1796677019769,
   "result": {
    "status": "open",
-   "r": 0.6390734554531762,
+   "r": 0.7166770676553713,
    "mfeR": 1.2835431885760413,
-   "checkedAt": 1797343129404
+   "checkedAt": 1797404356321
   }
  },
  {
@@ -250,5 +250,35 @@
   "exitModel": "eq-partial-be",
   "currentStage": "watch",
   "lastSeenAt": 1797033836689
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|BNBUSD|long|1d|452.31|429.56",
+  "setupKey": "crt|BNBUSD|long|1d|standard|452.31|429.56|763:417.57",
+  "signalId": "BNBUSD-long-1797375600000-crt-1d",
+  "symbol": "BNBUSD",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 82,
+  "sentAt": 1797379333157,
+  "createdAt": 1797379332558,
+  "entry": 423.55,
+  "stopLoss": 416.07,
+  "targets": [
+   440.935,
+   449.18
+  ],
+  "rr": 2.60675381263616,
+  "reasons": [
+   "1D C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial-be",
+  "currentStage": "watch",
+  "lastSeenAt": 1797379333157
  }
 ]
