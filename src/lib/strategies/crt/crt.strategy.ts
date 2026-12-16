@@ -306,9 +306,22 @@ function firstSweepIndex(closed: Candle[], rangeIndex: number, range: DealingRan
 // Before this, the oldest-first scan held the spent raid and the newer CRT the chart shows was never read
 // (ETHUSD 1D 2026-12-13: spent long C1 10 Dec / C2 11 Dec hid the short C1 11 Dec / C2 12 Dec).
 // Default (hold): the oldest still-active raid is read, as before 2026-12-14.
-export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, options: { c3VoidsBeyondC2?: boolean; staleRaidYields?: boolean } = {}): { range: DealingRange; raid?: AnchorRaid } {
+// Measurement only (2026-12-16, owner "genel ölç"): two narrower yields. "yield-opposite" (A) lets the
+// newer raid through only when it points the other way from the spent one; "yield-target" (B) only
+// when a closed candle after the spent raid's C2 reached that raid's EQ (T1). Otherwise hold.
+export type StaleRaidMode = "hold" | "yield" | "yield-opposite" | "yield-target";
+export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, options: { c3VoidsBeyondC2?: boolean; staleRaidYields?: boolean; staleRaid?: StaleRaidMode } = {}): { range: DealingRange; raid?: AnchorRaid } {
   const c3VoidsBeyondC2 = options.c3VoidsBeyondC2 !== false;
-  const staleRaidYields = options.staleRaidYields === true;
+  const staleMode: StaleRaidMode = options.staleRaid ?? (options.staleRaidYields === true ? "yield" : "hold");
+  const staleRaidYields = staleMode !== "hold";
+  let staleIndex = -1;
+  // May a newer raid replace the spent (stale) one under the selected mode?
+  const newerAllowed = (candidate: AnchorRaid): boolean => {
+    if (!stale || staleMode === "yield") return true;
+    if (staleMode === "yield-opposite") return candidate.direction !== stale.raid.direction;
+    const eq = stale.range.midpoint;
+    return closed.slice(staleIndex + 1).some((candle) => (stale!.raid.direction === "short" ? candle.low <= eq : candle.high >= eq));
+  };
   let stale: { range: DealingRange; raid: AnchorRaid } | undefined;
   const hasExplicitState = rangeCandles.some((candle) => typeof candle.closed === "boolean");
   const last = rangeCandles.at(-1);
@@ -346,9 +359,13 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
       const found = { range, raid: { ...raid, level } };
       // C3 = closed[raidIndex + 1] already closed: the raid's tradable window is over.
       if (staleRaidYields && closed[raidIndex + 1]) {
-        stale ??= found;
+        if (!stale) {
+          stale = found;
+          staleIndex = raidIndex;
+        }
         continue;
       }
+      if (!newerAllowed(found.raid)) return stale!;
       return found;
     }
   }
@@ -360,19 +377,19 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
       const respected = closed.slice(rangeIndex + 1).every((candle) => candle.high <= range.high && candle.low >= range.low);
       if (!respected) break;
       const raid = raidFromPair(range, forming, false);
-      if (raid) return { range, raid };
+      if (raid) return newerAllowed(raid) ? { range, raid } : stale!;
     }
   }
   if (stale) return stale;
   return { range: rangeFromCandle(closed[n - 1], spec) };
 }
 
-function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false, staleRaidYields = false): AnchorCtx | undefined {
+function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false, staleRaid: StaleRaidMode = "hold"): AnchorCtx | undefined {
   const rangeCandles = rangeCandlesFor(context, spec);
   const confirmCandles = confirmCandlesFor(context, spec);
   if (rangeCandles.length < 2 || confirmCandles.length < 20) return undefined;
   const liveConfirmCandles = liveConfirmCandlesFor(context, spec);
-  const { range, raid } = detectAnchorRaid(rangeCandles, spec, { c3VoidsBeyondC2, staleRaidYields });
+  const { range, raid } = detectAnchorRaid(rangeCandles, spec, { c3VoidsBeyondC2, staleRaid });
   const swings = detectSwingPoints(confirmCandles, 3);
   const ranges = confirmCandles.slice(-20).map((candle) => candle.high - candle.low);
   return {
@@ -2079,7 +2096,7 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite", settings.staleRaid === "yield");
+  const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 !== "allow", settings.t2Target !== "opposite", (["yield", "yield-opposite", "yield-target"].includes(String(settings.staleRaid)) ? settings.staleRaid : "hold") as StaleRaidMode);
   return anchor ? signalFromAnchor(context, settings, anchor) : undefined;
 }
 

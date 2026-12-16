@@ -112,7 +112,9 @@ type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not
 // "eq-partial" = LIVE rule since 2026-12-07 (Romeo T1: half closed at EQ, stop of the rest to entry,
 // rest to DOL); "dol-be" = live 2026-09-27 → 12-07 (all to DOL, stop to entry once EQ printed);
 // "eq-full" = everything closed at EQ.
-type ExitModel = "dol-be" | "eq-partial" | "eq-full";
+// "eq-partial-nobe": half at EQ, the rest keeps the ORIGINAL stop to T2 (no break-even);
+// "t2-only": no partial, no break-even, the whole position to T2 or the stop (measurement, 2026-12-16).
+type ExitModel = "dol-be" | "eq-partial" | "eq-full" | "eq-partial-nobe" | "t2-only";
 function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number, exit: ExitModel = "eq-partial"): Outcome {
   const { entry, stopLoss, targets, riskDistance } = signal.plan;
   const short = signal.direction === "short";
@@ -122,16 +124,21 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   const start = atClose ? 0 : candles.findIndex((candle) => candle.low <= entry && candle.high >= entry);
   if (start < 0) return { status: "not-filled", r: 0 };
   let be = false;
+  const noBe = exit === "eq-partial-nobe" || exit === "t2-only";
+  const halfAtEq = exit === "eq-partial" || exit === "eq-partial-nobe";
   const eqR = Math.abs(targets[0] - entry) / riskDistance;
   const dolR = Math.abs(targets[1] - entry) / riskDistance;
   // eq-partial: half is banked at EQ, so a later scratch/DOL only moves the other half.
-  const banked = () => (exit === "eq-partial" && be ? 0.5 * eqR : 0);
-  const runner = exit === "eq-partial" && be ? 0.5 : 1;
+  const banked = () => (halfAtEq && be ? 0.5 * eqR : 0);
+  const runner = halfAtEq && be ? 0.5 : 1;
   for (const candle of candles.slice(start)) {
-    const stop = be ? entry : stopLoss;
-    if (short ? candle.high >= stop : candle.low <= stop) return be ? { status: exit === "eq-partial" ? "tp1" : "breakeven", r: banked() } : { status: "stopped", r: -1 };
+    const stop = be && !noBe ? entry : stopLoss;
+    if (short ? candle.high >= stop : candle.low <= stop) {
+      if (noBe) return be && halfAtEq ? { status: "tp1", r: banked() - 0.5 } : { status: "stopped", r: -1 };
+      return be ? { status: exit === "eq-partial" ? "tp1" : "breakeven", r: banked() } : { status: "stopped", r: -1 };
+    }
     if (exit === "eq-full" && (short ? candle.low <= targets[0] : candle.high >= targets[0])) return { status: "tp1", r: eqR };
-    if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: exit === "eq-partial" ? 0.5 * eqR + 0.5 * dolR : dolR };
+    if (short ? candle.low <= targets[1] : candle.high >= targets[1]) return { status: "tp2", r: halfAtEq ? 0.5 * eqR + 0.5 * dolR : dolR };
     if (short ? candle.low <= targets[0] : candle.high >= targets[0]) be = true;
   }
   const last = candles.at(-1);
@@ -361,7 +368,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome; noBe: Outcome; t2Only: Outcome };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -382,6 +389,8 @@ async function main() {
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
       dolBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "dol-be"),
       eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
+      noBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial-nobe"),
+      t2Only: outcomeFromFill(signal, m15, fillTime, 96 * factor, "t2-only"),
       mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
       tags: {
         "Varlık sınıfı": cluster,
@@ -435,7 +444,9 @@ async function main() {
     lines.push("", "### Çıkış modeli (aynı girişler)", "", "| Model | Toplam R | Ortalama R | Zararlı işlem |", "|---|---|---|---|",
       `| EQ'da yarım + BE, kalan DOL (Romeo T1, canlı) | ${exitTotal((row) => row.fill).toFixed(2)} | ${(exitTotal((row) => row.fill) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.fill)} |`,
       `| DOL + EQ'da BE (eski) | ${exitTotal((row) => row.dolBe).toFixed(2)} | ${(exitTotal((row) => row.dolBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.dolBe)} |`,
-      `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`);
+      `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`,
+      `| EQ'da yarım, BE yok (kalan orijinal stopla T2) | ${exitTotal((row) => row.noBe).toFixed(2)} | ${(exitTotal((row) => row.noBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.noBe)} |`,
+      `| Kâr alma yok, BE yok (tamamı T2 ya da stop) | ${exitTotal((row) => row.t2Only).toFixed(2)} | ${(exitTotal((row) => row.t2Only) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.t2Only)} |`);
     lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {
       const plan = row.signal.plan;

@@ -37,6 +37,10 @@ describe("CRT spent raid does not shadow a newer CRT", () => {
     expect(range.low).toBe(1410.55);
   });
 
+  it("yield-opposite (measurement A) lets the newer CRT through when it points the other way", () => {
+    expect(detectAnchorRaid(candles, spec, { staleRaid: "yield-opposite" }).raid?.direction).toBe("short");
+  });
+
   it("holds the older active raid by default (2026-12-15)", () => {
     const { range, raid } = detectAnchorRaid(candles, spec);
     expect(raid?.direction).toBe("long");
