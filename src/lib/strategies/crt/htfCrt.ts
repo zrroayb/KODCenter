@@ -23,7 +23,7 @@ export type HtfCrtRead = {
 const ORDER: HtfCrtTimeframe[] = ["1d", "1w", "1M"];
 const RANK: Record<string, number> = { "4h": 0, "1d": 1, "1w": 2, "1M": 3 };
 
-function htfCandles(context: MarketContext, timeframe: HtfCrtTimeframe): Candle[] {
+export function htfCandles(context: MarketContext, timeframe: HtfCrtTimeframe): Candle[] {
   if (timeframe === "1d") return context.timeframes.daily;
   if (timeframe === "1w") return context.timeframes.weekly;
   return context.timeframes.monthly;

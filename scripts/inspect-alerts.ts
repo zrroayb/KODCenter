@@ -13,6 +13,7 @@ import { detectFairValueGaps, detectPlainFairValueGaps } from "../src/lib/intell
 import { MARKET_SYMBOLS } from "../src/lib/ict/symbolSpec";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
+import { htfCandles, readCrtCycle, type HtfCrtTimeframe } from "../src/lib/strategies/crt/htfCrt";
 import { alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
 import { defaultRules } from "../src/lib/userRules/defaultRules";
 
@@ -135,6 +136,26 @@ async function main() {
       out(`| ${signal.symbol} | ${signal.crtAnchor.rangeTf}→${signal.crtAnchor.confirmTf} | ${signal.direction} | ${signal.stage} | ${px(signal.plan.entry)} (${signal.plan.entryStatus}) | ${signal.outcome?.status ?? "-"}: ${(signal.outcome?.summary ?? "").replace(/\|/g, "/").slice(0, 90)} | ${blockers} |`);
     }
   }
+  // CRT cell scan (2026-12-16, owner: "the daily check must catch every CRT I see"): every symbol ×
+  // 1D/1W/1M read with the CHART's definition (readCrtCycle: last closed = C2, C1 up to 6 back, C3
+  // forming and not spent) next to what the engine reads for that range TF. "FARKLI" = a live CRT on
+  // the chart that the engine does not read the same way (missed or another C1/direction).
+  out("", "## CRT hücre taraması (grafik tanımı ↔ motor)", "", "| Sembol | TF | Grafikte CRT | C1 high / low | Motor | Durum |", "|---|---|---|---|---|---|");
+  let cellDiffs = 0;
+  for (const context of lastContexts.filter((item) => wanted.includes(item.symbol))) {
+    const signals = crtStrategy.scan({ context, settings }).signals;
+    for (const tf of ["1d", "1w", "1M"] as HtfCrtTimeframe[]) {
+      const read = readCrtCycle(htfCandles(context, tf));
+      const engine = signals.find((signal) => signal.crtAnchor?.rangeTf === tf && signal.crtAnchor.raidActive);
+      const chart = read.direction ? `${read.direction} (canlı)` : read.spent ? `tükendi (${read.spent === "target" ? "hedef alındı" : "C2 ucu aşıldı"})` : "yok";
+      const engineText = engine ? `${engine.direction}, C1 ${px(engine.crtAnchor!.rangeHigh)} / ${px(engine.crtAnchor!.rangeLow)}, ${engine.stage}` : "raid yok";
+      const same = engine && read.c1 && engine.direction === read.direction && Math.abs(engine.crtAnchor!.rangeHigh - read.c1.high) < 1e-9 && Math.abs(engine.crtAnchor!.rangeLow - read.c1.low) < 1e-9;
+      const status = !read.direction ? "—" : same ? "aynı" : "FARKLI";
+      if (status === "FARKLI") cellDiffs += 1;
+      out(`| ${context.symbol} | ${tf} | ${chart} | ${read.c1 ? `${px(read.c1.high)} / ${px(read.c1.low)}` : "—"} | ${engineText} | ${status} |`);
+    }
+  }
+  out("", cellDiffs ? `**${cellDiffs} canlı CRT motorda farklı okunuyor ya da hiç okunmuyor.** Nedeni için yukarıdaki "Şu an motor ne diyor" engellerine bak.` : "Grafikteki her canlı CRT motorda aynı okunuyor.");
   // Key-level audit (2026-12-10, owner: "check the other pairs, no more FVG key-level mistakes"): for
   // every CRT with a raid, the swept C1 level, the plain FVGs it sits in (range TF and every D/W/M
   // above), the nearest old D/W/M high/low, and the engine's verdict. "HATA" = inside an FVG but the
