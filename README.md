@@ -6,8 +6,8 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-17 13:10 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 1200 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 11 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-17 18:28 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 1518 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 9 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
@@ -18,7 +18,7 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-16 16:14 | NAS100 | short | 1w | ÇIKIŞ UYARISI | | | | | | | | | |
-| 2026-12-16 10:02 | BNBUSD | long | 1d→1h | B | 8.7 | 426.62 | 416.07 | 440.935 | 449.18 | 1.70 | açık | 0.93 | 1.10 |
+| 2026-12-16 10:02 | BNBUSD | long | 1d→1h | B | 8.7 | 426.62 | 416.07 | 440.935 | 449.18 | 1.70 | açık | 1.60 | 1.90 |
 | 2026-12-16 00:02 | BNBUSD | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-12 00:03 | BTCUSD | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-10 19:00 | XRPUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
