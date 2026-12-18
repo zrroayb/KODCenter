@@ -317,9 +317,9 @@
   "lastSeenAt": 1797415332564,
   "result": {
    "status": "open",
-   "r": 1.4926540284360175,
+   "r": 1.1609004739336484,
    "mfeR": 2.007582938388624,
-   "checkedAt": 1797547780201
+   "checkedAt": 1797560546338
   }
  },
  {
@@ -350,5 +350,94 @@
   "exitModel": "eq-partial-be",
   "currentStage": "ready",
   "lastSeenAt": 1797437676088
+ },
+ {
+  "dedupeKey": "exit|ready-alert-v5|crt|NAS100|short|1M|28969|24977",
+  "setupKey": "crt|NAS100|short|1M|standard|28969|24977|na:na",
+  "signalId": "NAS100-short-1797397200000-crt-1M",
+  "symbol": "NAS100",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "D",
+  "score": 30,
+  "sentAt": 1797549060956,
+  "createdAt": 1797549059500,
+  "entry": 26322.5,
+  "stopLoss": 29104.817857142858,
+  "targets": [
+   26972.75,
+   24976.5
+  ],
+  "rr": 0.47951526259809096,
+  "reasons": [
+   "Hedef iptal riski: ters SMT (ES) + 26,770.5 swing high üstünde kapanış (ters MSS). Kaynak kuralı: DOL hedefi iptal — çıkışı/korumayı değerlendir."
+  ],
+  "alertKind": "exit",
+  "rangeTf": "1M",
+  "confirmTf": "1d",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1797549060956
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|SOLUSD|short|1d|56.22|52.97",
+  "setupKey": "crt|SOLUSD|short|1d|standard|56.22|52.97|772:58.65",
+  "signalId": "SOLUSD-short-1797548400000-crt-1d",
+  "symbol": "SOLUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 84,
+  "sentAt": 1797553259003,
+  "createdAt": 1797553258394,
+  "entry": 57.62,
+  "stopLoss": 59.05,
+  "targets": [
+   54.595,
+   52.97
+  ],
+  "rr": 2.5144508670520227,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1797553259003
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v5|crt|BNBUSD|short|1d|437.27|416.11",
+  "setupKey": "crt|BNBUSD|short|1d|standard|437.27|416.11|776:447.80",
+  "signalId": "BNBUSD-short-1797548400000-crt-1d",
+  "symbol": "BNBUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 81,
+  "sentAt": 1797553259695,
+  "createdAt": 1797553258297,
+  "entry": 445.8,
+  "stopLoss": 450.37642857142856,
+  "targets": [
+   426.69,
+   416.11
+  ],
+  "rr": 4.45954250597475,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1797553259695
  }
 ]
