@@ -6,24 +6,26 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-18 20:37 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 3087 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 11 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-19 00:32 UTC):** tarama açık, son koşu 1 dk önce (çıkış 0) · 3321 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 10 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
-**READY: 5 · sonuçlanan 4 · DOL 0 / T1+BE 1 / BE 0 / stop 3 · toplam -2.59R · ortalama -0.65R**
+**READY: 7 · sonuçlanan 4 · DOL 0 / T1+BE 1 / BE 0 / stop 3 · toplam -2.59R · ortalama -0.65R**
 
 > 26 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-18 23:05 | SOLUSD | short | 1d→1h | B | 8.8 | 57.25 | 58.83200302124023 | 54.552635192871094 | 53.00337600708008 | 2.10 | açık | -0.66 | 0.00 |
+| 2026-12-18 21:00 | SOLUSD | short | 1d→1h | B | 8.7 | 57.33 | 59.05 | 54.595 | 52.97 | 2.01 | açık | -0.56 | 0.14 |
 | 2026-12-18 08:31 | BNBUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-18 08:31 | SOLUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-18 00:20 | BNBUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-18 00:20 | SOLUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-17 23:11 | NAS100 | short | 1M | ÇIKIŞ UYARISI | | | | | | | | | |
 | 2026-12-16 16:14 | NAS100 | short | 1w | ÇIKIŞ UYARISI | | | | | | | | | |
-| 2026-12-16 10:02 | BNBUSD | long | 1d→1h | B | 8.7 | 426.62 | 416.07 | 440.935 | 449.18 | 1.70 | açık | 1.50 | 2.01 |
+| 2026-12-16 10:02 | BNBUSD | long | 1d→1h | B | 8.7 | 426.62 | 416.07 | 440.935 | 449.18 | 1.70 | açık | 1.52 | 2.05 |
 | 2026-12-16 00:02 | BNBUSD | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-12 00:03 | BTCUSD | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-10 19:00 | XRPUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |

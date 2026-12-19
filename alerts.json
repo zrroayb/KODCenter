@@ -317,9 +317,9 @@
   "lastSeenAt": 1797415332564,
   "result": {
    "status": "open",
-   "r": 1.4973933649289068,
-   "mfeR": 2.007582938388624,
-   "checkedAt": 1797626244314
+   "r": 1.5163507109004726,
+   "mfeR": 2.054976303317534,
+   "checkedAt": 1797640326340
   }
  },
  {
@@ -499,5 +499,85 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1797582661201
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|SOLUSD|short|1d|56.22|52.97",
+  "setupKey": "crt|SOLUSD|short|1d|standard|56.22|52.97|751:58.65",
+  "signalId": "SOLUSD-short-1797624000000-crt-1d",
+  "symbol": "SOLUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 87,
+  "sentAt": 1797627658199,
+  "createdAt": 1797627657697,
+  "entry": 57.33,
+  "stopLoss": 59.05,
+  "targets": [
+   54.595,
+   52.97
+  ],
+  "rr": 2.009900990099011,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:2.01 · T1 EQ 1:1.21"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1797627658199,
+  "result": {
+   "status": "open",
+   "r": -0.5639534883720927,
+   "mfeR": 0.13953488372092734,
+   "checkedAt": 1797640326340
+  }
+ },
+ {
+  "dedupeKey": "ready-alert-v5|crt|SOLUSD|short|1d|56.10|53.00",
+  "setupKey": "crt|SOLUSD|short|1d|standard|56.10|53.00|749:58.43",
+  "signalId": "SOLUSD-short-1797631200000-crt-1d",
+  "symbol": "SOLUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 88,
+  "sentAt": 1797635159505,
+  "createdAt": 1797635159001,
+  "entry": 57.25,
+  "stopLoss": 58.83200302124023,
+  "targets": [
+   54.552635192871094,
+   53.00337600708008
+  ],
+  "rr": 2.097033824270437,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:2.10 · T1 EQ 1:1.27"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1797635159505,
+  "result": {
+   "status": "open",
+   "r": -0.6637155466219244,
+   "mfeR": 0,
+   "checkedAt": 1797640326340
+  }
  }
 ]
