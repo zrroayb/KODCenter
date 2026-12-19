@@ -316,10 +316,11 @@
   "currentStage": "ready",
   "lastSeenAt": 1797415332564,
   "result": {
-   "status": "open",
-   "r": 1.5163507109004726,
-   "mfeR": 2.054976303317534,
-   "checkedAt": 1797640326340
+   "status": "tp2",
+   "r": 1.7476303317535526,
+   "mfeR": 2.2398104265402816,
+   "closedAt": 1797640200000,
+   "checkedAt": 1797660937973
   }
  },
  {
@@ -534,10 +535,11 @@
   "currentStage": "ready",
   "lastSeenAt": 1797627658199,
   "result": {
-   "status": "open",
-   "r": -0.5639534883720927,
+   "status": "stopped",
+   "r": -1,
    "mfeR": 0.13953488372092734,
-   "checkedAt": 1797640326340
+   "closedAt": 1797640200000,
+   "checkedAt": 1797660937973
   }
  },
  {
@@ -574,10 +576,11 @@
   "currentStage": "ready",
   "lastSeenAt": 1797635159505,
   "result": {
-   "status": "open",
-   "r": -0.6637155466219244,
+   "status": "stopped",
+   "r": -1,
    "mfeR": 0,
-   "checkedAt": 1797640326340
+   "closedAt": 1797640200000,
+   "checkedAt": 1797660937973
   }
  }
 ]
