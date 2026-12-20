@@ -402,6 +402,8 @@ export type SignalOutcome = {
   maxAdverseR: number;
   candlesTracked: number;
   summary: string;
+  // CRT exit model: EQ (T1) reached after the fill, half the position closed (Telegram "T1: %50 kâr al").
+  t1Taken?: boolean;
 };
 
 export type SignalGovernance = {

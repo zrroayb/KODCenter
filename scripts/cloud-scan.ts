@@ -6,7 +6,7 @@ import { loadYahooMarketBatch, YAHOO_SYMBOLS, YAHOO_SMT_SYMBOLS } from "../src/l
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { alertableCrtSignals, alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
-import { buildTelegramCrtAlertPayload, buildTelegramExitAlertPayload, buildTelegramReadyAlertPayload, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
+import { buildTelegramCrtAlertPayload, buildTelegramExitAlertPayload, buildTelegramManageAlertPayload, buildTelegramReadyAlertPayload, readyTelegramDedupeKey, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
 import { signalAlertChartSvg } from "../src/lib/telegram/alertChartSvg";
 import { Resvg } from "@resvg/resvg-js";
 import type { TradingSignal } from "../src/lib/ict/types";
@@ -25,6 +25,8 @@ if (!scanToken) throw new Error("SCAN_TOKEN missing");
 
 // Sent-alert memory persisted across runs by actions/cache (see sentAlertState.ts).
 const statePath = process.env.ALERT_STATE_PATH ?? ".alert-state/sent.json";
+// Management messages only for READYs sent from this moment on (2026-12-20 deploy).
+const MANAGE_ALERTS_SINCE = Date.parse("2026-12-20T19:00:00Z");
 const sentState = parseSentAlertState(existsSync(statePath) ? readFileSync(statePath, "utf8") : undefined);
 
 function saveSentState() {
@@ -58,7 +60,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 async function postAlert(signal: TradingSignal, payload: TelegramReadyAlertPayload = buildTelegramReadyAlertPayload(signal)): Promise<{ symbol: string; status: string; httpStatus: number }> {
   const key = payload.dedupeKey;
   if (key && sentState[key]) return { symbol: signal.symbol, status: "already-sent", httpStatus: 200 };
-  const chart = payload.alertKind === "exit" ? undefined : alertChartFor(signal);
+  const chart = payload.alertKind === "exit" || payload.alertKind === "manage" ? undefined : alertChartFor(signal);
   const body = {
     ...payload,
     ...(chart ? { charts: [chart] } : {}),
@@ -139,6 +141,13 @@ async function run() {
     .map((signal) => ({ signal, payload: buildTelegramExitAlertPayload(signal) }))
     .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
   for (const { signal, payload } of exitPayloads) alerts.push(await postAlert(signal, payload));
+  // Trade management (owner, 2026-12-20): T1 "%50 kâr al", T2 "kalanı kapat", stop. Only for trades
+  // whose READY went out after this feature shipped, so old closed trades are not announced again.
+  const managePayloads = allSignals
+    .filter((signal) => (sentState[readyTelegramDedupeKey(signal)] ?? 0) >= MANAGE_ALERTS_SINCE)
+    .map((signal) => ({ signal, payload: buildTelegramManageAlertPayload(signal) }))
+    .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
+  for (const { signal, payload } of managePayloads) alerts.push(await postAlert(signal, payload));
   saveSentState();
   // Home Screen widget feed: open trades + possible setups of this scan. A failure costs only the widget.
   const widgetStatus = await fetch(`${cloudUrl}/api/widget`, {
@@ -156,6 +165,7 @@ async function run() {
     calendarEvents,
     crtFormed: crtPayloads.length,
     exitWarnings: exitPayloads.length,
+    manage: managePayloads.length,
     widget: widgetStatus,
     watch: result.signals.filter((signal) => signal.stage === "watch").length,
     errors,

@@ -26,6 +26,7 @@ type AlertRecord = {
   symbol: string;
   direction: string;
   alertKind?: string;
+  manage?: string;
   grade?: string;
   score?: number;
   sentAt: number;
@@ -46,6 +47,8 @@ const args = process.argv.slice(2);
 const dir = args[args.indexOf("--dir") + 1] ?? "ledger";
 const file = join(dir, "alerts.json");
 const M15 = 15 * 60 * 1000;
+
+const MANAGE_TR: Record<string, string> = { t1: "T1: %50 KÂR AL", t2: "T2: KALANI KAPAT", "rest-stop": "KALAN STOP", stop: "STOP" };
 
 export function scoreAlert(alert: AlertRecord, m15: Candle[], now = Date.now()): NonNullable<LedgerEntry["result"]> {
   const short = alert.direction === "short";
@@ -201,7 +204,7 @@ function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAl
     "| Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...[...entries].sort((a, b) => b.sentAt - a.sentAt).map((entry) => (entry.alertKind ?? "ready") !== "ready"
-      ? `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"} | ${entry.alertKind === "crt" ? "CRT OLUŞTU" : "ÇIKIŞ UYARISI"} | | | | | | | | | |`
+      ? `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"} | ${entry.alertKind === "crt" ? "CRT OLUŞTU" : entry.alertKind === "manage" ? MANAGE_TR[entry.manage ?? ""] ?? "YÖNETİM" : "ÇIKIŞ UYARISI"} | | | | | | | | | |`
       : `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"}→${entry.confirmTf ?? "-"} | ${entry.entryType ?? "-"} | ${typeof entry.score === "number" ? (entry.score / 10).toFixed(1) : "-"} | ${entry.entry} | ${entry.stopLoss} | ${entry.targets[0]} | ${entry.targets[1] ?? "-"} | ${entry.rr.toFixed(2)} | ${STATUS_TR[entry.result?.status ?? "open"]} | ${(entry.result?.r ?? 0).toFixed(2)} | ${(entry.result?.mfeR ?? 0).toFixed(2)} |`)
   ];
   return lines.join("\n");

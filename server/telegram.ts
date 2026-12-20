@@ -11,6 +11,8 @@ export type ReadyTelegramPayload = {
   symbol?: string;
   direction?: string;
   alertKind?: string;
+  manage?: string;
+  realizedR?: number;
   rangeTf?: string;
   confirmTf?: string;
   rangeHigh?: number;
@@ -42,6 +44,21 @@ export function lateLine(filledAt: number | undefined, now = Date.now()): string
   return [`<b>GEÇ ALARM</b>: giriş ${when} UTC'de doldu (${hours < 1.5 ? `${Math.round(hours * 60)} dk` : `${hours.toFixed(1)} sa`} önce) — fiyatı kontrol et, kovalama.`];
 }
 
+// Trade management (owner, 2026-12-20): what to do now. Live exit rule: half at EQ (T1), the rest keeps
+// the original stop to T2; no BE. KODCenter never trades.
+function manageCaption(payload: ReadyTelegramPayload) {
+  const head = `${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())} (${escapeHtml(payload.rangeTf ?? "?")} CRT)`;
+  const r = typeof payload.realizedR === "number" ? `${payload.realizedR >= 0 ? "+" : ""}${payload.realizedR.toFixed(2)}R` : "-";
+  const plan = `Entry ${formatTelegramPrice(payload.entry)} · Stop ${formatTelegramPrice(payload.stopLoss)} · T1 ${formatTelegramPrice(payload.targets?.[0])} · T2 ${formatTelegramPrice(payload.targets?.[1] ?? payload.targets?.[0])}`;
+  const lines: Record<string, string[]> = {
+    t1: [`<b>T1 GELDİ — %50 KÂR AL</b> ${head}`, plan, "", `Pozisyonun yarısını kapat (bu yarım ≈ ${r}).`, `Kalan yarımın stop'u yerinde kalsın (${formatTelegramPrice(payload.stopLoss)}), hedef T2 ${formatTelegramPrice(payload.targets?.[1] ?? payload.targets?.[0])}.`],
+    t2: [`<b>T2 GELDİ — KALANI KAPAT</b> ${head}`, plan, "", `Kalan yarımı kapat. İşlem bitti: toplam ≈ ${r}.`],
+    "rest-stop": [`<b>KALAN YARIM STOP OLDU</b> ${head}`, plan, "", `T1'de yarım kâr alınmıştı; kalan yarım stopta kapandı. Toplam ≈ ${r}.`],
+    stop: [`<b>STOP OLDU</b> ${head}`, plan, "", `T1 gelmeden stop: ${r}. İşlem bitti.`]
+  };
+  return [...(lines[payload.manage ?? ""] ?? [`<b>İŞLEM</b> ${head}`, plan]), "", "Otomatik işlem yok: emri sen ver. R brüt, maliyet hariç."].join("\n");
+}
+
 export function telegramCaption(payload: ReadyTelegramPayload) {
   const reasons = (payload.reasons ?? []).slice(0, 5).map((reason) => `- ${escapeHtml(reason)}`).join("\n");
   if (payload.alertKind === "crt") {
@@ -54,6 +71,7 @@ export function telegramCaption(payload: ReadyTelegramPayload) {
       "Henüz işlem değil: onay ve giriş gelince ayrıca READY alarmı gelir."
     ].join("\n");
   }
+  if (payload.alertKind === "manage") return manageCaption(payload);
   if (payload.alertKind === "exit") {
     return [
       `<b>ÇIKIŞ UYARISI</b> ${escapeHtml(payload.symbol ?? "-")} ${escapeHtml((payload.direction ?? "").toUpperCase())} (${escapeHtml(payload.rangeTf ?? "?")} CRT, açık işlem)`,
@@ -101,7 +119,7 @@ export async function sendTelegramReadyAlert(payload: ReadyTelegramPayload, env:
     return { status: "disabled" as const, reason: "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing" };
   }
 
-  const shouldUseAiCommentary = payload.alertKind !== "exit" && payload.alertKind !== "crt";
+  const shouldUseAiCommentary = payload.alertKind !== "exit" && payload.alertKind !== "crt" && payload.alertKind !== "manage";
   const aiResult = payload.aiCommentary || !shouldUseAiCommentary
     ? undefined
     : await generateGeminiTradeCommentary(payload.tradeContext ?? payload, env);
@@ -201,8 +219,8 @@ export async function handleTelegramReadyAlert(request: JsonRequest, response: Y
       jsonResponse(response, 200, await sendTelegramTestMessage(env));
       return;
     }
-    if (payload.stage !== "ready" && payload.alertKind !== "exit" && payload.alertKind !== "crt") {
-      jsonResponse(response, 400, { status: "error", error: "Only READY and exit-warning alerts are accepted" });
+    if (payload.stage !== "ready" && payload.alertKind !== "exit" && payload.alertKind !== "crt" && payload.alertKind !== "manage") {
+      jsonResponse(response, 400, { status: "error", error: "Only READY, CRT, exit and management alerts are accepted" });
       return;
     }
     dedupeKey = payload.dedupeKey || `payload|${payload.id ?? ""}`;
