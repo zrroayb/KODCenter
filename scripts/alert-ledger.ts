@@ -19,7 +19,7 @@ import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { ALERT_DISABLED_RANGE_TFS } from "../src/lib/runtime/scanRuntime";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
-import { readyTelegramDedupeKey } from "../src/lib/telegram/alertPayload";
+import { legacyReadyTelegramDedupeKey, readyTelegramDedupeKey } from "../src/lib/telegram/alertPayload";
 
 type AlertRecord = {
   dedupeKey: string;
@@ -136,7 +136,7 @@ export function missedAlerts(readys: Array<{ signal: TradingSignal; time: number
     const rangeTf = signal.crtAnchor?.rangeTf ?? "";
     if (signal.stage !== "ready" || ALERT_DISABLED_RANGE_TFS.includes(rangeTf)) continue;
     const key = readyTelegramDedupeKey(signal);
-    if (sentKeys.has(key) || byKey.has(key) || now - time < 30 * 60 * 1000) continue;
+    if (sentKeys.has(key) || sentKeys.has(legacyReadyTelegramDedupeKey(signal)) || byKey.has(key) || now - time < 30 * 60 * 1000) continue;
     byKey.set(key, { key, symbol: signal.symbol, direction: signal.direction, rangeTf, firstReady: time, entry: signal.plan.entry });
   }
   return [...byKey.values()].sort((a, b) => a.firstReady - b.firstReady);
