@@ -6,7 +6,7 @@ import { loadYahooMarketBatch, YAHOO_SYMBOLS, YAHOO_SMT_SYMBOLS } from "../src/l
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
 import { alertableCrtSignals, alertableReadySignals, scanContexts } from "../src/lib/runtime/scanRuntime";
-import { buildTelegramCrtAlertPayload, buildTelegramExitAlertPayload, buildTelegramManageAlertPayload, buildTelegramReadyAlertPayload, readyTelegramDedupeKey, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
+import { buildTelegramCrtAlertPayload, buildTelegramExitAlertPayload, buildTelegramManageAlertPayload, buildTelegramReadyAlertPayload, legacyReadyTelegramDedupeKey, readyTelegramDedupeKey, telegramAlertRecordFromPayload, type TelegramReadyAlertPayload } from "../src/lib/telegram/alertPayload";
 import { signalAlertChartSvg } from "../src/lib/telegram/alertChartSvg";
 import { Resvg } from "@resvg/resvg-js";
 import type { TradingSignal } from "../src/lib/ict/types";
@@ -60,6 +60,12 @@ function chunks<T>(items: T[], size: number): T[][] {
 async function postAlert(signal: TradingSignal, payload: TelegramReadyAlertPayload = buildTelegramReadyAlertPayload(signal)): Promise<{ symbol: string; status: string; httpStatus: number }> {
   const key = payload.dedupeKey;
   if (key && sentState[key]) return { symbol: signal.symbol, status: "already-sent", httpStatus: 200 };
+  // Same alert under the pre-2026-12-20 key (C1 high/low instead of the C3 open time).
+  const legacyKey = key?.replace(readyTelegramDedupeKey(signal), legacyReadyTelegramDedupeKey(signal));
+  if (key && legacyKey && legacyKey !== key && sentState[legacyKey]) {
+    sentState[key] = sentState[legacyKey];
+    return { symbol: signal.symbol, status: "already-sent", httpStatus: 200 };
+  }
   const chart = payload.alertKind === "exit" || payload.alertKind === "manage" ? undefined : alertChartFor(signal);
   const body = {
     ...payload,

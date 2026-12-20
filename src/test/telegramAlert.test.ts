@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTelegramReadyAlertPayload, readyTelegramDedupeKey } from "../lib/telegram/alertPayload";
+import { buildTelegramReadyAlertPayload, legacyReadyTelegramDedupeKey, readyTelegramDedupeKey } from "../lib/telegram/alertPayload";
 import { alertableReadySignals } from "../lib/runtime/scanRuntime";
 import { crtStrategy } from "../lib/strategies/crt/crt.strategy";
 import { createStructureContext } from "./strategyFixtures";
@@ -129,8 +129,17 @@ describe("Telegram READY alert payload", () => {
       evidence: signal.evidence.map((item) => ({ ...item, candleIndex: (item.candleIndex ?? 0) + 3, time: undefined }))
     };
     expect(readyTelegramDedupeKey(later)).toBe(readyTelegramDedupeKey(signal));
-    const otherCycle = { ...signal, crtAnchor: { ...signal.crtAnchor!, rangeHigh: signal.crtAnchor!.rangeHigh + 1 } };
+    const otherCycle = { ...signal, crtAnchor: { ...signal.crtAnchor!, candle3Start: signal.crtAnchor!.candle3Start! + 86400000 } };
     expect(readyTelegramDedupeKey(otherCycle)).not.toBe(readyTelegramDedupeKey(signal));
+  });
+
+  it("the same CRT from another price source keeps the key (SOLUSD Binance vs Yahoo, 2026-12-18)", () => {
+    const signal = readySignal();
+    expect(typeof signal.crtAnchor?.candle3Start).toBe("number");
+    const yahoo = { ...signal, crtAnchor: { ...signal.crtAnchor!, rangeHigh: signal.crtAnchor!.rangeHigh - 0.12, rangeLow: signal.crtAnchor!.rangeLow + 0.03 } };
+    expect(readyTelegramDedupeKey(yahoo)).toBe(readyTelegramDedupeKey(signal));
+    expect(readyTelegramDedupeKey(signal).startsWith("ready-alert-v6|")).toBe(true);
+    expect(legacyReadyTelegramDedupeKey(signal).startsWith("ready-alert-v5|")).toBe(true);
   });
 
 });

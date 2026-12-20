@@ -96,6 +96,18 @@ export function readyTelegramDedupeKey(signal: TradingSignal): string {
   // C1 (range TF + its high/low) IS the setup. The old key mixed in evidence candle INDEXES, which
   // slide every new candle, and the stop/entry, which move a few ticks between scans — one SOL
   // setup went out four times in 80 minutes.
+  // v6 (2026-12-20): keyed on Candle 3's open time, not the C1 high/low. Crypto loads Binance and
+  // falls back to Yahoo when Binance fails; the same daily C1 had a few cents different high/low there
+  // (SOLUSD 56.22/52.97 vs 56.10/53.00), the price key changed and one CRT went out twice in 2 hours.
+  const anchor = signal.crtAnchor;
+  if (anchor && typeof anchor.candle3Start === "number") {
+    return ["ready-alert-v6", signal.strategyId, signal.symbol, signal.direction, anchor.rangeTf, `c3:${new Date(anchor.candle3Start).toISOString().slice(0, 16)}`].join("|");
+  }
+  return legacyReadyTelegramDedupeKey(signal);
+}
+
+// The v5 key (C1 high/low). Alerts sent before 2026-12-20 carry it; checked too, so they are not resent.
+export function legacyReadyTelegramDedupeKey(signal: TradingSignal): string {
   const anchor = signal.crtAnchor;
   if (anchor) {
     return ["ready-alert-v5", signal.strategyId, signal.symbol, signal.direction, anchor.rangeTf, priceBucket(anchor.rangeHigh), priceBucket(anchor.rangeLow)].join("|");
