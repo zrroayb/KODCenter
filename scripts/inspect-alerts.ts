@@ -104,6 +104,7 @@ async function main() {
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
   const settings = { ...crtStrategy.defaultSettings, anchor4h: "off" };
   const seen = new Set<string>();
+  const cycles = new Map<string, { symbol: string; rangeTf: string; direction: string; c3: number; high: number; low: number; first: number; formed: boolean; ready: boolean; stages: Set<string>; blockers: string[] }>();
   out(`## Motor tekrar oynatması: ${wanted.join(", ")} · son ${days} gün · her 15 dk`, "");
   for (let time = end - days * 24 * 60 * 60 * 1000; time <= end; time += M15) {
     const contexts = attachSmtDivergences(markets
@@ -113,6 +114,18 @@ async function main() {
     smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
     for (const context of contexts.filter((item) => wanted.includes(item.symbol))) {
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
+        // Every CRT the engine saw with C2 closed back inside (2026-12-20: the daily check marked raw
+        // CRTs "missed" without the engine's reason): first sighting, then whether it ever became a
+        // "CRT oluştu" heads-up or READY, and the blockers at the first sighting.
+        const a = signal.crtAnchor;
+        if (a?.raidActive && a.raidClosed && typeof a.candle3Start === "number") {
+          const cycleKey = `${signal.symbol}|${a.rangeTf}|${signal.direction}|${a.candle3Start}`;
+          const row = cycles.get(cycleKey) ?? { symbol: signal.symbol, rangeTf: a.rangeTf, direction: signal.direction, c3: a.candle3Start, high: a.rangeHigh, low: a.rangeLow, first: time, formed: false, ready: false, stages: new Set<string>(), blockers: signal.governance.blockers.slice(0, 3) };
+          row.formed ||= Boolean(a.crtFormed);
+          row.ready ||= signal.stage === "ready";
+          row.stages.add(signal.stage);
+          cycles.set(cycleKey, row);
+        }
         if (signal.stage !== "ready" || !signal.crtAnchor) continue;
         const key = `${signal.symbol}|${signal.crtAnchor.rangeTf}|${signal.direction}|${signal.crtAnchor.rangeHigh}|${signal.crtAnchor.rangeLow}`;
         if (seen.has(key)) continue;
@@ -122,6 +135,11 @@ async function main() {
     }
   }
   if (!seen.size) out("Bu pencerede READY yok.");
+  out("", `## Motorun gördüğü CRT'ler (C2 range içinde kapandı) · son ${days} gün`, "", "| Sembol | TF | Yön | C3 açılışı (UTC) | C1 high / low | CRT oluştu? | READY? | Aşamalar | İlk görüldüğünde engeller |", "|---|---|---|---|---|---|---|---|---|");
+  for (const row of [...cycles.values()].sort((x, y) => x.symbol.localeCompare(y.symbol) || x.c3 - y.c3)) {
+    out(`| ${row.symbol} | ${row.rangeTf} | ${row.direction} | ${new Date(row.c3).toISOString().slice(0, 16).replace("T", " ")} | ${row.high} / ${row.low} | ${row.formed ? "evet" : "hayır"} | ${row.ready ? "evet" : "hayır"} | ${[...row.stages].join(", ")} | ${row.blockers.map((item) => item.slice(0, 110)).join(" · ") || "—"} |`);
+  }
+  if (!cycles.size) out("Bu pencerede motor C2'si içeride kapanmış CRT görmedi.");
   // Current state (2026-12-07): what the engine says NOW for each symbol — stage, entry, the first
   // blockers and the outcome — so "why is X not READY / not alerted" is answered from the same data.
   out("", "## Şu an motor ne diyor (son tarama)", "", "| Sembol | Anchor | Yön | Aşama | Giriş | Sonuç | İlk engeller |", "|---|---|---|---|---|---|---|");
