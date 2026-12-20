@@ -6,7 +6,7 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-20 18:26 UTC):** tarama açık, son koşu 1 dk önce (çıkış 0) · 5836 dk açık · ayarlar tam
+**Sunucu (2026-12-20 18:56 UTC):** tarama açık, son koşu 0 dk önce (çıkış 0) · 5866 dk açık · ayarlar tam
 > Son tarama: 12 piyasa · READY 0 · WATCH 9 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
