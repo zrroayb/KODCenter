@@ -7,6 +7,10 @@ import { GRADE_RISK_FACTOR } from "../risk/positionSizing";
 import { signalSetupIdentity } from "../signals/setupIdentity";
 import { playbookLabel } from "../strategies/playbookLabels";
 
+// t1 = EQ reached: close half, rest keeps its stop; t2 = close the rest; rest-stop = T1 taken, the rest
+// stopped; stop = stopped before T1.
+export type TelegramManageStep = "t1" | "t2" | "rest-stop" | "stop";
+
 export type TelegramReadyAlertPayload = {
   id: string;
   dedupeKey?: string;
@@ -16,7 +20,10 @@ export type TelegramReadyAlertPayload = {
   grade: string;
   score: number;
   stage: "ready" | "watch";
-  alertKind?: "ready" | "exit" | "crt";
+  alertKind?: "ready" | "exit" | "crt" | "manage";
+  // Trade management (alertKind "manage"): what to do now on a trade whose READY went out.
+  manage?: TelegramManageStep;
+  realizedR?: number;
   playbook?: string;
   strategyId?: string;
   createdAt: number;
@@ -64,7 +71,9 @@ export type TelegramAlertRecord = {
   targets: number[];
   rr: number;
   reasons: string[];
-  alertKind: "ready" | "exit" | "crt";
+  alertKind: "ready" | "exit" | "crt" | "manage";
+  manage?: TelegramManageStep;
+  realizedR?: number;
   entryType?: "A" | "B";
   exitModel?: "eq-partial" | "eq-partial-be" | "dol-be";
   rangeTf?: string;
@@ -224,6 +233,50 @@ export function buildTelegramCrtAlertPayload(signal: TradingSignal): TelegramRea
   };
 }
 
+// Trade management (owner, 2026-12-20: "Telegram'dan kâr al, şunu yap demiyorsun"): once a READY went
+// out, tell the owner when T1 (EQ) comes ("%50 kâr al, kalan stop yerinde"), when T2 comes ("kalanı
+// kapat") or when the stop is hit. Live exit rule (eq-partial, no BE). Gross R, costs not included.
+// KODCenter never trades: these are instructions to the owner.
+export function manageStepFor(signal: TradingSignal): TelegramManageStep | undefined {
+  const outcome = signal.outcome;
+  if (!outcome?.entryTouched) return undefined;
+  if (outcome.status === "open") return outcome.t1Taken ? "t1" : undefined;
+  if (outcome.status === "tp2") return "t2";
+  if (outcome.status === "tp1") return "rest-stop";
+  if (outcome.status === "stopped") return "stop";
+  return undefined;
+}
+
+function manageR(signal: TradingSignal, step: TelegramManageStep): number {
+  const { entry, stopLoss, targets } = signal.plan;
+  const risk = Math.abs(entry - stopLoss);
+  if (!(risk > 0)) return 0;
+  const t1R = typeof targets[0] === "number" ? Math.abs(targets[0] - entry) / risk : 0;
+  const t2R = typeof targets[1] === "number" ? Math.abs(targets[1] - entry) / risk : t1R;
+  const r = step === "stop" ? -1 : step === "rest-stop" ? 0.5 * t1R - 0.5 : step === "t2" ? 0.5 * t1R + 0.5 * t2R : 0.5 * t1R;
+  return Math.round(r * 100) / 100;
+}
+
+export function buildTelegramManageAlertPayload(signal: TradingSignal): TelegramReadyAlertPayload | undefined {
+  const step = manageStepFor(signal);
+  if (!step) return undefined;
+  const ready = buildTelegramReadyAlertPayload(signal);
+  // One T1 message and one closing message per trade (a trade closing without a T1 message still
+  // gets the closing one, which says what happened at T1).
+  const stepKey = step === "t1" ? "t1" : "close";
+  return {
+    ...ready,
+    dedupeKey: `manage-${stepKey}|${ready.dedupeKey}`,
+    alertKind: "manage",
+    manage: step,
+    realizedR: manageR(signal, step),
+    rangeTf: signal.crtAnchor?.rangeTf,
+    confirmTf: signal.crtAnchor?.confirmTf,
+    reasons: [],
+    tradeContext: undefined
+  };
+}
+
 export function telegramAlertRecordFromPayload(
   payload: TelegramReadyAlertPayload,
   sentAt = Date.now()
@@ -245,6 +298,8 @@ export function telegramAlertRecordFromPayload(
     rr: payload.rr,
     reasons: payload.reasons.slice(0, 6),
     alertKind: payload.alertKind ?? "ready",
+    manage: payload.manage,
+    realizedR: payload.realizedR,
     rangeTf: payload.rangeTf,
     confirmTf: payload.confirmTf,
     entryType: payload.entryType,

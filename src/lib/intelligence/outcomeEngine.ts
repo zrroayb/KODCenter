@@ -88,6 +88,7 @@ export function evaluateSignalOutcome(context: MarketContext, direction: TradeDi
     maxFavorableR: Math.max(0, safeMaxFavorable),
     maxAdverseR: Math.min(0, safeMaxAdverse),
     candlesTracked: afterEntry.length,
+    t1Taken,
     summary: status === "open"
       ? t1Taken
         ? `T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max ${Math.max(0, safeMaxFavorable).toFixed(2)}R.`

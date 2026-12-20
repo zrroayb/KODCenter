@@ -107,6 +107,8 @@ function crtAlertStageText(record: TelegramAlertRecord): string | undefined {
   return "onay bekleniyor";
 }
 
+const MANAGE_CHIP: Record<string, string> = { t1: "T1: %50 kâr al", t2: "T2: kalanı kapat", "rest-stop": "Kalan yarım stop", stop: "Stop" };
+
 // One entry of the alert trail: the time the instrument sent it, the market, the plan, the state now.
 export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOpen: (record: TelegramAlertRecord) => void }) {
   return (
@@ -116,6 +118,7 @@ export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOp
         <button type="button" className="row-link" onClick={() => onOpen(record)}>{record.symbol}</button>
         {record.alertKind === "exit" ? <span className="chip-state is-invalidated">Çıkış uyarısı</span> : <DirTag direction={record.direction} />}
         {record.alertKind === "crt" && <span className="chip-state is-watch">CRT oluştu</span>}
+        {record.alertKind === "manage" && <span className={`chip-state ${record.manage === "stop" || record.manage === "rest-stop" ? "is-invalidated" : "is-ready"}`}>{MANAGE_CHIP[record.manage ?? ""] ?? "Yönetim"}</span>}
         {record.rangeTf && <span className="measured muted">{record.rangeTf.toUpperCase()} → {record.confirmTf?.toUpperCase() ?? ""}</span>}
       </span>
       <span className="trail-plan">
