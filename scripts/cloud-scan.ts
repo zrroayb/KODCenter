@@ -12,6 +12,7 @@ import { Resvg } from "@resvg/resvg-js";
 import type { TradingSignal } from "../src/lib/ict/types";
 import { defaultRules } from "../src/lib/userRules/defaultRules";
 import { FF_CALENDAR_URL, refreshLiveCalendar } from "../src/lib/data/economicCalendar";
+import { managedReadyPlans, managePayloadFromPlan, planManageStep } from "../src/lib/telegram/manageFromPlan";
 import { alertWasDelivered, parseSentAlertState, seedSentStateFromLedger } from "../src/lib/telegram/sentAlertState";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -36,13 +37,16 @@ function saveSentState() {
 // Write once up front so the cache-save step always finds the file, even if the scan fails.
 saveSentState();
 
+let ledgerRows: unknown = [];
+
 async function seedFromLedger(): Promise<boolean> {
   const url = process.env.ALERT_LEDGER_URL;
   if (!url) return false;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return false;
-    seedSentStateFromLedger(sentState, await response.json());
+    ledgerRows = await response.json();
+    seedSentStateFromLedger(sentState, ledgerRows);
     return true;
   } catch {
     return false;
@@ -67,11 +71,17 @@ async function postAlert(signal: TradingSignal, payload: TelegramReadyAlertPaylo
     return { symbol: signal.symbol, status: "already-sent", httpStatus: 200 };
   }
   const chart = payload.alertKind === "exit" || payload.alertKind === "manage" ? undefined : alertChartFor(signal);
+  return deliver({ ...payload, rangeTf: payload.rangeTf ?? signal.crtAnchor?.rangeTf, confirmTf: payload.confirmTf ?? signal.crtAnchor?.confirmTf }, chart);
+}
+
+async function deliver(payload: TelegramReadyAlertPayload, chart?: { label: string; dataUrl: string }): Promise<{ symbol: string; status: string; httpStatus: number }> {
+  const key = payload.dedupeKey;
+  if (key && sentState[key]) return { symbol: payload.symbol, status: "already-sent", httpStatus: 200 };
   const body = {
     ...payload,
     ...(chart ? { charts: [chart] } : {}),
     // The server stores this record as the shared alert history (/api/live-alerts).
-    record: telegramAlertRecordFromPayload({ ...payload, rangeTf: signal.crtAnchor?.rangeTf, confirmTf: signal.crtAnchor?.confirmTf })
+    record: telegramAlertRecordFromPayload(payload)
   };
   const response = await fetch(`${cloudUrl}/api/telegram/ready-alert`, {
     method: "POST",
@@ -80,7 +90,7 @@ async function postAlert(signal: TradingSignal, payload: TelegramReadyAlertPaylo
   });
   const result = await response.json().catch(() => ({})) as { status?: string };
   if (key && alertWasDelivered(result.status)) sentState[key] = Date.now();
-  return { symbol: signal.symbol, status: result.status ?? "unknown", httpStatus: response.status };
+  return { symbol: payload.symbol, status: result.status ?? "unknown", httpStatus: response.status };
 }
 
 async function run() {
@@ -154,6 +164,19 @@ async function run() {
     .map((signal) => ({ signal, payload: buildTelegramManageAlertPayload(signal) }))
     .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
   for (const { signal, payload } of managePayloads) alerts.push(await postAlert(signal, payload));
+  // Same messages from the plan each READY was sent with (2026-12-21, AUDUSD): a stop at C2's extreme
+  // also breaches C2 and the engine drops the trade, so its close message is read from the candles.
+  // Same dedupe keys: whichever path sees a step first sends it, once.
+  let planManaged = 0;
+  for (const plan of managedReadyPlans(ledgerRows, MANAGE_ALERTS_SINCE)) {
+    const m15 = markets.find((market) => market.symbol === plan.symbol)?.timeframes.m15;
+    const found = m15 ? planManageStep(plan, m15) : undefined;
+    if (!found) continue;
+    const payload = managePayloadFromPlan(plan, found.step, found.r);
+    if (payload.dedupeKey && sentState[payload.dedupeKey]) continue;
+    alerts.push(await deliver(payload));
+    planManaged += 1;
+  }
   saveSentState();
   // Home Screen widget feed: open trades + possible setups of this scan. A failure costs only the widget.
   const widgetStatus = await fetch(`${cloudUrl}/api/widget`, {
@@ -172,6 +195,7 @@ async function run() {
     crtFormed: crtPayloads.length,
     exitWarnings: exitPayloads.length,
     manage: managePayloads.length,
+    planManaged,
     widget: widgetStatus,
     watch: result.signals.filter((signal) => signal.stage === "watch").length,
     errors,
