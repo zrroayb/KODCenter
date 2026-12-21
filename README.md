@@ -6,8 +6,8 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-21 16:52 UTC):** tarama açık, son koşu 5 dk önce (çıkış 0) · 75 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 12 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-21 18:39 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 107 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 15 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
@@ -17,6 +17,7 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 16:53 | USDJPY | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-21 15:38 | AUDUSD | short | 1d | STOP | | | | | | | | | |
 | 2026-12-21 07:00 | AUDUSD | short | 1d→1h | B | 8.6 | 0.6477103233337402 | 0.6482461359024048 | 0.6432105600833893 | 0.6404508352279663 | 10.04 | Stop | -1.00 | 0.55 |
 | 2026-12-21 05:15 | AUDUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |

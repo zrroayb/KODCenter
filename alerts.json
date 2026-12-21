@@ -679,5 +679,35 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1797867486891
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|USDJPY|long|1d|c3:2026-12-21T05:00",
+  "setupKey": "crt|USDJPY|long|1d|standard|162.19|160.91|747:160.77",
+  "signalId": "USDJPY-long-1797865200000-crt-1d",
+  "symbol": "USDJPY",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1797872024871,
+  "createdAt": 1797872023771,
+  "entry": 160.96649932861328,
+  "stopLoss": 160.7436732700893,
+  "targets": [
+   162.0959930419922,
+   162.0959930419922
+  ],
+  "rr": 4.546247928089406,
+  "reasons": [
+   "1D C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1797872024871
  }
 ]
