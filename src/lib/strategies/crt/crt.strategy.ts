@@ -1491,6 +1491,10 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const eqDistanceR = Math.abs(plan.targets[0] - plan.entry) / Math.max(plan.riskDistance, 0.000001);
   const managementRR = plan.managementRR ?? eqDistanceR;
   const eqTooClose = tp1Valid && eqDistanceR < 0.5;
+  // Measurement option maxCostShare (2026-12-21, off by default, not in the Romeo source): spread +
+  // slippage + commission may not eat more than this share of the risk (AUDUSD 1D: 5-pip stop, ~1.7 pips cost).
+  const costShare = plan.executionCosts.total / Math.max(plan.riskDistance, 1e-9);
+  const costTooHigh = typeof settings.maxCostShare === "number" && costShare > settings.maxCostShare;
   const hasRealTarget = typeof targetDol(anchor, direction, plan.entry) === "number";
   const anchorRanges = anchor.rangeCandles.slice(-20).map((candle) => candle.high - candle.low);
   const anchorAverageRange = anchorRanges.reduce((sum, value) => sum + value, 0) / Math.max(anchorRanges.length, 1);
@@ -1616,6 +1620,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     plan.rr < minimumRR
       ? `DOL/TP çıkış net RR yetersiz (${plan.rr.toFixed(2)} < ${minimumRR}).`
       : undefined,
+    costTooHigh ? `Stop çok dar: işlem masrafı riskin %${Math.round(costShare * 100)}'i.` : undefined,
     retestFar ? "Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle." : undefined,
     // EQ already traded after the raid = setup consumed (CRT Secrets: EQ reached, no expansion).
     // It was a hidden READY gate listed as a warning; now it is a visible blocker.

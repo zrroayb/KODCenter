@@ -70,3 +70,19 @@ describe("plain FVG for key levels", () => {
     expect(detectPlainFairValueGaps([bar(0, 1, 2, 1, 1.5), bar(1, 2, 4, 2, 3.5), { ...bar(2, 3.5, 4, 3, 3.8), closed: false }])).toEqual([]);
   });
 });
+
+// Measurement setting (2026-12-21): costs may not eat more than maxCostShare of the risk.
+describe("narrow stop filter (maxCostShare, measurement, default off)", () => {
+  const scanWith = (settings: Record<string, number>) =>
+    crtStrategy.scan({ context: createCrtShortContext(), settings: { ...crtStrategy.defaultSettings, ...settings } }).signals
+      .find((signal) => signal.crtAnchor?.rangeTf === "4h" && signal.direction === "short")!;
+  const blocked = (signal: ReturnType<typeof scanWith>) => signal.governance.blockers.some((item) => item.includes("Stop çok dar"));
+  it("blocks only above the limit", () => {
+    const base = scanWith({});
+    const share = base.plan.executionCosts.total / base.plan.riskDistance;
+    expect(share).toBeGreaterThan(0);
+    expect(blocked(base)).toBe(false);
+    expect(blocked(scanWith({ maxCostShare: share * 1.01 }))).toBe(false);
+    expect(blocked(scanWith({ maxCostShare: share * 0.99 }))).toBe(true);
+  });
+});
