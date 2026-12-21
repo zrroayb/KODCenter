@@ -16,7 +16,9 @@ function esc(s: string): string {
   return s.replace(/[<>&]/g, (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&amp;"));
 }
 
-export function signalAlertChartSvg(signal: TradingSignal): { svg: string; label: string } | undefined {
+// heads-up: a "CRT OLUŞTU" pre-alert — no trade yet, the entry/stop lines read as "olası" (owner saw a
+// pre-alert chart with GIRIS/STOP and took it for an entry, 2026-12-21).
+export function signalAlertChartSvg(signal: TradingSignal, headsUp = false): { svg: string; label: string } | undefined {
   const anchor = signal.crtAnchor;
   const confirmTf = anchor?.confirmTf;
   const key = (confirmTf && CONFIRM_KEY[confirmTf]) || "h1";
@@ -26,12 +28,14 @@ export function signalAlertChartSvg(signal: TradingSignal): { svg: string; label
   const range: DealingRange = anchor
     ? { high: anchor.rangeHigh, low: anchor.rangeLow, midpoint: (anchor.rangeHigh + anchor.rangeLow) / 2, source: "crt" }
     : signal.context.dealingRange;
-  const svg = buildSvg(candles, range, signal);
-  const label = `${signal.symbol} ${signal.direction.toUpperCase()} · ${(confirmTf ?? "1h").toUpperCase()} CRT`;
+  const svg = buildSvg(candles, range, signal, headsUp);
+  // Range TF is the CRT; the chart shows the confirmation TF (owner read "1H CRT" for a daily CRT).
+  const rangeTf = anchor?.rangeTf;
+  const label = `${signal.symbol} ${signal.direction.toUpperCase()} · ${(rangeTf ?? confirmTf ?? "1h").toUpperCase()} CRT${rangeTf && confirmTf ? `, grafik ${confirmTf.toUpperCase()}` : ""}${headsUp ? " · henüz işlem değil" : ""}`;
   return { svg, label };
 }
 
-function buildSvg(candles: Candle[], range: DealingRange | undefined, signal: TradingSignal): string {
+function buildSvg(candles: Candle[], range: DealingRange | undefined, signal: TradingSignal, headsUp = false): string {
   const width = 1120;
   const height = 620;
   const pad = { l: 10, r: 104, t: 38, b: 26 };
@@ -86,8 +90,8 @@ function buildSvg(candles: Candle[], range: DealingRange | undefined, signal: Tr
     hline(range.midpoint, "#97a3bd", "EQ");
     hline(range.low, "#089981", "RANGE L");
   }
-  hline(signal.plan.entry, "#3c9df2", "GIRIS", "2 3");
-  hline(signal.plan.stopLoss, "#f2a33c", "STOP", "2 3");
+  hline(signal.plan.entry, "#3c9df2", headsUp ? "OLASI GIRIS" : "GIRIS", "2 3");
+  hline(signal.plan.stopLoss, "#f2a33c", headsUp ? "OLASI STOP" : "STOP", "2 3");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial,Helvetica,sans-serif">${parts.join("")}</svg>`;
 }
