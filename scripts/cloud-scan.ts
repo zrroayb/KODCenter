@@ -13,7 +13,7 @@ import type { TradingSignal } from "../src/lib/ict/types";
 import { defaultRules } from "../src/lib/userRules/defaultRules";
 import { FF_CALENDAR_URL, refreshLiveCalendar } from "../src/lib/data/economicCalendar";
 import { managedReadyPlans, managePayloadFromPlan, planManageStep } from "../src/lib/telegram/manageFromPlan";
-import { alertWasDelivered, parseSentAlertState, seedSentStateFromLedger } from "../src/lib/telegram/sentAlertState";
+import { alertWasDelivered, mergeSentRecords, readyWasSent, parseSentAlertState, seedSentStateFromLedger } from "../src/lib/telegram/sentAlertState";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { buildWidgetSnapshot } from "../src/lib/widget/widgetSnapshot";
@@ -37,7 +37,7 @@ function saveSentState() {
 // Write once up front so the cache-save step always finds the file, even if the scan fails.
 saveSentState();
 
-let ledgerRows: unknown = [];
+let ledgerRows: unknown[] = [];
 
 async function seedFromLedger(): Promise<boolean> {
   const url = process.env.ALERT_LEDGER_URL;
@@ -45,11 +45,26 @@ async function seedFromLedger(): Promise<boolean> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return false;
-    ledgerRows = await response.json();
+    const rows = await response.json() as unknown;
+    ledgerRows = Array.isArray(rows) ? rows : [];
     seedSentStateFromLedger(sentState, ledgerRows);
     return true;
   } catch {
     return false;
+  }
+}
+
+// The ledger is written only every few hours; the server itself knows what it sent since its last
+// restart. Without this a trade stopped soon after its READY got its "STOP OLDU" hours late (2026-12-21).
+async function addServerAlerts(): Promise<void> {
+  try {
+    const response = await fetch(`${cloudUrl}/api/live-alerts?scope=all`, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return;
+    const body = await response.json() as { alerts?: unknown[] };
+    ledgerRows = mergeSentRecords(ledgerRows, body.alerts ?? []);
+    seedSentStateFromLedger(sentState, ledgerRows);
+  } catch {
+    // The ledger alone still works, only later.
   }
 }
 
@@ -135,6 +150,7 @@ async function run() {
   // deploy, a rule change) is still sent — marked LATE in the caption. Without the ledger only fresh
   // fills go out (ALERT_MAX_AGE_MIN), so a restart cannot resend old READYs.
   const ledgerSeeded = await seedFromLedger();
+  await addServerAlerts();
   const maxAgeMin = ledgerSeeded ? 0 : Number(process.env.ALERT_MAX_AGE_MIN ?? 0);
   const readySignals = alertableReadySignals(result).filter((signal) => {
     if (!maxAgeMin) return true;
@@ -152,8 +168,11 @@ async function run() {
   for (const { signal, payload } of crtPayloads) alerts.push(await postAlert(signal, payload));
   // Open trades whose DOL target was cancelled (opposing SMT + opposing MSS): one exit warning each.
   // An open trade can sit in any list: its entry window expiring moves it to "missed" (inactive).
+  // Only for trades whose READY was sent (2026-12-21): NAS100 1M got an exit warning for a trade the
+  // owner was never told to take (grade D, net RR 0.48).
   const allSignals = result.allSignals;
   const exitPayloads = allSignals
+    .filter((signal) => readyWasSent(sentState, signal))
     .map((signal) => ({ signal, payload: buildTelegramExitAlertPayload(signal) }))
     .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
   for (const { signal, payload } of exitPayloads) alerts.push(await postAlert(signal, payload));

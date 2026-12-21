@@ -82,7 +82,7 @@ async function main() {
     try {
       const response = await fetch(`${base}/api/live-alerts`);
       const body = await response.json() as { alerts?: Array<Record<string, unknown>> };
-      const alerts = (body.alerts ?? []).slice(-15);
+      const alerts = (body.alerts ?? []).slice(0, 15) /* newest first */;
       out(`## Sitenin alarm geçmişi (${alerts.length} kayıt; Render yeniden başlayınca sıfırlanır)`, "", "| Gönderim UTC | Sembol | Yön | Tür | TF | Giriş | Stop | Hedefler | RR |", "|---|---|---|---|---|---|---|---|---|");
       for (const alert of alerts) {
         const targets = (alert.targets as number[] | undefined) ?? [];
@@ -104,7 +104,7 @@ async function main() {
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
   const settings = { ...crtStrategy.defaultSettings, anchor4h: "off" };
   const seen = new Set<string>();
-  const cycles = new Map<string, { symbol: string; rangeTf: string; direction: string; c3: number; high: number; low: number; first: number; formed: boolean; ready: boolean; stages: Set<string>; blockers: string[] }>();
+  const cycles = new Map<string, { symbol: string; rangeTf: string; direction: string; c3: number; high: number; low: number; first: number; formed: boolean; formedFrom?: number; formedTo?: number; ready: boolean; stages: Set<string>; blockers: string[] }>();
   out(`## Motor tekrar oynatması: ${wanted.join(", ")} · son ${days} gün · her 15 dk`, "");
   for (let time = end - days * 24 * 60 * 60 * 1000; time <= end; time += M15) {
     const contexts = attachSmtDivergences(markets
@@ -122,6 +122,7 @@ async function main() {
           const cycleKey = `${signal.symbol}|${a.rangeTf}|${signal.direction}|${a.candle3Start}`;
           const row = cycles.get(cycleKey) ?? { symbol: signal.symbol, rangeTf: a.rangeTf, direction: signal.direction, c3: a.candle3Start, high: a.rangeHigh, low: a.rangeLow, first: time, formed: false, ready: false, stages: new Set<string>(), blockers: signal.governance.blockers.slice(0, 3) };
           row.formed ||= Boolean(a.crtFormed);
+          if (a.crtFormed) { row.formedFrom ??= time; row.formedTo = time; }
           row.ready ||= signal.stage === "ready";
           row.stages.add(signal.stage);
           cycles.set(cycleKey, row);
@@ -137,7 +138,7 @@ async function main() {
   if (!seen.size) out("Bu pencerede READY yok.");
   out("", `## Motorun gördüğü CRT'ler (C2 range içinde kapandı) · son ${days} gün`, "", "| Sembol | TF | Yön | C3 açılışı (UTC) | C1 high / low | CRT oluştu? | READY? | Aşamalar | İlk görüldüğünde engeller |", "|---|---|---|---|---|---|---|---|---|");
   for (const row of [...cycles.values()].sort((x, y) => x.symbol.localeCompare(y.symbol) || x.c3 - y.c3)) {
-    out(`| ${row.symbol} | ${row.rangeTf} | ${row.direction} | ${new Date(row.c3).toISOString().slice(0, 16).replace("T", " ")} | ${row.high} / ${row.low} | ${row.formed ? "evet" : "hayır"} | ${row.ready ? "evet" : "hayır"} | ${[...row.stages].join(", ")} | ${row.blockers.map((item) => item.slice(0, 110)).join(" · ") || "—"} |`);
+    out(`| ${row.symbol} | ${row.rangeTf} | ${row.direction} | ${new Date(row.c3).toISOString().slice(0, 16).replace("T", " ")} | ${row.high} / ${row.low} | ${row.formed && row.formedFrom && row.formedTo ? `evet (${iso(row.formedFrom)} → ${iso(row.formedTo)})` : "hayır"} | ${row.ready ? "evet" : "hayır"} | ${[...row.stages].join(", ")} | ${row.blockers.map((item) => item.slice(0, 110)).join(" · ") || "—"} |`);
   }
   if (!cycles.size) out("Bu pencerede motor C2'si içeride kapanmış CRT görmedi.");
   // Current state (2026-12-07): what the engine says NOW for each symbol — stage, entry, the first

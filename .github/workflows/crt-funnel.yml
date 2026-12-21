@@ -2,7 +2,6 @@ name: CRT funnel measurement
 
 # Measurement only. Fetches Yahoo/Binance data ONCE, then runs scripts/crt-funnel.ts on the same
 # candles for each variant at scan-grid shifts 0..3:
-#   V0 = engine before True MSS (611b6dc, baseline)
 #   V3 = HEAD default (Romeo: Model #1 / True MSS + close entry + HTF trend + swing key levels)
 #   V4 = HEAD + chochReference post-sweep-first-break (previous ChoCH) + close
 #   V7 = HEAD + entryModel ote
@@ -14,7 +13,7 @@ name: CRT funnel measurement
 #   V13 = HEAD + model1Candle thick (Model #1 only from a thick sweep candle; pre-registered 2026-12-06)
 # Every variant also reports three exits on the same fills (DOL+BE live, half at EQ + BE, all at EQ).
 # and prints the shift summary (scripts/crt-funnel-summary.ts) ; no decision rule is armed now (thick-candle Model #1 rejected 2026-12-06). READY records of
-# V0 and V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
+# V3 accumulate across runs in .funnel-archive (actions/cache). No secrets, sends nothing.
 # Triggers: the weekly schedule and workflow_dispatch only work once this file is on the default
 # branch; until then, push a new line to .github/funnel-trigger on the development branch.
 on:
@@ -95,26 +94,13 @@ jobs:
             run V23 "$s" --crypto-weekend skip
           done
 
-      - name: V0 baseline (611b6dc engine, current script), shifts 0..3
-        run: |
-          git worktree add ../kod-old 611b6dc
-          ln -s "$GITHUB_WORKSPACE/node_modules" ../kod-old/node_modules
-          cp scripts/crt-funnel.ts scripts/crtFunnelGates.ts scripts/binanceLongHistory.ts scripts/yahooLongHistory.ts ../kod-old/scripts/
-          cd ../kod-old
-          for s in 0 1 2 3; do
-            extra=""
-            if [ "$s" = "0" ]; then extra="--archive-dir $GITHUB_WORKSPACE/.funnel-archive"; fi
-            npx tsx scripts/crt-funnel.ts --input "$GITHUB_WORKSPACE/markets.json" --days 55 --variant V0 --shift "$s" \
-              --out "$GITHUB_WORKSPACE/out/V0-$s.md" --summary "$GITHUB_WORKSPACE/out/V0-$s.summary.json" $extra
-          done
-
       - name: Summary and decision rule
         if: always()
         run: |
           npx tsx scripts/crt-funnel-summary.ts out --out out/summary.md || true
           {
             [ -f out/summary.md ] && cat out/summary.md && echo
-            for f in out/V0-0.md out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md out/V18-0.md out/V19-0.md out/V21-0.md out/V22-0.md out/V23-0.md; do
+            for f in out/V3-0.md out/V4-0.md out/V7-0.md out/V8-0.md out/V9-0.md out/V10-0.md out/V11-0.md out/V12-0.md out/V13-0.md out/V14-0.md out/V15-0.md out/V16-0.md out/V17-0.md out/V18-0.md out/V19-0.md out/V21-0.md out/V22-0.md out/V23-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; echo; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
