@@ -26,7 +26,7 @@ export function isOpenTrade(signal: TradingSignal): boolean {
 }
 
 export function buildWidgetSnapshot(result: ScanRuntimeResult, scannedAt: number, markets: number): WidgetSnapshot {
-  const all = [...new Map([...result.signals, ...result.hiddenSignals, ...result.inactiveSignals].map((signal) => [signal.id, signal])).values()];
+  const all = result.allSignals ?? [...new Map([...result.signals, ...result.hiddenSignals, ...result.inactiveSignals].map((signal) => [signal.id, signal])).values()];
   const open: WidgetTrade[] = all.filter(isOpenTrade).map((signal) => ({
     id: signal.id,
     symbol: signal.symbol,

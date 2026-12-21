@@ -24,6 +24,9 @@ export type ScanRuntimeResult = {
   signals: TradingSignal[];
   hiddenSignals: TradingSignal[];
   inactiveSignals: TradingSignal[];
+  // Every signal of the scan, uncut (2026-12-20: hidden/inactive lists stop at 24; alerts chose from
+  // the cut lists and a BTCUSD 1D "CRT oluştu" never went out). Alerts read this, the UI the cut lists.
+  allSignals: TradingSignal[];
   rejected: RejectedSetup[];
 };
 
@@ -130,6 +133,7 @@ export function scanContexts(
     signals: visibleSignals,
     hiddenSignals,
     inactiveSignals: inactiveSignals.slice(0, 24),
+    allSignals: [...new Map(rawSignals.map((signal) => [signal.id, signal])).values()],
     rejected: results.flatMap((result) => result.rejectedSetups)
   };
 }
@@ -144,8 +148,7 @@ export const ALERT_DISABLED_RANGE_TFS: ReadonlyArray<string> = ["4h"];
 
 // CRT-formed heads-ups (2026-12-10): every list, same range TFs as READY alerts.
 export function alertableCrtSignals(result: ScanRuntimeResult): TradingSignal[] {
-  const all = [...result.signals, ...result.hiddenSignals, ...result.inactiveSignals];
-  return [...new Map(all.map((signal) => [signal.id, signal])).values()]
+  return result.allSignals
     .filter((signal) => signal.crtAnchor?.crtFormed && signal.stage !== "ready")
     .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""));
 }
