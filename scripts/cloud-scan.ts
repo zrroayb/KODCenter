@@ -142,7 +142,7 @@ async function run() {
   for (const { signal, payload } of crtPayloads) alerts.push(await postAlert(signal, payload));
   // Open trades whose DOL target was cancelled (opposing SMT + opposing MSS): one exit warning each.
   // An open trade can sit in any list: its entry window expiring moves it to "missed" (inactive).
-  const allSignals = [...new Map([...result.signals, ...result.hiddenSignals, ...result.inactiveSignals].map((signal) => [signal.id, signal])).values()];
+  const allSignals = result.allSignals;
   const exitPayloads = allSignals
     .map((signal) => ({ signal, payload: buildTelegramExitAlertPayload(signal) }))
     .filter((item): item is { signal: TradingSignal; payload: TelegramReadyAlertPayload } => Boolean(item.payload));
