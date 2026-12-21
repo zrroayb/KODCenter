@@ -1440,7 +1440,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   // the whole position to T2: no half at EQ, the range PD gate does not apply (T1 is behind).
   // Measured from the FIRST sweep: a sweep restart (True MSS order) never un-consumes an EQ touch.
   const eqTouched = isCrtEqConsumed(anchor.confirmCandles, direction, anchor.range.midpoint, rawManipulation?.candleIndex, retestIndex);
-  const t2Only = eqTouched && (settings.eqBeforeEntry === "t2-only" || kodEntry);
+  // DEFAULT "t2-only-fx" (2026-12-21, owner: "ayır onları"; 2y 1D/1W/1M all symbols net +3.39R →
+  // +5.62R, crypto unchanged by construction): Romeo's reading only for non-crypto symbols (FX/gold/NAS);
+  // crypto keeps the consumed rule (t2-only measured worse on 4y crypto). "consumed" = old reading.
+  const eqMode = settings.eqBeforeEntry ?? "t2-only-fx";
+  const eqT2Only = eqMode === "t2-only" || (eqMode === "t2-only-fx" && !isCryptoSymbol(context.symbol));
+  const t2Only = eqTouched && (eqT2Only || kodEntry);
   const plan: TradePlan = t2Only
     ? { ...basePlan, targets: [basePlan.targets[1] ?? basePlan.targets[0], basePlan.targets[1] ?? basePlan.targets[0]], managementRR: basePlan.rr, extensionRR: basePlan.rr,
         planWarnings: [...basePlan.planWarnings, kodEntry ? "Kiss of Death girişi: %50 önceden alındı, pozisyonun tamamı T2'de." : "%50 girişten önce alındı (T1 tamam); pozisyonun tamamı T2'de."] }

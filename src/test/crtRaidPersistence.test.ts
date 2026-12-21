@@ -298,11 +298,16 @@ describe("CRT raid persistence", () => {
       22: { open: 98, high: 101, low: 95, close: 98, closed: true },
       23: { open: 98, high: 101.2, low: 97, close: 100.8, closed: false }
     };
-    const consumed = scanWithH4(patches, 98.2);
+    const consumed = scanWithH4(patches, 98.2, { eqBeforeEntry: "consumed" });
     const kept = scanWithH4(patches, 98.2, { eqBeforeEntry: "t2-only" });
     expect(consumed.governance.blockers.join(" ")).toContain("setup tüketildi");
     expect(kept.governance.blockers.join(" ")).not.toContain("setup tüketildi");
     expect(kept.plan.targets[0]).toBe(kept.plan.targets[1]);
+    // Default "t2-only-fx" (2026-12-21): the same reading on a non-crypto symbol (this XAUUSD fixture);
+    // crypto keeps "consumed".
+    const fx = scanWithH4(patches, 98.2);
+    expect(fx.governance.blockers.join(" ")).not.toContain("setup tüketildi");
+    expect(fx.plan.targets[0]).toBe(fx.plan.targets[1]);
     const kod = scanWithH4(patches, 98.2, { kissOfDeath: "on" });
     expect(kod.direction).toBe("short");
   });
@@ -317,7 +322,7 @@ describe("CRT raid persistence", () => {
       21: { open: 98, high: 102, low: 94, close: 98 },
       22: { open: 98, high: 101, low: 95, close: 98, closed: true },
       23: { open: 98, high: 101.2, low: 97, close: 100.8, closed: false }
-    }, 98.2);
+    }, 98.2, { eqBeforeEntry: "consumed" });
 
     expect(signal.direction).toBe("short");
     expect(signal.stage).toBe("missed");
@@ -335,7 +340,7 @@ describe("CRT raid persistence", () => {
       21: { open: 98, high: 102, low: 94, close: 98 },
       22: { open: 98, high: 101, low: 95, close: 98, closed: true },
       23: { open: 98, high: 99, low: 94.8, close: 95.2, closed: false }
-    }, 98.2);
+    }, 98.2, { eqBeforeEntry: "consumed" });
 
     expect(signal.direction).toBe("long");
     expect(signal.stage).toBe("missed");
