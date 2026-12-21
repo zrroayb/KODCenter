@@ -70,7 +70,7 @@ async function postAlert(signal: TradingSignal, payload: TelegramReadyAlertPaylo
     sentState[key] = sentState[legacyKey];
     return { symbol: signal.symbol, status: "already-sent", httpStatus: 200 };
   }
-  const chart = payload.alertKind === "exit" || payload.alertKind === "manage" ? undefined : alertChartFor(signal);
+  const chart = payload.alertKind === "exit" || payload.alertKind === "manage" ? undefined : alertChartFor(signal, payload.alertKind === "crt");
   return deliver({ ...payload, rangeTf: payload.rangeTf ?? signal.crtAnchor?.rangeTf, confirmTf: payload.confirmTf ?? signal.crtAnchor?.confirmTf }, chart);
 }
 
@@ -206,8 +206,8 @@ async function run() {
 
 // Ready sinyal icin chart gorseli: bagimsiz SVG -> resvg ile PNG data URL.
 // Sunucu bunu payload.charts'tan Telegram'a foto olarak gonderir.
-function alertChartFor(signal: TradingSignal): { label: string; dataUrl: string } | undefined {
-  const rendered = signalAlertChartSvg(signal);
+function alertChartFor(signal: TradingSignal, headsUp = false): { label: string; dataUrl: string } | undefined {
+  const rendered = signalAlertChartSvg(signal, headsUp);
   if (!rendered) return undefined;
   try {
     const png = new Resvg(rendered.svg, { background: "#0f131c", fitTo: { mode: "width", value: 1120 } }).render().asPng();

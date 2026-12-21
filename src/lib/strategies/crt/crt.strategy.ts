@@ -121,6 +121,7 @@ type CrtSetup = {
   locationTier: "weekly" | "daily" | "fvg" | "none";
   referenceCandle?: ReferenceCandleScore;
   eqConsumed: boolean;
+  retestFar: boolean;
   candle3Expired: boolean;
   // Candle 3 traded beyond Candle 2's own extreme before the entry: the CRT is void (owner decision
   // 2026-12-07, CRT Secrets #7 stop at C2).
@@ -1746,6 +1747,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     locationTier,
     referenceCandle,
     eqConsumed,
+    retestFar,
     candle3Expired,
     c3BeyondC2,
     readyEligible
@@ -2030,7 +2032,7 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
   const c3Window = anchor.raid?.direction === setup.direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
   const crtFormed = Boolean(c3Window && setup.raidClosed && setup.directionSource === "raid"
     && (setup.anchorAtKeyLevel || setup.fvgConfluence) && setup.htfAlignment.aligned
-    && !setup.candle3Expired && !setup.c3BeyondC2 && !setup.eqConsumed && life.stage !== "invalidated");
+    && !setup.candle3Expired && !setup.c3BeyondC2 && !setup.eqConsumed && !setup.retestFar && life.stage !== "invalidated");
   // Trende karşı mı: daily yapısal yön (varsa) sinyal yönüne ters (bilgi; HTF kapısı ayrı).
   const dailyBias = context.biasDetail?.daily?.bias;
   const dailyDir = dailyBias === "bullish" ? "long" : dailyBias === "bearish" ? "short" : "none";
