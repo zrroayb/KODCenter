@@ -38,9 +38,8 @@ jobs:
           DAYS: ${{ inputs.days || '700' }}
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every 4 --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
-          run V32 --stale-raid yield
-          run V33 --stale-raid yield-opposite
-          run V34 --stale-raid yield-target
+          run V30 --eq-before-entry t2-only
+          run V35 --eq-before-entry t2-only-fx
       - name: Summary
         if: always()
         run: |
@@ -48,7 +47,7 @@ jobs:
           {
             echo "# Uzun test — 1D/1W/1M, Yahoo 1h, tüm semboller"
             [ -f out/summary.md ] && cat out/summary.md
-            for f in out/V3-0.md out/V32-0.md out/V33-0.md out/V34-0.md; do
+            for f in out/V3-0.md out/V30-0.md out/V35-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

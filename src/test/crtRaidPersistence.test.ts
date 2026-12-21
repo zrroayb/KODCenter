@@ -303,6 +303,10 @@ describe("CRT raid persistence", () => {
     expect(consumed.governance.blockers.join(" ")).toContain("setup tüketildi");
     expect(kept.governance.blockers.join(" ")).not.toContain("setup tüketildi");
     expect(kept.plan.targets[0]).toBe(kept.plan.targets[1]);
+    // "t2-only-fx": the same reading on a non-crypto symbol (this fixture), crypto keeps "consumed".
+    const fx = scanWithH4(patches, 98.2, { eqBeforeEntry: "t2-only-fx" });
+    expect(fx.governance.blockers.join(" ")).not.toContain("setup tüketildi");
+    expect(fx.plan.targets[0]).toBe(fx.plan.targets[1]);
     const kod = scanWithH4(patches, 98.2, { kissOfDeath: "on" });
     expect(kod.direction).toBe("short");
   });
