@@ -39,7 +39,7 @@ jobs:
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every 4 --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
           run V30 --eq-before-entry t2-only
-          run V35 --eq-before-entry t2-only-fx
+          run V35 --eq-before-entry consumed
       - name: Summary
         if: always()
         run: |

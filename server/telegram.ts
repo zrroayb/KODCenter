@@ -103,7 +103,10 @@ export function telegramCaption(payload: ReadyTelegramPayload) {
     `Entry: <b>${formatTelegramPrice(payload.entry)}</b>`,
     `Stop: <b>${formatTelegramPrice(payload.stopLoss)}</b>`,
     ...((payload.strategyId ?? "crt") === "crt"
-      ? [`T1 EQ: <b>${formatTelegramPrice(eqTarget)}</b> · %50 kâr al, kalan stop yerinde`, `T2 DOL: <b>${formatTelegramPrice(dolTarget)}</b> · kalan %50`]
+      ? (eqTarget === dolTarget
+        // EQ was already taken before the entry (FX/gold/NAS, Romeo ep.8): the whole position runs to T2.
+        ? [`T2: <b>${formatTelegramPrice(dolTarget)}</b> · %50 girişten önce alındı, pozisyonun tamamı T2'de`]
+        : [`T1 EQ: <b>${formatTelegramPrice(eqTarget)}</b> · %50 kâr al, kalan stop yerinde`, `T2 DOL: <b>${formatTelegramPrice(dolTarget)}</b> · kalan %50`])
       : [`TP1: <b>${formatTelegramPrice(eqTarget)}</b>`, ...(dolTarget !== eqTarget ? [`TP2: <b>${formatTelegramPrice(dolTarget)}</b>`] : [])]),
     "",
     "<b>Neden READY?</b>",
