@@ -6,17 +6,19 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-21 02:09 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 429 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 11 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-21 08:58 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 838 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 10 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
-**READY: 7 · sonuçlanan 7 · DOL 1 / T1+BE 1 / BE 0 / stop 5 · toplam -2.84R · ortalama -0.41R**
+**READY: 8 · sonuçlanan 8 · DOL 1 / T1+BE 1 / BE 0 / stop 6 · toplam -3.84R · ortalama -0.48R**
 
-> 23 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
+> 22 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 07:00 | AUDUSD | short | 1d→1h | B | 8.6 | 0.6477103233337402 | 0.6482461359024048 | 0.6432105600833893 | 0.6404508352279663 | 10.04 | Stop | -1.00 | 0.55 |
+| 2026-12-21 05:15 | AUDUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-18 23:05 | SOLUSD | short | 1d→1h | B | 8.8 | 57.25 | 58.83200302124023 | 54.552635192871094 | 53.00337600708008 | 2.10 | Stop | -1.00 | 0.00 |
 | 2026-12-18 21:00 | SOLUSD | short | 1d→1h | B | 8.7 | 57.33 | 59.05 | 54.595 | 52.97 | 2.01 | Stop | -1.00 | 0.14 |
 | 2026-12-18 08:31 | BNBUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |

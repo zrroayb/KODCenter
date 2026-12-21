@@ -582,5 +582,76 @@
    "closedAt": 1797640200000,
    "checkedAt": 1797660937973
   }
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-21T05:00",
+  "setupKey": "crt|AUDUSD|short|1d|standard|0.64683|0.63959|777:0.64805",
+  "signalId": "AUDUSD-short-1797825600000-crt-1d",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 83,
+  "sentAt": 1797830157607,
+  "createdAt": 1797830156903,
+  "entry": 0.6477522850036621,
+  "stopLoss": 0.6483984206404004,
+  "targets": [
+   0.6432105600833893,
+   0.6404508352279663
+  ],
+  "rr": 8.738069329010775,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1797830157607
+ },
+ {
+  "dedupeKey": "ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-21T05:00",
+  "setupKey": "crt|AUDUSD|short|1d|standard|0.64683|0.63959|775:0.64805",
+  "signalId": "AUDUSD-short-1797832800000-crt-1d",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1797836458519,
+  "createdAt": 1797836457914,
+  "entry": 0.6477103233337402,
+  "stopLoss": 0.6482461359024048,
+  "targets": [
+   0.6432105600833893,
+   0.6404508352279663
+  ],
+  "rr": 10.044434486605955,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:10.04 · T1 EQ 1:6.13"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1797836458519,
+  "result": {
+   "status": "stopped",
+   "r": -1,
+   "mfeR": 0.5477536139279686,
+   "closedAt": 1797839100000,
+   "checkedAt": 1797843487541
+  }
  }
 ]
