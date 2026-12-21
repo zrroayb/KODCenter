@@ -653,5 +653,31 @@
    "closedAt": 1797839100000,
    "checkedAt": 1797843487541
   }
+ },
+ {
+  "dedupeKey": "manage-close|ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-21T05:00",
+  "signalId": "manage|ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-21T05:00",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1797867486891,
+  "createdAt": 1797836458519,
+  "entry": 0.6477103233337402,
+  "stopLoss": 0.6482461359024048,
+  "targets": [
+   0.6432105600833893,
+   0.6404508352279663
+  ],
+  "rr": 10.044434486605955,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "stop",
+  "realizedR": -1,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1797867486891
  }
 ]
