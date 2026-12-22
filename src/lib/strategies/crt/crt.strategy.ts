@@ -1036,6 +1036,23 @@ export function candle3Window(rangeCandles: Candle[], raid: { time: number; clos
   return { start, end, shift };
 }
 
+// candle3Plus "on" (measurement only, 2026-12-22, owner approved the definition): Romeo "Key levels that
+// actually work" (10:46) "I look for entries in candle three plus". The entry window runs from C3's open
+// to the end of the 6th range candle after C2 (C3 included). A range candle closing outside C1 already
+// drops the raid (raidStillActive); T2 traded before a post-C3 entry ends the setup (buildAnchorSetup).
+export const CANDLE3_PLUS_CANDLES = 6;
+export function candle3PlusWindow(rangeCandles: Candle[], raid: { time: number; closed: boolean } | undefined, rangeTf: AnchorSpec["rangeTf"]): Candle3Window | undefined {
+  const base = candle3Window(rangeCandles, raid, rangeTf);
+  if (!base || !raid) return undefined;
+  const raidIndex = rangeCandles.findIndex((candle) => candle.time === raid.time);
+  const known = rangeCandles[raidIndex + CANDLE3_PLUS_CANDLES + 1]?.time;
+  if (typeof known === "number") return { ...base, end: known };
+  let index = Math.min(rangeCandles.length - 1, raidIndex + CANDLE3_PLUS_CANDLES);
+  let end = rangeCandles[index].time;
+  for (; index <= raidIndex + CANDLE3_PLUS_CANDLES; index += 1) end = nextRangeOpen(end, rangeTf);
+  return { ...base, end };
+}
+
 // How far into Candle 3 a confirm candle sits: 0 = C3 open, 1 = C3 close.
 export function candle3Progress(window: Candle3Window, candleTime: number): number {
   return (candleTime + window.shift - window.start) / Math.max(window.end - window.start, 1);
@@ -1317,7 +1334,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const entryAtClose = settings.entryConfirm !== "touch";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
-  const c3 = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
+  const c3Own = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
+  const c3Plus = settings.candle3Plus === "on";
+  const c3 = c3Own && c3Plus ? candle3PlusWindow(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : c3Own;
   const c3FirstIndex = c3 ? anchor.confirmCandles.findIndex((candle) => inCandle3(c3, candle.time) !== "before") : -1;
   const chochOptions = crtChochOptions(settings);
   // Measurement only (2026-12-22, owner asked to measure; default off): entryReclaim "inside" — after the
@@ -1451,14 +1470,22 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     ? crtC3BeyondC2Index(anchor.confirmCandles, direction, c2Extreme, c3FirstIndex, read.retestIndex, (candle) => inCandle3(c3, candle.time) === "inside")
     : undefined;
   const c3BeyondC2 = typeof c3BeyondC2Index === "number";
-  const retestIndex = c3BeyondC2 ? undefined : read.retestIndex;
+  // candle3Plus: after Candle 3 itself closed, a T2 touch before the entry means the CRT is complete.
+  const plusT2 = c3Plus ? targetDol(anchor, direction, anchor.range.midpoint) : undefined;
+  const plusT2Index = typeof plusT2 === "number" && c3FirstIndex >= 0
+    ? anchor.confirmCandles.findIndex((candle, index) => index >= c3FirstIndex && (direction === "short" ? candle.low <= plusT2 : candle.high >= plusT2))
+    : -1;
+  const plusDone = (index: number) => Boolean(c3Own && plusT2Index >= 0 && plusT2Index < index
+    && inCandle3(c3Own, anchor.confirmCandles[index].time) === "after");
+  const retestIndex = c3BeyondC2 || (typeof read.retestIndex === "number" && plusDone(read.retestIndex)) ? undefined : read.retestIndex;
   const latestConfirm = anchor.liveConfirmCandles.at(-1) ?? anchor.confirmCandles.at(-1);
   // C3 is over and no entry filled inside it: the CRT is done (no C4+ trades).
-  const candle3Expired = Boolean(c3 && typeof retestIndex !== "number" && latestConfirm && inCandle3(c3, latestConfirm.time) === "after");
+  const candle3Expired = Boolean(c3 && typeof retestIndex !== "number" && latestConfirm
+    && (inCandle3(c3, latestConfirm.time) === "after" || plusDone(anchor.confirmCandles.length - 1)));
   // Power of 3: C3's opposing wick should form EARLY so the candle has time to expand. A fill in
   // C3's second half leaves little of the distribution candle — quality note, not a gate.
-  const lateCandle3Entry = Boolean(c3 && typeof retestIndex === "number"
-    && candle3Progress(c3, anchor.confirmCandles[retestIndex].time) > 0.5);
+  const lateCandle3Entry = Boolean(c3Own && typeof retestIndex === "number"
+    && candle3Progress(c3Own, anchor.confirmCandles[retestIndex].time) > 0.5);
   const fillClose = (entryAtClose || model1Entry) && typeof retestIndex === "number" ? anchor.confirmCandles[retestIndex]?.close : undefined;
   const basePlan = buildAnchorPlan(context, anchor, direction, turtleSoup, manipulation, choch, poi, retestIndex, minimumRR, buffer, executionCostStress(settings), fillClose, model1Entry ? chochCandle!.close : plannedEntry);
   // EQ before the entry fill: by default the setup is consumed. Romeo (CRT Secrets ep.8): reaching the

@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 422 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 428 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -501,3 +501,5 @@ Rules:
 - 2026-12-22 — "Önce C1'in içine dönüş" ölçülebilir (varsayılan DEĞİŞMEDİ, sahibi ölçülmesini onayladı): `entryReclaim: "inside"` — sweep'in en uç noktasından sonra, girişten önce (ya da giriş mumunda) bir onay mumu C1'in içinde kapanmalı; kapanmadıysa giriş beklenir. Daha derin C3 sweep'inde giriş C1'in dışında kalabiliyordu (XRPUSD 1D: giriş 0.7553, C1 dibi 0.7701). Huni `--entry-reclaim inside`; uzun testler V3 + V39. **Ön-kayıtlı kural (sonuçtan önce):** iki uzun testin ikisinde de brüt toplam R V3'ten düşük değil VE işlem başı brüt R daha yüksekse varsayılan adayı; karar sahibinde.
 
 - 2026-12-22 — **"Önce C1'in içine dönüş" şartı REDDEDİLDİ** (ön-kayıtlı kural geçmedi, kapalı kaldı; V39). BRÜT R (NET), şartsız → şartlı: 2 yıl 1D/1W/1M tüm semboller (koşu 51059909288) 208 işlem +44.03R (+7.33R) → 149 / +15.63R (−9.62R); 4 yıl kripto (koşu 51059914679) 174 / +64.45R (+9.59R) → 137 / +39.57R (−0.27R). İşlem başı da düştü (0.21 → 0.10, 0.37 → 0.29): şartın elediği girişler kârlı (+33.8R ve +26.7R). Aynı gün canlı veriyle inceleme (koşu 51059919978): XRPUSD 1D long açık listede yok çünkü bugün stop oldu (stop 0.7411, dip 0.7372).
+
+- 2026-12-22 — "Giriş C3 ve sonrası" ölçülebilir (varsayılan DEĞİŞMEDİ → Gemini/arşiv aynı; sahibi: "Romeo 1 2 3'ü dümdüz saymaz", tanımı onayladı). Kaynak: Romeo "Key levels that actually work" 10:46 "I look for entries in candle three plus"; "What is CRT" "candle number one, inside bars, and then turtle soup … it's the same result". "C3 girişsiz kapanırsa setup biter" kuralı kaynakta yoktu (Çıkarım). `candle3Plus: "on"`: C3 girişsiz kapanırsa giriş aranmaya devam eder; T2 alınırsa, bir range mumu C1 dışında kapanırsa ya da C2'den sonra 6 mum dolarsa biter (6 = sahibinin onayladığı öneri, kaynakta sayı yok; C1–C2 arasında iç mum varsa raid araması daha erken bırakır). C3 açılış filtresi C3'ün açılışına göre kalır. Huni `--candle3-plus on`; uzun testler V3 + V40 (candle3Plus) + V41 (V40 + Kiss of Death girişi, sahibinin USDJPY örneğine benzeyen) + V42 (yalnız Kiss of Death, ayırmak için). **Ön-kayıtlı kural (sonuçtan önce):** V40 ya da V41 iki uzun testin ikisinde de brüt toplam R'da V3'ten en az 5R yüksek VE işlem başı brüt R V3'ün en az %80'i ise varsayılan adayı; karar sahibinde. `crtCandle3Plus.test.ts`. 428 test + 1 atlanan.
