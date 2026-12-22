@@ -129,7 +129,7 @@ export function AlertRow({ record, onOpen }: { record: TelegramAlertRecord; onOp
           <span className={record.result.r > 0 ? "is-ok" : record.result.r < 0 ? "is-bad" : "muted"}>
             {RESULT_TEXT[record.result.status] ?? record.result.status} <span className="measured">{record.result.r >= 0 ? "+" : ""}{record.result.r.toFixed(2)}R</span>
           </span>
-        ) : record.currentStage ? <span className="muted">{crtAlertStageText(record) ?? ALERT_STAGE[record.currentStage] ?? record.currentStage}</span> : null}
+        ) : record.currentStage && record.alertKind !== "exit" && record.alertKind !== "manage" ? <span className="muted">{crtAlertStageText(record) ?? ALERT_STAGE[record.currentStage] ?? record.currentStage}</span> : null}
       </span>
     </li>
   );
