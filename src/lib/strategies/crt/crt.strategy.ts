@@ -436,6 +436,10 @@ export function findFirstCrtConfirmSweepIndex(
 
 function confirmSweepIndex(anchor: AnchorCtx, direction: TradeDirection): number | undefined {
   if (!anchor.raid) return undefined;
+  // The confirm history must reach back to C2's open. Weeks after a weekly CRT the 4H history (140 candles)
+  // starts in the middle of Candle 3; its first candle was then read as "the sweep" and an old, never seen
+  // entry came out as a new READY (ETHUSD 1W 2026-03-18, BNBUSD 1W 2023-07-16, found by trade-audit).
+  if (!anchor.confirmCandles.length || anchor.confirmCandles[0].time > anchor.raid.time) return undefined;
   // Closed confirm candles only (live == replay): a forming 15m wick is not a state change yet.
   return findFirstCrtConfirmSweepIndex(
     anchor.confirmCandles,

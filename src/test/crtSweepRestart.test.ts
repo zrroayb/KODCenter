@@ -137,3 +137,24 @@ describe("Candle 3 beyond Candle 2's extreme before the entry", () => {
     expect(kept.crtAnchor?.rangeHigh).toBeCloseTo(1.01, 6);
   });
 });
+
+// Found by scripts/trade-audit.ts (2026-12-22): weeks after a weekly CRT the confirm history starts inside
+// Candle 3, its first candle was read as "the sweep" and an old entry came out as a new READY.
+describe("confirm history that no longer reaches Candle 2", () => {
+  it("gives no entry", () => {
+    const { context, c2Open } = auditShortScenario({ after: Array.from({ length: 8 }, () => [99.6, 99.8, 99.4, 99.6] as [number, number, number, number]) });
+    const settings = { ...crtStrategy.defaultSettings, useExecutionCosts: false, c3Open: "off" };
+    const read = (from: number) => {
+      const m15 = context.timeframes.m15.filter((candle) => candle.time >= from);
+      return crtStrategy.scan({ context: { ...context, timeframes: { ...context.timeframes, m15, m5: [] } }, settings })
+        .signals.find((item) => item.crtAnchor?.rangeTf === "4h")!;
+    };
+    const filled = (signal: TradingSignal) => signal.evidence.find((item) => item.id === "entry")?.time;
+    expect(read(0).stage).toBe("ready");
+    expect(filled(read(0))).toBeDefined();
+    const inside = context.timeframes.m15.filter((candle) => candle.time > c2Open);
+    expect(inside.length).toBeGreaterThanOrEqual(20);
+    expect(read(c2Open + 1).stage).not.toBe("ready");
+    expect(filled(read(c2Open + 1))).toBeUndefined();
+  });
+});

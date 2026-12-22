@@ -92,3 +92,7 @@ jobs:
       - run: |
           npx tsx scripts/crt-segments.ts all "2 yıl, tüm semboller" | tee -a "$GITHUB_STEP_SUMMARY"
           npx tsx scripts/crt-segments.ts crypto "4 yıl, kripto" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every trade of the current rules (source of src/data/backtestTrades.json)
+        run: |
+          echo "=== ALL"; cat all/V3.md
+          echo "=== CRYPTO"; cat crypto/V3.md
