@@ -10,6 +10,7 @@
 //   no field (older alerts, "dol-be"): stop before EQ = −1R · EQ then entry = 0R · DOL = full DOL R.
 // A candle that touches the stop and a target counts as the stop (conservative). Sends nothing.
 //   CLOUD_SCAN_URL=https://… npx tsx scripts/alert-ledger.ts --dir ledger
+import { isDuplicateSend } from "../src/lib/telegram/duplicateSend";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { __runtimeReplayInternals } from "../src/lib/backtest/runtimeReplay";
@@ -181,14 +182,7 @@ function missedSection(missed: MissedAlert[] | undefined): string[] {
   ];
 }
 
-// Before the v6 key (Candle 3 open time, 2026-12-20) one CRT could go out twice when the data source
-// changed (SOLUSD 1D short, 18 Dec, 2 hours apart). It is one trade: the second send is not scored twice.
-export function isDuplicateSend(entry: AlertRecord, all: AlertRecord[]): boolean {
-  if (!entry.dedupeKey.startsWith("ready-alert-v5|")) return false;
-  return all.some((other) => other !== entry && (other.alertKind ?? "ready") === "ready"
-    && other.symbol === entry.symbol && other.direction === entry.direction && other.rangeTf === entry.rangeTf
-    && other.sentAt < entry.sentAt && entry.sentAt - other.sentAt < 12 * 60 * 60 * 1000);
-}
+export { isDuplicateSend };
 
 function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAlert[]): string {
   const ready = entries.filter((entry) => (entry.alertKind ?? "ready") === "ready" && !isDuplicateSend(entry, entries));

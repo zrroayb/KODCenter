@@ -120,6 +120,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Sweep ucu key level'a 3 × stop tamponu kadar yakın | Tahmin | Kaynak: net değil |
 | Mum açılış fiyatı key level (long: düşüş mumu açılışı, short: yükseliş mumu açılışı) | Kaynak (#6) + Tahmin | 2026-12-07 eklendi; hangi mumlar (aynı önceki 3 D/W/M mumu) bizim |
 | HTF yönü zorunlu, ters trend yok | Kaynak (#8, #9) | |
+| Piyasaya ters CRT yok: bir üst TF yapısı (1D → W, 1W → M) LH + LL iken long, HH + HL iken short engellenir (2026-12-22) | Kaynak #8 + Sahibinin kararı | "avoid picking bearish CRTs in a bullish market and vice versa"; yapı okuması ve "bir üst TF" bizim |
 | Yön = C3'teki aynı yönlü D/W/M CRT ya da HTF trend yapısı; ters D/W/M CRT veto | Kaynak + Sahibinin kararı + Tahmin | Kaynak: mum şekli + CRT hedefi + profil; trend algoritması bizim |
 | Kabul görmüş karşı-trend fade'i bastırma | Sahibinin kararı (2026-07-26) | #8 ile uyumlu |
 | PD: short CRT range'in üst yarısından, long alt yarısından (blocker) | Çıkarım | PD kaynakta net değil; ama T1 = EQ girişin önünde olmalı |

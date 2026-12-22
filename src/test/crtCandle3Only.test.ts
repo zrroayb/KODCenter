@@ -36,6 +36,24 @@ describe("only Candle 3 is traded (CRT Secrets)", () => {
     expect(inCandle3(w, Date.UTC(2026, 8, 27, 21))).toBe("inside"); // Sun 17:00 NY = new week's first 4H
     expect(inCandle3(w, Date.UTC(2026, 8, 25, 17))).toBe("before"); // Friday of C2's week
   });
+
+  // Found by scripts/trade-audit.ts (2026-12-22): the +12h shift for New York weeks also moved crypto weeks,
+  // so Sunday 12:00 UTC counted as Candle 3 while C2 was still open.
+  it("weekly crypto: Sunday afternoon still belongs to C2, Candle 3 opens Monday 00:00 UTC", () => {
+    const mon = (d: number) => Date.UTC(2026, 8, d);
+    const w = candle3Window([bar(mon(14)), bar(mon(21)), bar(mon(28))], { time: mon(21), closed: true }, "1w", true)!;
+    expect(inCandle3(w, Date.UTC(2026, 8, 27, 20))).toBe("before");
+    expect(inCandle3(w, mon(28))).toBe("inside");
+    expect(inCandle3(w, Date.UTC(2026, 9, 4, 20))).toBe("inside"); // last 4H candle of the week
+    expect(inCandle3(w, Date.UTC(2026, 9, 5))).toBe("after");
+  });
+
+  it("daily FX: Friday's CRT gets its Candle 3 on Monday, crypto on Saturday", () => {
+    const day = (d: number) => Date.UTC(2026, 11, d, 5);
+    const candles = [bar(day(17)), bar(day(18))]; // Thu, Fri
+    expect(candle3Window(candles, { time: day(18), closed: true }, "1d")!.start).toBe(day(21));
+    expect(candle3Window(candles, { time: day(18), closed: true }, "1d", true)!.start).toBe(day(19));
+  });
 });
 
 describe("Power of 3: the C3 entry should come early in the candle", () => {

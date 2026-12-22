@@ -128,13 +128,15 @@ function sliceByTime(candles: Candle[], time: number, count: number, timeframe: 
 // (closed:false), and the CRT engine reads a forming-candle raid off it. Replay used to hand the
 // engine closed candles only, so a live READY built on a forming 4H/1D raid could never be
 // reproduced. Rebuild that forming candle from the 15m candles closed so far in its bucket.
-function withFormingCandle(closed: Candle[], series: Candle[], source15m: Candle[], time: number): Candle[] {
+function withFormingCandle(closed: Candle[], series: Candle[], source15m: Candle[], time: number, sessionLead = 0): Candle[] {
   const last = closed[closed.length - 1];
   if (!last) return closed;
   // The forming bucket is the source series' next candle (exact across weekend gaps).
   const bucketStart = series[upperBound(series, last.time, (candle) => candle.time)]?.time;
   if (typeof bucketStart !== "number" || bucketStart > time) return closed;
-  const from = upperBound(source15m, bucketStart - 1, (candle) => candle.time);
+  // FX/gold/NAS weeks are labelled Monday 00:00 UTC but open Sunday 17:00 New York; without the lead the
+  // forming week missed the Sunday session (wrong Candle 3 open: AUDUSD 1W 2025-04-29). Live always had it.
+  const from = upperBound(source15m, bucketStart - sessionLead - 1, (candle) => candle.time);
   const to = upperBound(source15m, time, (candle) => candleCloseTime(candle.time, "15m"));
   const parts = source15m.slice(from, Math.max(from, to));
   if (!parts.length) return closed;
@@ -156,7 +158,7 @@ function timeframesAt(market: DemoMarket, time: number): MarketTimeframes {
   const h1 = withFormingCandle(sliceByTime(market.timeframes.h1, time, 180, "1h"), market.timeframes.h1, source15m, time);
   const h4 = withFormingCandle(sliceByTime(market.timeframes.h4, time, 140, "4h"), market.timeframes.h4, source15m, time);
   const daily = withFormingCandle(sliceByTime(market.timeframes.daily, time, 220, "1d"), market.timeframes.daily, source15m, time);
-  const weekly = withFormingCandle(sliceByTime(market.timeframes.weekly, time, 80, "1w"), market.timeframes.weekly, source15m, time);
+  const weekly = withFormingCandle(sliceByTime(market.timeframes.weekly, time, 80, "1w"), market.timeframes.weekly, source15m, time, isCryptoSymbol(market.symbol) ? 0 : 12 * 60 * 60 * 1000);
   const monthly = sliceByTime(market.timeframes.monthly, time, 24, "1M");
   const m5 = sliceByTime(market.timeframes.m5, time, 220, "5m");
   return {

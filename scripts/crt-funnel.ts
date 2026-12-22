@@ -64,6 +64,7 @@ const settings: Record<string, string | number | boolean> = {
   anchor4h: option("anchor4h") ?? "off",
   ...(option("c3-beyond-c2") ? { c3BeyondC2: option("c3-beyond-c2")! } : {}),
   ...(option("entry-reclaim") ? { entryReclaim: option("entry-reclaim")! } : {}),
+  ...(option("candle3-plus") ? { candle3Plus: option("candle3-plus")! } : {}),
   ...(option("stale-raid") ? { staleRaid: option("stale-raid")! } : {}),
   ...(option("c3-open") ? { c3Open: option("c3-open")! } : {}),
   ...(option("week4") ? { week4: option("week4")! } : {}),
@@ -73,6 +74,7 @@ const settings: Record<string, string | number | boolean> = {
   ...(option("exit-model") ? { exitModel: option("exit-model")! } : {}),
   ...(option("max-cost-share") ? { maxCostShare: Number(option("max-cost-share")) } : {}),
   ...(option("eq-before-entry") ? { eqBeforeEntry: option("eq-before-entry")! } : {}),
+  ...(option("market-trend") ? { marketTrend: option("market-trend")! } : {}),
   ...(option("kiss-of-death") ? { kissOfDeath: option("kiss-of-death")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
@@ -336,7 +338,7 @@ async function main() {
   const all = [...setups.values()];
   const lines: string[] = [];
   lines.push(`# CRT huni ölçümü — ${variant} (shift ${shift})`, "");
-  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · sweepRestart=${String(settings.sweepRestart ?? "motor varsayılanı")} · sweepCandle=${String(settings.sweepCandle ?? "motor varsayılanı")} · c3BeyondC2=${String(settings.c3BeyondC2 ?? "motor varsayılanı")} · staleRaid=${String(settings.staleRaid ?? "motor varsayılanı")} · c3Open=${String(settings.c3Open ?? "motor varsayılanı")} · keyLevelSource=${String(settings.keyLevelSource ?? "motor varsayılanı")} · week4=${String(settings.week4 ?? "motor varsayılanı")} · cryptoWeekend=${String(settings.cryptoWeekend ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · eqBeforeEntry=${String(settings.eqBeforeEntry ?? "motor varsayılanı (tüketildi)")} · maxCostShare=${String(settings.maxCostShare ?? "motor varsayılanı (kapalı)")} · kissOfDeath=${String(settings.kissOfDeath ?? "motor varsayılanı (kapalı)")} · t2Target=${String(settings.t2Target ?? "motor varsayılanı (C1 açılışı/karşı uç)")} · günlük mum=${option("daily-anchor") === "ny-close" ? "NY 17:00 (eski)" : "NY 00:00"} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
+  lines.push(`Ayarlar: chochReference=${String(settings.chochReference ?? "motor varsayılanı")} · chochWindow=${String(settings.chochWindow ?? "motor varsayılanı")} (pencere ${Number.isFinite(chochWindow.maxDelay) ? `${chochWindow.maxDelay} mum, tazelik ${chochWindow.freshness} mum` : "mum sınırı yok, yalnız C3"}) · entryConfirm=${String(settings.entryConfirm ?? "motor varsayılanı")} · mssReference=${String(settings.mssReference ?? "motor varsayılanı")} · model1Candle=${String(settings.model1Candle ?? "motor varsayılanı")} · chochBreak=${String(settings.chochBreak ?? "motor varsayılanı")} · keyLevelOpens=${String(settings.keyLevelOpens ?? "motor varsayılanı")} · sweepRestart=${String(settings.sweepRestart ?? "motor varsayılanı")} · sweepCandle=${String(settings.sweepCandle ?? "motor varsayılanı")} · c3BeyondC2=${String(settings.c3BeyondC2 ?? "motor varsayılanı")} · staleRaid=${String(settings.staleRaid ?? "motor varsayılanı")} · candle3Plus=${String(settings.candle3Plus ?? "motor varsayılanı (kapalı)")} · c3Open=${String(settings.c3Open ?? "motor varsayılanı")} · keyLevelSource=${String(settings.keyLevelSource ?? "motor varsayılanı")} · week4=${String(settings.week4 ?? "motor varsayılanı")} · cryptoWeekend=${String(settings.cryptoWeekend ?? "motor varsayılanı")} · exitModel=${String(settings.exitModel ?? "motor varsayılanı")} · eqBeforeEntry=${String(settings.eqBeforeEntry ?? "motor varsayılanı (tüketildi)")} · maxCostShare=${String(settings.maxCostShare ?? "motor varsayılanı (kapalı)")} · kissOfDeath=${String(settings.kissOfDeath ?? "motor varsayılanı (kapalı)")} · t2Target=${String(settings.t2Target ?? "motor varsayılanı (C1 açılışı/karşı uç)")} · günlük mum=${option("daily-anchor") === "ny-close" ? "NY 17:00 (eski)" : "NY 00:00"} · SMT veri sembolü ${smtMarkets.length} · motor sürümü ${REPLAY_ARCHIVE_VERSION}.`, "");
   lines.push(`Veri: ${option("input") ? option("input") : option("long-1h") ? "Yahoo 1h (gerçek, ~2 yıl; m15 yerine 1h)" : option("binance-long") ? `Binance (gerçek, ${option("binance-long")} gün sayfalı)` : flag("yahoo") ? "Yahoo/Binance (canlı)" : "demo (sentetik)"} · ${markets.length} sembol · pencere ${((end - start) / DAY).toFixed(1)} gün · ${times.length} tarama (her ${scanEvery} m15) · ${scanSignals} sinyal okuması · ${all.length} benzersiz setup.`, "");
   lines.push("## Huni (benzersiz setup'ın ulaştığı en derin kapı)", "", "| Kapı | Geçen setup | Önceki kapıya göre | Tarama okuması |", "|---|---|---|---|");
   let previous = all.length;
@@ -526,6 +528,14 @@ async function main() {
     if (option("out")) writeFileSync(option("out")!, report + "\n" + lines2.join("\n"));
   }
   if (option("summary")) writeFileSync(option("summary")!, JSON.stringify(summary));
+  // One row per READY with every exit model's gross R (scripts/crt-segments.ts compares rules per asset class).
+  if (option("trades")) {
+    const filledR = (outcome: Outcome) => Number(outcome.r.toFixed(3));
+    writeFileSync(option("trades")!, JSON.stringify({ variant, start, end, trades: readyRows.filter((row) => row.fill.status !== "not-filled").map((row) => ({
+      time: row.fillTime, symbol: row.record.symbol, cluster: row.tags["Varlık sınıfı"], rangeTf: row.record.rangeTf, direction: row.signal.direction,
+      r: filledR(row.fill), eqFull: filledR(row.eqFull), withBe: filledR(row.withBe), dolBe: filledR(row.dolBe), t2Only: filledR(row.t2Only)
+    })) }));
+  }
   if (option("json")) {
     writeFileSync(option("json")!, JSON.stringify({
       summary,

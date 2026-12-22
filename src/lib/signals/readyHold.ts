@@ -17,7 +17,8 @@ export function readyHoldSignature(signal: TradingSignal): string {
 // concrete structural reason the setup is gone, the hold must let go at once — it used to keep
 // showing "ALINABİLİR" for 30 minutes after e.g. the HTF turned against the trade.
 const RELEASING_BLOCKERS = [
-  "HTF yönü ters",
+  "HTF yönü", // the engine writes "HTF yönü yok/ters: …"
+  "Üst zaman diliminin yapısı",
   "Key level yok",
   "Candle 2",
   "Candle 3",

@@ -41,7 +41,9 @@ jobs:
           EVERY: ${{ inputs.every || '1' }}
         run: |
           run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every "$EVERY" --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
-          run V39 --entry-reclaim inside
+          run V40 --candle3-plus on
+          run V41 --candle3-plus on --kiss-of-death on
+          run V42 --kiss-of-death on
       - name: Summary
         if: always()
         run: |
@@ -49,7 +51,7 @@ jobs:
           {
             echo "# Uzun test — 1D/1W/1M, Yahoo 1h, tüm semboller"
             [ -f out/summary.md ] && cat out/summary.md
-            for f in out/V3-0.md out/V39-0.md; do
+            for f in out/V3-0.md out/V40-0.md out/V41-0.md out/V42-0.md; do
               [ -f "$f" ] && { echo; echo "---"; echo; cat "$f"; }
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crtStrategy } from "../lib/strategies/crt/crt.strategy";
+import { crtStrategy, marketAgainst } from "../lib/strategies/crt/crt.strategy";
+import { holdMustRelease } from "../lib/signals/readyHold";
 import { createCrtShortContext } from "./strategyFixtures";
 
 // Romeo TPT #2/#4 + CRT Secrets #7: "every single sell is above the opening price". Default since
@@ -84,5 +85,25 @@ describe("narrow stop filter (maxCostShare, measurement, default off)", () => {
     expect(blocked(base)).toBe(false);
     expect(blocked(scanWith({ maxCostShare: share * 1.01 }))).toBe(false);
     expect(blocked(scanWith({ maxCostShare: share * 0.99 }))).toBe(true);
+  });
+});
+
+describe("marketTrend (default on): no trade against the structure above", () => {
+  const market = (weekly: string, monthly: string) => ({ biasDetail: { weekly: { bias: weekly }, monthly: { bias: monthly } } }) as unknown as Parameters<typeof marketAgainst>[0];
+  it("reads one timeframe above the range: 1D → weekly, 1W → monthly, 1M → none", () => {
+    expect(marketAgainst(market("bearish", "bullish"), "1d", "long")).toBe(true);
+    expect(marketAgainst(market("bearish", "bullish"), "1w", "long")).toBe(false);
+    expect(marketAgainst(market("bearish", "bullish"), "1w", "short")).toBe(true);
+    expect(marketAgainst(market("bearish", "bearish"), "1M", "long")).toBe(false);
+    expect(marketAgainst(market("neutral", "neutral"), "1d", "long")).toBe(false); // mixed structure: no veto
+  });
+  it("blocks the short by default when the structure above rises, and lets the READY hold go", () => {
+    const base = createCrtShortContext();
+    const context = { ...base, biasDetail: { ...base.biasDetail!, daily: { ...base.biasDetail!.daily, bias: "bullish" as const } } };
+    const signal = shortSignal(context)!;
+    expect(signal.stage).not.toBe("ready");
+    expect(signal.governance.blockers.some((item) => item.includes("yükselen piyasada short yok"))).toBe(true);
+    expect(holdMustRelease(signal)).toBe(true);
+    expect(holdMustRelease({ ...signal, governance: { ...signal.governance, blockers: ["HTF yönü yok/ters: test"] } })).toBe(true);
   });
 });
