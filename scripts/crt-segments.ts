@@ -20,7 +20,8 @@ const RULES: Record<string, string> = {
   V35: "EQ önce alındıysa setup biter",
   V40: "Giriş C3 ve sonrası",
   V41: "C3 ve sonrası + küçük dip/tepe süpürme girişi",
-  V42: "Süpürme girişi, yalnız C3"
+  V42: "Süpürme girişi, yalnız C3",
+  V43: "Düşen piyasada long yok"
 };
 const EXITS: Array<[keyof SegmentTrade, string]> = [
   ["eqFull", "Çıkış: tamamı EQ'da"], ["withBe", "Çıkış: EQ'da yarım + stop girişe"],

@@ -63,6 +63,7 @@ jobs:
           - { v: V40, args: "--candle3-plus on" }
           - { v: V41, args: "--candle3-plus on --kiss-of-death on" }
           - { v: V42, args: "--kiss-of-death on" }
+          - { v: V43, args: "--long-trend up" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

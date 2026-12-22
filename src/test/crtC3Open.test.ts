@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crtStrategy } from "../lib/strategies/crt/crt.strategy";
+import { crtStrategy, weeklyTrendDown } from "../lib/strategies/crt/crt.strategy";
 import { createCrtShortContext } from "./strategyFixtures";
 
 // Romeo TPT #2/#4 + CRT Secrets #7: "every single sell is above the opening price". Default since
@@ -84,5 +84,16 @@ describe("narrow stop filter (maxCostShare, measurement, default off)", () => {
     expect(blocked(base)).toBe(false);
     expect(blocked(scanWith({ maxCostShare: share * 1.01 }))).toBe(false);
     expect(blocked(scanWith({ maxCostShare: share * 0.99 }))).toBe(true);
+  });
+});
+
+describe("longTrend (measurement, default off): no long in a falling market", () => {
+  const weeks = (closes: number[]) => closes.map((close, i) => ({ time: i, open: close, high: close, low: close, close, volume: 1, closed: true }));
+  it("compares the last closed week with the close 10 weeks earlier", () => {
+    const falling = weeks([20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]);
+    expect(weeklyTrendDown(falling)).toBe(true);
+    expect(weeklyTrendDown([...falling].reverse())).toBe(false);
+    expect(weeklyTrendDown(falling.slice(1))).toBe(false); // not enough history: no verdict
+    expect(weeklyTrendDown([...weeks([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]), { ...falling[10], closed: false }])).toBe(false); // forming week ignored
   });
 });

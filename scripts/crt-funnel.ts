@@ -74,6 +74,7 @@ const settings: Record<string, string | number | boolean> = {
   ...(option("exit-model") ? { exitModel: option("exit-model")! } : {}),
   ...(option("max-cost-share") ? { maxCostShare: Number(option("max-cost-share")) } : {}),
   ...(option("eq-before-entry") ? { eqBeforeEntry: option("eq-before-entry")! } : {}),
+  ...(option("long-trend") ? { longTrend: option("long-trend")! } : {}),
   ...(option("kiss-of-death") ? { kissOfDeath: option("kiss-of-death")! } : {})
 };
 const variant = option("variant") ?? "HEAD";
