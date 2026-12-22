@@ -27,8 +27,16 @@ jobs:
         with:
           name: candles-all
           path: data
-          run-id: ${{ inputs.run_id || '51159584998' }}
+          run-id: ${{ inputs.run_id || '51167988033' }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "trades-*-V4[34]"
+          path: trades
+          run-id: ${{ inputs.run_id || '51167988033' }}
+          github-token: ${{ github.token }}
+      - name: Trades of the market-direction variants (source of src/data/backtestTrades.json)
+        run: for d in trades/*/; do echo "=== $d"; cat "$d"*.md; done
       - run: npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npm ci
       - name: What the engine reads at the named moments
