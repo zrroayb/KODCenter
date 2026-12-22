@@ -32,8 +32,4 @@ jobs:
       - run: npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npm ci
       - name: What the engine reads at the named moments
-        run: npx tsx scripts/engine-at.ts data/long.json $(cat .github/engine-at)
-      - name: The same with the engine before the crypto week fix
-        run: |
-          git show 'HEAD^{/Trade audit: dump candles}':src/lib/strategies/crt/crt.strategy.ts > src/lib/strategies/crt/crt.strategy.ts
-          npx tsx scripts/engine-at.ts data/long.json $(cat .github/engine-at) | grep "^@"
+        run: npx tsx scripts/engine-at.ts $(cat .github/engine-at)
