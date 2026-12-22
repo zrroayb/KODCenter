@@ -46,7 +46,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 ```
 
 **Kalite kapısı:** Push'tan önce `npm run typecheck` **ve** `npm test` yeşil olmalı
-(şu an 432 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
+(şu an 437 test + 1 atlanan). Grafik/AI değişikliklerinde bunları atlama.
 
 ## 4. Deploy — ÖNEMLİ
 
@@ -71,7 +71,7 @@ npm run typecheck # tip kontrolü: app + node + scripts (cloud-scan) (kök `npx 
 
 ```
 src/
-  components/        UI (React). 3 ekran: SignalsView, ChartView (+ SignalDetail), HistoryView (alarmlar / BacktestView / notlar / CrtReportView = site raporu); SettingsView çekmece; ui.tsx ortak parçalar; CrtLiteChart.
+  components/        UI (React). 3 ekran: SignalsView, ChartView (+ SignalDetail), HistoryView (alarmlar / BacktestView / notlar / CrtReportView = site raporu: TradeDashboard kâr/zarar panosu + tespit; grafikler ReportCharts); SettingsView çekmece; ui.tsx ortak parçalar; CrtLiteChart.
   lib/
     ict/             Çekirdek tipler (types.ts), semboller, format.
     strategies/crt/  CRT motoru (crt.strategy.ts) — sistemin kalbi.
@@ -505,3 +505,5 @@ Rules:
 - 2026-12-22 — "Giriş C3 ve sonrası" ölçülebilir (varsayılan DEĞİŞMEDİ → Gemini/arşiv aynı; sahibi: "Romeo 1 2 3'ü dümdüz saymaz", tanımı onayladı). Kaynak: Romeo "Key levels that actually work" 10:46 "I look for entries in candle three plus"; "What is CRT" "candle number one, inside bars, and then turtle soup … it's the same result". "C3 girişsiz kapanırsa setup biter" kuralı kaynakta yoktu (Çıkarım). `candle3Plus: "on"`: C3 girişsiz kapanırsa giriş aranmaya devam eder; T2 alınırsa, bir range mumu C1 dışında kapanırsa ya da C2'den sonra 6 mum dolarsa biter (6 = sahibinin onayladığı öneri, kaynakta sayı yok; C1–C2 arasında iç mum varsa raid araması daha erken bırakır). C3 açılış filtresi C3'ün açılışına göre kalır. Huni `--candle3-plus on`; uzun testler V3 + V40 (candle3Plus) + V41 (V40 + Kiss of Death girişi, sahibinin USDJPY örneğine benzeyen) + V42 (yalnız Kiss of Death, ayırmak için). **Ön-kayıtlı kural (sonuçtan önce):** V40 ya da V41 iki uzun testin ikisinde de brüt toplam R'da V3'ten en az 5R yüksek VE işlem başı brüt R V3'ün en az %80'i ise varsayılan adayı; karar sahibinde. `crtCandle3Plus.test.ts`. 428 test + 1 atlanan.
 
 - 2026-12-22 — **Kural × varlık ölçümü** (sahibi: "hesaplamalar daha derin olmalı, FX'te şu, burada bu daha kârlı"; varsayılan DEĞİŞMEDİ → Gemini/arşiv aynı). `crt-funnel --trades` her işlemi beş çıkışın R'ıyla yazar; `scripts/crt-segments.ts` + `segmentStats.ts` hazır 15 giriş seçeneğini ve 4 çıkışı FX / altın / Nasdaq / kripto için ayrı ayrı bugünkü kurallarla kıyaslar. `.github/workflows/crt-segments.yml` (secret yok, mesaj göndermez; `.github/segments-trigger` push'u da başlatır): mumlar bir kez, her kural ayrı işte, 2 yıl tüm semboller + 4 yıl kripto. **Ön-kayıtlı kural (sonuçtan önce):** karar yalnız varlık sınıfı düzeyinde (TF/yön/sembol kırılımı bilgi); bir seçenek o sınıfta iki tarafta da ≥ 30 işlem, brüt ≥ +5R, 4 dönemin ≥ 3'ünde önde, işlem başı R ≥ %80 ve aylık farkın t'si ≥ 2 ise "aday", son şart eksikse "belirsiz"; kripto 4 yıllık testte aday olmalı ve 2 yıllıkta geride kalmamalı. Çok seçenek denendiği için bazıları şansla iyi görünür; karar sahibinde. `segmentStats.test.ts`. 432 test + 1 atlanan.
+
+- 2026-12-22 — **Site raporu BI panosu oldu** (sahibi: "BI tarzı dashboard, grafikler", "işimiz istatistik"). Geçmiş → Site raporu iki bölüm: **Kâr / zarar** (`TradeDashboard.tsx`) ve **Tespit doğruluğu** (eski Notion raporu, üstte grafik, uzun tablolar katlanır). Kâr / zarar: veri seçimi Geçmiş test / Canlı (Telegram), dönem-varlık-sembol-CRT-yön filtreleri; toplam/ortalama R, kazanma ve başabaş oranı, kâr faktörü, en derin düşüş, üst üste kayıp; biriken R, döneme göre R, grup ve sembol bazında ortalama R + %95 güven aralığı (hüküm: < 30 "az işlem", aralık sıfırı kesiyorsa "belirsiz"), varlık × CRT / varlık × yön ısı tablosu, bitiş dağılımı, işlem listesi. Hesap saf fonksiyon `src/lib/crtReport/tradeStats.ts`; grafikler `ReportCharts.tsx` (SVG/HTML, yeni bağımlılık yok, renkler token). Geçmiş test verisi `src/data/backtestTrades.json`: bugünkü motorun iki uzun testinin 306 işlemi (koşular 51059909288 FX/altın/NAS 2 yıl, 51059914679 kripto 4 yıl; brüt) — **motor kuralı değişince bu dosya da yeni testten yenilenir**. Canlı veri `/api/live-alerts?scope=results` (gönderilmiş her READY + defter sonucu, 60 satır sınırı yok). `isDuplicateSend` → `src/lib/telegram/duplicateSend.ts`. Motor kuralı değişmedi → Gemini/arşiv aynı. `tradeStats.test.ts`. 437 test + 1 atlanan.

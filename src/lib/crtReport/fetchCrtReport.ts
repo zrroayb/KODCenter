@@ -1,4 +1,5 @@
 // Browser side of /api/crt-report (server/crtReport.ts).
+import type { TelegramAlertRecord } from "../telegram/alertPayload";
 import type { CrtReportRow } from "./crtReport";
 
 export type CrtReportResponse =
@@ -14,5 +15,17 @@ export async function fetchCrtReport(): Promise<CrtReportResponse> {
     return { status: "error", error: `HTTP ${response.status}`, rows: [] };
   } catch (error) {
     return { status: "error", error: error instanceof Error ? error.message : String(error), rows: [] };
+  }
+}
+
+// Every READY ever sent to Telegram with its scored result (server copy merged with the alert ledger).
+export async function fetchLiveTrades(): Promise<TelegramAlertRecord[] | null> {
+  try {
+    const response = await fetch("/api/live-alerts?scope=results", { headers: { accept: "application/json" } });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { alerts?: TelegramAlertRecord[] };
+    return Array.isArray(body.alerts) ? body.alerts : null;
+  } catch {
+    return null;
   }
 }

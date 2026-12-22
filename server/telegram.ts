@@ -316,5 +316,11 @@ export async function handleLiveAlerts(request: JsonRequest, response: YahooProx
     jsonResponse(response, 200, { status: "ok", alerts: store.history() });
     return;
   }
+  // ?scope=results → every READY ever sent with its scored result, no 60-row cut (Geçmiş → Site raporu).
+  if (/[?&]scope=results\b/.test(request.url ?? "")) {
+    const everything = mergeAlertHistory(store.history(), await ledgerRecords(env), Infinity);
+    jsonResponse(response, 200, { status: "ok", alerts: everything.filter((record) => (record.alertKind ?? "ready") === "ready") });
+    return;
+  }
   jsonResponse(response, 200, { status: "ok", alerts: mergeAlertHistory(store.history(), await ledgerRecords(env)) });
 }

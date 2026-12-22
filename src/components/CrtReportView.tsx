@@ -1,9 +1,12 @@
 // Geçmiş → Site raporu (2026-12-12): how well the CRT site's boxes match Claude's own candle read,
-// from the Notion table "CRT Site Karşılaştırma" (filled every weekday evening). Plain CSS bars and
-// tables, no chart library: the point is to see which mistake the site makes most.
+// from the Notion table "CRT Site Karşılaştırma" (filled every weekday evening). Since 2026-12-22 a
+// dashboard with two parts: "Kâr / zarar" (TradeDashboard) and "Tespit" (this table).
 import { useEffect, useMemo, useState } from "react";
 import { type CountRow, type ScoreRow, filterBoxes, summarizeCrtReport } from "../lib/crtReport/crtReport";
 import { type CrtReportResponse, fetchCrtReport } from "../lib/crtReport/fetchCrtReport";
+import { GlassTabs } from "@/components/liquid-glass";
+import { Panel, type Part, PartsBar } from "./ReportCharts";
+import { TradeDashboard } from "./TradeDashboard";
 import { timeText } from "./ui";
 
 const NOTION_TABLE_URL = "https://www.notion.so/4346ac6eb8e78157b4c0f33ad4255965";
@@ -52,6 +55,19 @@ function ScoreBars({ title, rows }: { title: string; rows: ScoreRow[] }) {
 }
 
 export function CrtReportView() {
+  const [part, setPart] = useState<"profit" | "detection">("profit");
+  return (
+    <div className="stack">
+      <div className="page-tabs">
+        <GlassTabs aria-label="Site raporu bölümü" size="sm" value={part} onValueChange={setPart} highlightClassName="bg-lens"
+          options={[{ value: "profit", label: "Kâr / zarar" }, { value: "detection", label: "Tespit doğruluğu" }]} />
+      </div>
+      {part === "profit" ? <TradeDashboard /> : <DetectionReport />}
+    </div>
+  );
+}
+
+function DetectionReport() {
   const [data, setData] = useState<CrtReportResponse | null>(null);
   const [sembol, setSembol] = useState("");
   const [bas, setBas] = useState("");
@@ -85,6 +101,11 @@ export function CrtReportView() {
   if (data.status === "error") return <p className="empty">Notion’dan okunamadı ({data.error}). Biraz sonra tekrar dene.</p>;
   if (!rows.length) return <p className="empty">Tabloda henüz satır yok. Akşam raporu her hafta içi 20:47’de satır ekliyor.</p>;
 
+  const graded = (label: string) => boxes.filter((box) => box.siteDogruMu === label).length;
+  const gradeParts: Part[] = [{ label: "Doğru", count: graded("Doğru"), tone: "ok" }, { label: "Kısmen", count: graded("Kısmen"), tone: "mid" }, { label: "Hatalı", count: graded("Hatalı"), tone: "bad" }];
+  const ended = (label: string) => boxes.filter((box) => box.sonuc === label).length;
+  const resultParts: Part[] = [{ label: "Hedefe ulaştı", count: ended("Hedefe ulaştı"), tone: "ok" }, { label: "Stop önce", count: ended("Stop önce kırıldı"), tone: "bad" }, { label: "Açık", count: ended("Açık"), tone: "none" }];
+  const mostPerDay = Math.max(1, ...summary.byDay.map((day) => day.n));
   const topError = summary.errors.find((row) => row.count > 0);
   const boxKey = (box: { kutu: string; rangeMumu: string | null }) => `${box.kutu}-${box.rangeMumu}`;
   return (
@@ -116,6 +137,20 @@ export function CrtReportView() {
             <div><dt>Hedefe ulaştı</dt><dd>{summary.target} <span className="muted small">{pct(summary.targetShare)}</span></dd></div>
             <div><dt>Stop önce kırıldı</dt><dd>{summary.stop} <span className="muted small">{pct(summary.stopShare)}</span></dd></div>
           </dl>
+          <div className="report-grid">
+            <Panel title="Site CRT'yi doğru buldu mu"><PartsBar name="Tespit" parts={gradeParts} /></Panel>
+            <Panel title="Kutular nasıl bitti"><PartsBar name="Sonuç" parts={resultParts} /></Panel>
+            <Panel title="Son günler" hint="Her satır bir gün: doğru, kısmen, hatalı kutu sayısı." wide>
+              <ul className="day-parts">{summary.byDay.slice(-14).reverse().map((day) => (
+                <li key={day.date}><span className="muted small">{day.date.slice(8, 10)}.{day.date.slice(5, 7)}</span>
+                  <span className="parts-bar is-thin" role="img" aria-label={`${day.correct} doğru, ${day.partial} kısmen, ${day.wrong} hatalı`} style={{ width: `${(day.n / mostPerDay) * 100}%` }}>
+                    {day.correct > 0 && <span className="part is-ok" style={{ flexGrow: day.correct }} />}{day.partial > 0 && <span className="part is-mid" style={{ flexGrow: day.partial }} />}{day.wrong > 0 && <span className="part is-bad" style={{ flexGrow: day.wrong }} />}
+                  </span>
+                  <span className="num small">{day.correct} / {day.partial} / {day.wrong}</span></li>
+              ))}</ul>
+            </Panel>
+          </div>
+
           {summary.running.length > 0 && (
             <section className="stack">
               <h3 className="note-title">Devam eden işlemler ({summary.running.length})</h3>
@@ -182,14 +217,14 @@ export function CrtReportView() {
           <div className="report-grid">
             <Bars title="Hata türleri (yalnız tespit)" rows={summary.errors} total={summary.scored} />
             {summary.openMarket.some((row) => row.count > 0) && <Bars title="OpenMarket'te CRT görüldü mü" rows={summary.openMarket} total={summary.openMarket.reduce((sum, row) => sum + row.count, 0)} />}
-            {summary.distributions.map((dist) => <Bars key={dist.title} title={dist.title} rows={dist.rows} total={summary.total} />)}
+            {summary.distributions.filter((dist) => !["Site doğru mu?", "Sonuç"].includes(dist.title)).map((dist) => <Bars key={dist.title} title={dist.title} rows={dist.rows} total={summary.total} />)}
             <ScoreBars title="Süpürme zamanına göre puan" rows={summary.bySweep} />
             <ScoreBars title="Mum saatine göre puan (UTC)" rows={summary.byHour} />
             <ScoreBars title="Haftanın gününe göre puan" rows={summary.byWeekday} />
           </div>
 
-          <section className="stack">
-            <h3 className="note-title">Etikete göre sonuç</h3>
+          <details className="report-details">
+            <summary>Etikete göre sonuç</summary>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th scope="col">Site etiketi</th><th scope="col" className="num">Kutu</th><th scope="col" className="num">Hedef</th><th scope="col" className="num">Stop</th><th scope="col" className="num">Açık</th></tr></thead>
@@ -200,10 +235,10 @@ export function CrtReportView() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
 
-          <section className="stack">
-            <h3 className="note-title">Günlük</h3>
+          <details className="report-details">
+            <summary>Günlük</summary>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th scope="col">Gün</th><th scope="col" className="num">Kutu</th><th scope="col" className="num">Doğru</th><th scope="col" className="num">Kısmen</th><th scope="col" className="num">Hatalı</th><th scope="col" className="num">Puan</th></tr></thead>
@@ -214,10 +249,10 @@ export function CrtReportView() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
 
-          <section className="stack">
-            <h3 className="note-title">Tüm kutular, ayrıntılı ({summary.all.length})</h3>
+          <details className="report-details">
+            <summary>Tüm kutular, ayrıntılı ({summary.all.length})</summary>
             <div className="table-wrap">
               <table className="ledger report-ledger">
                 <thead><tr><th scope="col">Kutu</th><th scope="col">Mum (UTC)</th><th scope="col">Site</th><th scope="col">OpenMarket</th><th scope="col">Giriş</th><th scope="col">Sonuç</th><th scope="col">Neden</th><th scope="col">Uymayan kural</th><th scope="col">Not</th></tr></thead>
@@ -238,7 +273,7 @@ export function CrtReportView() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
         </>
       )}
     </div>
