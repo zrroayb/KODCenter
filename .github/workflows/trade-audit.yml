@@ -1,0 +1,31 @@
+name: Trade audit (independent)
+
+# Checks every backtest trade with code that imports nothing from the engine. No secrets, sends nothing.
+# Reuses the FX/gold/NAS candles that a "CRT rules per asset class" run saved (kept 3 days).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Run that holds candles-all", required: true }
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [scripts/trade-audit.ts, scripts/audit-trades.json, .github/workflows/trade-audit.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: candles-all
+          path: data
+          run-id: ${{ inputs.run_id || '51159584998' }}
+          github-token: ${{ github.token }}
+      - run: npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json | tee -a "$GITHUB_STEP_SUMMARY"
