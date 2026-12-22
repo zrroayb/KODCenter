@@ -133,8 +133,8 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Kırılım = işlem yönünde gövde kapanışı, güç şartı yok | Kaynak (#1, #5) | 2026-12-07: eski gövde ≥ %50 / boy ≥ 0.8× şartı kaldırıldı |
 | Giriş A: Model #1 kapanışı (C3 içinde) | Kaynak (#1) | |
 | Giriş B: kırılan seviyeye / FVG kenarına retest + işlem yönünde kapanış | Kaynak + Tahmin | Breaker/OTE geri çekilmesi (#3, #7), "kapanış tetik" (#1); seviyenin seçimi bizim |
-| Stop C2'nin kendi ucunun ötesi | Kaynak (#1, #7, #9) + Sahibinin kararı | 2026-12-07: önce koşan uç (C3 dahil); şimdi C2 ucu, C3 aşarsa CRT geçersiz |
-| C3 girişten önce C2 ucunu aşarsa CRT geçersiz | Sahibinin kararı (#7'den) | 2026-12-07 |
+| Stop sweep'in girişe kadarki en uç noktasının ötesi (C2'nin ucu, C3 daha ileri gittiyse C3'ün ucu) | Kaynak (#1, #7, #9) + Sahibinin kararı | 2026-12-22; girişten sonra stop yerinden oynamaz |
+| C3 girişten önce C2 ucunu aşarsa CRT geçerli kalır (daha derin sweep, onay yeni uçtan sonra) | Sahibinin kararı, **Farklı** (#7 stop'u C2 ucuna koyar) | 2026-12-22, uzun testlerde brüt R için; `c3BeyondC2: "invalidate"` = 2026-12-07 kuralı |
 | Sweep mumu = en uç noktayı yapan mum | Sahibinin kararı | 2026-12-07; kaynak çok mumlu sweep'i söylemiyor |
 | Stop tamponu (spread payı) | Tahmin (teknik) | Kaynak: bilmiyorum |
 | T1 EQ'da %50 kâr, kalan yarım orijinal stopla T2'de | Kaynak (#2, #6, #8) + Sahibinin kararı | 2026-12-07: "her zaman kâr al" kaynakta; %50 sahibinin seçimi. 2026-12-16: BE kaldırıldı (sahibinin kararı, uzun testlerde BE'siz yarım kâr iki testte de daha kârlı) — TPT #6 BE'den söz ediyor, bu bilinçli sapma |
@@ -164,7 +164,8 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
    `sweepCandle: "first-pierce"` eskisi.
 8. **C3, C2'nin kendi ucunu (short: tepesi, long: dibi) girişten önce aşarsa CRT geçersiz**; stop C2'nin ucunda
    (Romeo #7 örneği). Eski C2 yeni C1, C3 yeni C2 olur. Girişten sonra aynı hareket stop'un işi.
-   `c3BeyondC2: "allow"` eskisi (stop koşan uçta).
+   **2026-12-22'de sahibi geri aldı** (brüt R: 2 yıl +22.9 → +35.6, 4 yıl kripto +39.6 → +63.3): CRT geçerli kalır,
+   onay yeni uçtan sonra, stop girişe kadarki yeni uçta. Bu kural artık `c3BeyondC2: "invalidate"`.
 9. Çıkış %50 EQ + kalan BE / %50 DOL **kalıyor**, ölçmeye devam (EQ'da tam iki koşuda daha iyi; örnek küçük).
 10. Net RR ≥ 1.0 **kalıyor**, ölçmeye devam (RR 1.0–1.5 iki koşuda zararda; örnek küçük).
 

@@ -123,8 +123,8 @@ type CrtSetup = {
   eqConsumed: boolean;
   retestFar: boolean;
   candle3Expired: boolean;
-  // Candle 3 traded beyond Candle 2's own extreme before the entry: the CRT is void (owner decision
-  // 2026-12-07, CRT Secrets #7 stop at C2).
+  // Candle 3 traded beyond Candle 2's own extreme before the entry and c3BeyondC2: "invalidate" is
+  // set: the CRT is void (the 2026-12-07 rule; off by default since 2026-12-22).
   c3BeyondC2?: boolean;
   readyEligible: boolean;
 };
@@ -298,7 +298,7 @@ function firstSweepIndex(closed: Candle[], rangeIndex: number, range: DealingRan
   return -1;
 }
 
-// c3VoidsBeyondC2 (default, owner decision 2026-12-07): a Candle 3 (closed or forming) that traded beyond
+// c3VoidsBeyondC2 (c3BeyondC2: "invalidate"; the default 2026-12-07 → 12-22): a Candle 3 (closed or forming) that traded beyond
 // Candle 2's own extreme voids that C1/C2 pair (CRT Secrets #7: stop at C2), so a newer raid can surface;
 // buildAnchorSetup re-checks C3 on closed confirm candles up to the entry.
 // staleRaidYields (owner decision 2026-12-14, default OFF since 2026-12-15 — long tests lost R; staleRaid: "yield" measures it): a raid whose Candle 3 has already CLOSED can no longer be
@@ -312,7 +312,7 @@ function firstSweepIndex(closed: Candle[], rangeIndex: number, range: DealingRan
 // when a closed candle after the spent raid's C2 reached that raid's EQ (T1). Otherwise hold.
 export type StaleRaidMode = "hold" | "yield" | "yield-opposite" | "yield-target";
 export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, options: { c3VoidsBeyondC2?: boolean; staleRaidYields?: boolean; staleRaid?: StaleRaidMode } = {}): { range: DealingRange; raid?: AnchorRaid } {
-  const c3VoidsBeyondC2 = options.c3VoidsBeyondC2 !== false;
+  const c3VoidsBeyondC2 = options.c3VoidsBeyondC2 === true;
   const staleMode: StaleRaidMode = options.staleRaid ?? (options.staleRaidYields === true ? "yield" : "hold");
   const staleRaidYields = staleMode !== "hold";
   let staleIndex = -1;
@@ -385,7 +385,7 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
   return { range: rangeFromCandle(closed[n - 1], spec) };
 }
 
-function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = true, t2C1Open = false, staleRaid: StaleRaidMode = "hold"): AnchorCtx | undefined {
+function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = false, t2C1Open = false, staleRaid: StaleRaidMode = "hold"): AnchorCtx | undefined {
   const rangeCandles = rangeCandlesFor(context, spec);
   const confirmCandles = confirmCandlesFor(context, spec);
   if (rangeCandles.length < 2 || confirmCandles.length < 20) return undefined;
@@ -566,7 +566,7 @@ export function isCrtEqConsumed(
     : candle.high >= midpoint);
 }
 
-function manipulationForAnchor(anchor: AnchorCtx, direction: TradeDirection, c2Stop = true): CrtSetup["manipulation"] {
+function manipulationForAnchor(anchor: AnchorCtx, direction: TradeDirection, c2Stop = false): CrtSetup["manipulation"] {
   // The HTF raid IS the manipulation — it stays valid while the reclaim holds, it does not
   // expire on an LTF freshness window. Confirmation-TF sweeps are the fine-grained variant.
   if (anchor.raid && anchor.raid.direction === direction) {
@@ -581,8 +581,8 @@ function manipulationForAnchor(anchor: AnchorCtx, direction: TradeDirection, c2S
       .some((candle) => direction === "short" ? candle.close < edge : candle.close > edge);
     return {
       side: expectedSweepSide(direction),
-      // Stop anchor: C2's own extreme (owner decision 2026-12-07, CRT Secrets #7); the old running
-      // leg extreme only with c3BeyondC2: "allow".
+      // Stop anchor: the leg's extreme (buildAnchorSetup bounds it by the entry); C2's own extreme
+      // only with c3BeyondC2: "invalidate".
       level: c2Stop ? anchor.raid.c2Level : anchor.raid.level,
       candleIndex,
       reclaimed
@@ -1304,9 +1304,11 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const turtleSoup = anchor.turtleSoup?.direction === direction ? anchor.turtleSoup : undefined;
   // Turtle Soup is optional evidence only. It must never replace the anchor's real HTF raid,
   // otherwise an unrelated recent LTF wick rewrites the manipulation time, stop and sequence.
-  // Owner decision 2026-12-07: a Candle 3 that trades beyond Candle 2's extreme voids the CRT and the
-  // stop sits at C2's extreme (CRT Secrets #7). c3BeyondC2: "allow" = old reading (measurement only).
-  const c3VoidsBeyondC2 = settings.c3BeyondC2 !== "allow";
+  // Owner decision 2026-12-22 (gross R, both long tests: 2y +22.94 → +35.58, 4y crypto +39.56 → +63.28):
+  // a Candle 3 that trades beyond Candle 2's extreme before the entry is a deeper sweep, the CRT stays
+  // valid and the stop sits at that new extreme. c3BeyondC2: "invalidate" = the 2026-12-07 rule
+  // (CRT void, stop at C2's extreme; CRT Secrets #7), measurement only.
+  const c3VoidsBeyondC2 = settings.c3BeyondC2 === "invalidate";
   const rawManipulation = manipulationForAnchor(anchor, direction, c3VoidsBeyondC2);
   // Live == replay (2026-09-26): every STATE change (sweep, retest, EQ consumed) is read from
   // CLOSED confirm candles. The forming candle only tells where price is now; it used to let
@@ -1417,7 +1419,20 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     }
   }
   const { chochRead, structuralShift, poi, linkedShiftFvg, choch, plannedEntry, chochCandle, model1Entry } = read;
-  // Owner decision 2026-12-07 (CRT Secrets #7: stop at C2's extreme): a CLOSED confirm candle inside
+  // The stop's extreme is frozen at the ENTRY: C2's extreme or the farthest closed Candle 3 confirm
+  // candle up to the fill. The raid leg's running extreme keeps following price after the fill, so the
+  // stop would run away from every new extreme and an open trade could never be stopped.
+  if (manipulation && !kodEntry && !c3VoidsBeyondC2 && c3 && c3FirstIndex >= 0 && anchor.raid?.direction === direction && anchor.raid.closed) {
+    const until = read.retestIndex ?? lastClosedConfirm;
+    let level = anchor.raid.c2Level;
+    for (let index = c3FirstIndex; index <= until; index += 1) {
+      const candle = anchor.confirmCandles[index];
+      if (candle.closed === false || inCandle3(c3, candle.time) !== "inside") continue;
+      level = direction === "short" ? Math.max(level, candle.high) : Math.min(level, candle.low);
+    }
+    manipulation = { ...manipulation, level };
+  }
+  // c3BeyondC2: "invalidate" (the 2026-12-07 rule, CRT Secrets #7: stop at C2's extreme): a CLOSED confirm candle inside
   // Candle 3 that trades beyond C2's own extreme before the entry voids the CRT — there is no entry.
   // After the entry the same move is the stop's business.
   const c2Extreme = anchor.raid?.direction === direction && anchor.raid.closed ? anchor.raid.c2Level : undefined;
@@ -2108,7 +2123,7 @@ function deriveCrtState(setup: CrtSetup, stage: TradingSignal["stage"], outcomeS
 }
 
 function anchorSignal(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec): TradingSignal | undefined {
-  const voids = settings.c3BeyondC2 !== "allow";
+  const voids = settings.c3BeyondC2 === "invalidate";
   const t2C1Open = settings.t2Target !== "opposite";
   const staleRaid = (["yield", "yield-opposite", "yield-target"].includes(String(settings.staleRaid)) ? settings.staleRaid : "hold") as StaleRaidMode;
   const anchor = buildAnchorCtx(context, spec, voids, t2C1Open, staleRaid);
