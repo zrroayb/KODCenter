@@ -1,5 +1,5 @@
 import type { MarketContext, TradingSignal } from "../ict/types";
-import { signalDecisionClass } from "../signals/signalClassification";
+import { signalDecisionClass, signalIsOpenTrade } from "../signals/signalClassification";
 import { getStrategy, PLAYBOOK_STRATEGIES } from "../strategies/registry";
 import type { RejectedSetup, StrategyModule } from "../strategies/types";
 import { ruleAllowsContext, ruleAllowsSignal } from "../userRules/applyRules";
@@ -77,6 +77,8 @@ export function scanContexts(
         ...strategy.defaultSettings,
         // Owner decision 2026-12-08: the 4H→15m family is not scanned live (site + Telegram).
         anchor4h: "off",
+        // Filled trades whose CRT was dropped by a later close outside C1 stay listed (2026-12-22).
+        openTrades: "keep",
         minimumRR: rules.minimumRR,
         exitMinimumRR: rules.crtExitMinimumRR,
         stopProfile: rules.stopProfile,
@@ -127,7 +129,8 @@ export function scanContexts(
     .slice(0, 24);
   const inactiveSignals = rawSignals
     .filter((signal) => signal.stage === "invalidated" || signal.stage === "missed")
-    .sort(compareSignalsByDecision);
+    // Open trades first: the list is cut below and a running trade must never fall off it.
+    .sort((a, b) => Number(signalIsOpenTrade(b)) - Number(signalIsOpenTrade(a)) || compareSignalsByDecision(a, b));
 
   return {
     signals: visibleSignals,
