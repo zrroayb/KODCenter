@@ -42,6 +42,16 @@ jobs:
         env:
           CLOUD_SCAN_URL: ${{ secrets.CLOUD_SCAN_URL }}
         run: npx tsx scripts/alert-ledger.ts --dir ledger
+      # What the engine says about every symbol (seen CRTs + why each was blocked), for the daily check,
+      # which cannot reach Yahoo or the GitHub API but can read this branch. A failure keeps the old file.
+      - name: Engine report
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          CLOUD_SCAN_URL: ${{ secrets.CLOUD_SCAN_URL }}
+        run: |
+          npx tsx scripts/inspect-alerts.ts --symbols ALL --days 3 --out motor.new.md
+          { echo "Üretildi: $(date -u +'%F %H:%M') UTC"; echo; cat motor.new.md; } > ledger/motor.md
       - name: Commit
         run: |
           cd ledger

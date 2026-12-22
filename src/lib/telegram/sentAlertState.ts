@@ -3,6 +3,9 @@
 // still-READY setup was alerted again. The GitHub Actions scanner keeps its own record of sent
 // dedupe keys in a file restored/saved through actions/cache. The server dedupe stays as the
 // second line of defence.
+import type { TradingSignal } from "../ict/types";
+import { legacyReadyTelegramDedupeKey, readyTelegramDedupeKey } from "./alertPayload";
+
 export type SentAlertState = Record<string, number>;
 
 export const SENT_ALERT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,4 +42,16 @@ export function seedSentStateFromLedger(state: SentAlertState, ledger: unknown, 
 // Server answers that mean "Telegram has this alert": record it so the next run never re-posts.
 export function alertWasDelivered(status: string | undefined): boolean {
   return status === "sent" || status === "duplicate";
+}
+
+// Did Telegram get this trade's READY (current or pre-2026-12-20 key)? Exit warnings only follow those.
+export function readyWasSent(state: SentAlertState, signal: TradingSignal): boolean {
+  return Boolean(state[readyTelegramDedupeKey(signal)] || state[legacyReadyTelegramDedupeKey(signal)]);
+}
+
+// Ledger rows + the alerts the server still holds, one row per dedupe key (the ledger row wins).
+export function mergeSentRecords(ledger: unknown[], server: unknown[]): unknown[] {
+  const keyOf = (row: unknown) => (row as { dedupeKey?: unknown } | null)?.dedupeKey;
+  const known = new Set(ledger.map(keyOf));
+  return [...ledger, ...server.filter((row) => typeof keyOf(row) === "string" && !known.has(keyOf(row)))];
 }

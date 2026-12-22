@@ -76,6 +76,7 @@ describe("True MSS order guard in the engine", () => {
 // Owner decisions 2026-12-07 (asked because the source does not say):
 // 1. The sweep candle is the one that made the sweep's EXTREME (not the first one past the edge).
 // 2. A Candle 3 that trades beyond Candle 2's own extreme voids the CRT; the stop sits at C2's extreme.
+//    Reversed 2026-12-22: the CRT stays valid, the stop sits at the extreme printed up to the entry.
 const SPLIT_CLIMB: AuditScenarioOptions = {
   // Pivot low 99.3, first pierce of C1's high (101) at 101.2, the extreme 101.6 one candle later.
   climb: [[99.6, 99.7, 99.3, 99.6], [99.6, 101.2, 99.55, 101.1], [101.1, 101.6, 100.9, 101.0], [101.0, 101.1, 100.7, 100.8]]
@@ -98,29 +99,41 @@ describe("sweep candle = the candle that made the extreme", () => {
   });
 });
 
-describe("Candle 3 beyond Candle 2's extreme voids the CRT", () => {
+describe("Candle 3 beyond Candle 2's extreme before the entry", () => {
   // A C3 candle spikes to 101.8 (C2's high is 101.6) before the retest.
   const SPIKE: AuditScenarioOptions = { c3Before: [[99.8, 101.8, 99.7, 99.9]] };
 
-  it("old reading: the leg's running extreme moved the stop and the setup stayed READY", () => {
-    const old = scan(SPIKE, { c3BeyondC2: "allow" });
-    expect(old.stage).toBe("ready");
-    expect(old.plan.stopLoss).toBeGreaterThan(1.018);
-  });
-
-  it("a breach AFTER the entry keeps the filled trade (bug fix 2026-12-16, BNBUSD 1D)", () => {
-    // Entry fills on the retest, then a C3 candle pokes past C2's high (101.6) but stays under the stop.
-    const signal = scan({ after: [[99.7, 101.65, 99.6, 99.8]] });
-    expect(signal.outcome.entryTouched).toBe(true);
-    expect(signal.outcome.status).toBe("open");
-    expect(signal.crtAnchor?.rangeHigh).toBeCloseTo(1.01, 6);
-  });
-
-  it("now: no READY from that C1/C2 pair; the stop of a valid setup sits at C2's own extreme", () => {
-    expect(scan(SPIKE).stage).not.toBe("ready");
+  it("default: a deeper sweep — the CRT stays valid and the stop sits at Candle 3's new extreme", () => {
+    const signal = scan(SPIKE);
+    expect(signal.stage).toBe("ready");
+    expect(signal.plan.stopLoss).toBeGreaterThan(1.018);
+    // Without a breach the stop stays at C2's own extreme.
     const valid = scan({});
     expect(valid.stage).toBe("ready");
     expect(valid.plan.stopLoss).toBeGreaterThan(1.016);
     expect(valid.plan.stopLoss).toBeLessThan(1.018);
+  });
+
+  it("the stop is frozen at the entry: a later new extreme does not move it", () => {
+    const before = scan({});
+    const poke = scan({ after: [[99.7, 101.65, 99.6, 99.8]] });
+    expect(poke.outcome.status).toBe("open");
+    // The confirm TF's ATR (the buffer) may differ slightly; the anchor must still be 101.6, not 101.65.
+    expect(Math.abs(poke.plan.stopLoss - before.plan.stopLoss)).toBeLessThan(0.0003);
+  });
+
+  it("a move through the stop after the entry stops the trade out", () => {
+    const signal = scan({ after: [[99.7, 102.6, 99.6, 99.8]] });
+    expect(signal.plan.stopLoss).toBeLessThan(1.026);
+    expect(signal.outcome.status).toBe("stopped");
+    expect(signal.stage).toBe("invalidated");
+  });
+
+  it("c3BeyondC2 \"invalidate\" (2026-12-07 rule): no READY from that pair, a filled trade is kept", () => {
+    expect(scan(SPIKE, { c3BeyondC2: "invalidate" }).stage).not.toBe("ready");
+    const kept = scan({ after: [[99.7, 101.65, 99.6, 99.8]] }, { c3BeyondC2: "invalidate" });
+    expect(kept.outcome.entryTouched).toBe(true);
+    expect(kept.outcome.status).toBe("open");
+    expect(kept.crtAnchor?.rangeHigh).toBeCloseTo(1.01, 6);
   });
 });

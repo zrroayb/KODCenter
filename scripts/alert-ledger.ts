@@ -181,8 +181,17 @@ function missedSection(missed: MissedAlert[] | undefined): string[] {
   ];
 }
 
+// Before the v6 key (Candle 3 open time, 2026-12-20) one CRT could go out twice when the data source
+// changed (SOLUSD 1D short, 18 Dec, 2 hours apart). It is one trade: the second send is not scored twice.
+export function isDuplicateSend(entry: AlertRecord, all: AlertRecord[]): boolean {
+  if (!entry.dedupeKey.startsWith("ready-alert-v5|")) return false;
+  return all.some((other) => other !== entry && (other.alertKind ?? "ready") === "ready"
+    && other.symbol === entry.symbol && other.direction === entry.direction && other.rangeTf === entry.rangeTf
+    && other.sentAt < entry.sentAt && entry.sentAt - other.sentAt < 12 * 60 * 60 * 1000);
+}
+
 function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAlert[]): string {
-  const ready = entries.filter((entry) => (entry.alertKind ?? "ready") === "ready");
+  const ready = entries.filter((entry) => (entry.alertKind ?? "ready") === "ready" && !isDuplicateSend(entry, entries));
   const closed = ready.filter((entry) => entry.result && entry.result.status !== "open");
   const total = closed.reduce((sum, entry) => sum + (entry.result?.r ?? 0), 0);
   const count = (status: string) => closed.filter((entry) => entry.result?.status === status).length;
@@ -205,7 +214,7 @@ function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAl
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...[...entries].sort((a, b) => b.sentAt - a.sentAt).map((entry) => (entry.alertKind ?? "ready") !== "ready"
       ? `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"} | ${entry.alertKind === "crt" ? "CRT OLUŞTU" : entry.alertKind === "manage" ? MANAGE_TR[entry.manage ?? ""] ?? "YÖNETİM" : "ÇIKIŞ UYARISI"} | | | | | | | | | |`
-      : `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"}→${entry.confirmTf ?? "-"} | ${entry.entryType ?? "-"} | ${typeof entry.score === "number" ? (entry.score / 10).toFixed(1) : "-"} | ${entry.entry} | ${entry.stopLoss} | ${entry.targets[0]} | ${entry.targets[1] ?? "-"} | ${entry.rr.toFixed(2)} | ${STATUS_TR[entry.result?.status ?? "open"]} | ${(entry.result?.r ?? 0).toFixed(2)} | ${(entry.result?.mfeR ?? 0).toFixed(2)} |`)
+      : `| ${iso(entry.sentAt)} | ${entry.symbol} | ${entry.direction} | ${entry.rangeTf ?? "-"}→${entry.confirmTf ?? "-"} | ${entry.entryType ?? "-"} | ${typeof entry.score === "number" ? (entry.score / 10).toFixed(1) : "-"} | ${entry.entry} | ${entry.stopLoss} | ${entry.targets[0]} | ${entry.targets[1] ?? "-"} | ${entry.rr.toFixed(2)} | ${STATUS_TR[entry.result?.status ?? "open"]}${isDuplicateSend(entry, entries) ? " (aynı CRT, sayılmaz)" : ""} | ${(entry.result?.r ?? 0).toFixed(2)} | ${(entry.result?.mfeR ?? 0).toFixed(2)} |`)
   ];
   return lines.join("\n");
 }

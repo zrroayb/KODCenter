@@ -182,25 +182,26 @@ describe("CRT direction sources", () => {
     expect(result.signals).toHaveLength(0);
   });
 
-  it("surfaces the latest closed 4H CRT context as WATCH before a clean entry exists", () => {
+  it("surfaces the latest closed 4H CRT context and its stopped entry", () => {
     const usdJpy = attachSmtDivergences(createDemoMarkets().map((market) => buildMarketContext(market.symbol, market.timeframes)))
       .find((context) => context.symbol === "USDJPY");
     if (!usdJpy) throw new Error("USDJPY fixture missing");
 
-    // The demo 4H CRT's Candle 3 trades beyond Candle 2's low; since 2026-12-07 that voids it (owner
-    // decision), so this context test pins the old reading.
+    // The demo 4H CRT's Candle 3 trades beyond Candle 2's low; since
+    // 2026-12-22 that is a deeper sweep and the CRT stays valid.
     const signal = crtStrategy.scan({
       context: usdJpy,
-      settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5, c3BeyondC2: "allow" }
-    }).signals[0];
+      settings: { ...crtStrategy.defaultSettings, minimumRR: 1.5 }
+    }).signals.find((item) => item.crtAnchor?.rangeTf === "4h")!;
 
     expect(signal).toBeDefined();
     expect(signal.symbol).toBe("USDJPY");
-    expect(signal.stage).toBe("watch");
+    // Filled and then stopped: the stop is frozen at the entry (2026-12-22). It used to follow every new
+    // low, so this trade showed as still open.
+    expect(signal.stage).toBe("invalidated");
+    expect(signal.outcome.status).toBe("stopped");
     expect(signal.crtAnchor?.rangeTf).toBe("4h");
     expect(signal.crtAnchor?.raidActive).toBe(true);
-    // Since 2026-12-07 (no candle window for the break) this raid has its ChoCH; it stays WATCH on
-    // another gate (HTF direction).
     expect(signal.governance.blockers.length).toBeGreaterThan(0);
   });
 
