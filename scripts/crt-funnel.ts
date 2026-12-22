@@ -63,6 +63,7 @@ const settings: Record<string, string | number | boolean> = {
   // Live default since 2026-12-08: no 4H→15m family; --anchor4h on = old (measurement).
   anchor4h: option("anchor4h") ?? "off",
   ...(option("c3-beyond-c2") ? { c3BeyondC2: option("c3-beyond-c2")! } : {}),
+  ...(option("entry-reclaim") ? { entryReclaim: option("entry-reclaim")! } : {}),
   ...(option("stale-raid") ? { staleRaid: option("stale-raid")! } : {}),
   ...(option("c3-open") ? { c3Open: option("c3-open")! } : {}),
   ...(option("week4") ? { week4: option("week4")! } : {}),

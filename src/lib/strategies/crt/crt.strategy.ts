@@ -385,11 +385,11 @@ export function detectAnchorRaid(rangeCandles: Candle[], spec: AnchorSpec, optio
   return { range: rangeFromCandle(closed[n - 1], spec) };
 }
 
-function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = false, t2C1Open = false, staleRaid: StaleRaidMode = "hold"): AnchorCtx | undefined {
-  const rangeCandles = rangeCandlesFor(context, spec);
-  const confirmCandles = confirmCandlesFor(context, spec);
+function buildAnchorCtx(context: MarketContext, spec: AnchorSpec, c3VoidsBeyondC2 = false, t2C1Open = false, staleRaid: StaleRaidMode = "hold", asOf?: { range: Candle[]; confirm: Candle[] }): AnchorCtx | undefined {
+  const rangeCandles = asOf?.range ?? rangeCandlesFor(context, spec);
+  const confirmCandles = asOf?.confirm ?? confirmCandlesFor(context, spec);
   if (rangeCandles.length < 2 || confirmCandles.length < 20) return undefined;
-  const liveConfirmCandles = liveConfirmCandlesFor(context, spec);
+  const liveConfirmCandles = asOf?.confirm ?? liveConfirmCandlesFor(context, spec);
   const { range, raid } = detectAnchorRaid(rangeCandles, spec, { c3VoidsBeyondC2, staleRaid });
   const swings = detectSwingPoints(confirmCandles, 3);
   const ranges = confirmCandles.slice(-20).map((candle) => candle.high - candle.low);
@@ -1320,6 +1320,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const c3 = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
   const c3FirstIndex = c3 ? anchor.confirmCandles.findIndex((candle) => inCandle3(c3, candle.time) !== "before") : -1;
   const chochOptions = crtChochOptions(settings);
+  // Measurement only (2026-12-22, owner asked to measure; default off): entryReclaim "inside" — after the
+  // sweep's extreme a closed confirm candle must close back inside C1 before (or as) the entry. A deeper
+  // Candle 3 sweep can otherwise confirm and fill while price is still outside C1 (XRPUSD 1D 2026-12-21).
+  const reclaimEdge = settings.entryReclaim === "inside" && anchor.raid?.direction === direction
+    ? (direction === "short" ? anchor.range.high : anchor.range.low)
+    : undefined;
   const readEntry = (manipulation: CrtSetup["manipulation"]) => {
     const chochRead = chochForAnchor(anchor, direction, manipulation, buffer, chochOptions);
     const structuralShift = chochRead.structuralBreak ?? chochRead.confirmation;
@@ -1330,8 +1336,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     const choch = chochRead.confirmation ?? (linkedShiftFvg ? structuralShift : undefined);
     const oteOption = settings.entryModel === "ote" ? { manipulationIndex: manipulation?.candleIndex } : undefined;
     const plannedEntry = entryLevelForAnchor(anchor, direction, choch, poi, oteOption);
-    const retestKnownIndex = choch
-      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1)
+    const reclaimIndex = typeof reclaimEdge === "number" && manipulation
+      ? anchor.confirmCandles.findIndex((candle, index) => index >= manipulation.candleIndex && candle.closed !== false
+        && (direction === "short" ? candle.close < reclaimEdge : candle.close > reclaimEdge))
+      : undefined;
+    const reclaimedBy = (index: number) => reclaimIndex === undefined || (reclaimIndex >= 0 && reclaimIndex <= index);
+    const retestKnownIndex = choch && reclaimIndex !== -1
+      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1, (reclaimIndex ?? 0) - 1)
       : undefined;
     const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
       // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
@@ -1348,7 +1359,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // candle's close): the same close entry for a True MSS break too, not only Model #1.
     const entryA = settings.entryModel ?? "model1-close";
     const model1Entry = Boolean(((entryA === "model1-close" && choch?.kind === "model1") || (entryA === "break-close" && (choch?.kind === "model1" || choch?.kind === "mss"))) && c3 && chochCandle
-      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside");
+      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside" && reclaimedBy(choch!.candleIndex));
     const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
     const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
       ? undefined
@@ -2141,6 +2152,69 @@ function anchorSignal(context: MarketContext, settings: StrategyInput["settings"
   return filled && filled.outcome.entryTouched && filled.outcome.status === "open" && filled.stage !== "invalidated" ? filled : signal;
 }
 
+// Bug fix 2026-12-22 (XRPUSD 1D long): an open trade vanished from the site in two ways — a later range
+// candle closed outside C1 (the raid is dropped), or the entry was re-read from an FVG that price had
+// filled since ("no entry came"). Live scan only (settings.openTrades "keep"; replay and measurement
+// record a trade at its fill): walk each recent Candle 3 confirm candle by confirm candle as the live scan
+// did, take the first READY, freeze THAT plan and follow it on today's candles. Stage "missed" = no new entry.
+const OPEN_TRADE_CONFIRM_HISTORY = 200;
+// Range/HTF history each step reads (key levels, swings and averages look back far less).
+const OPEN_TRADE_RANGE_HISTORY = 120;
+
+function openTradesAtFill(context: MarketContext, settings: StrategyInput["settings"], spec: AnchorSpec, current: TradingSignal | undefined): TradingSignal[] {
+  const staleRaid = (settings.staleRaid ?? "hold") as StaleRaidMode;
+  const recent = (candles: Candle[]) => candles.slice(-OPEN_TRADE_RANGE_HISTORY);
+  const range = recent(rangeCandlesFor(context, spec));
+  const confirm = confirmCandlesFor(context, spec);
+  const kept: TradingSignal[] = [];
+  for (let c3 = Math.max(2, range.length - RAID_PERSISTENCE_LOOKBACK); c3 < range.length; c3 += 1) {
+    const rangeThen = [...range.slice(0, c3), { ...range[c3], closed: false }];
+    const { raid } = detectAnchorRaid(rangeThen, spec, { staleRaid });
+    const window = raid?.closed && raid.time === range[c3 - 1].time ? candle3Window(range, raid, spec.rangeTf) : undefined;
+    if (!window) continue;
+    const first = confirm.findIndex((candle) => inCandle3(window, candle.time) !== "before");
+    if (first < 0) continue;
+    const from = Math.max(0, first - OPEN_TRADE_CONFIRM_HISTORY);
+    for (let index = first; index < confirm.length && inCandle3(window, confirm[index].time) === "inside"; index += 1) {
+      const now = confirm[index].time;
+      const closedBy = (candles: Candle[]) => candles.filter((_, i) => (candles[i + 1]?.time ?? Infinity) <= now);
+      const [daily, weekly, monthly] = [context.timeframes.daily, context.timeframes.weekly, context.timeframes.monthly].map(recent);
+      // The setup's own range candles come from the anchor below; these three only feed HTF direction and key levels.
+      const then: MarketContext = {
+        ...context,
+        timeframes: { ...context.timeframes, daily: closedBy(daily), weekly: closedBy(weekly), monthly: closedBy(monthly) },
+        dataConfidence: { ...context.dataConfidence, stale: false }
+      };
+      const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 === "invalidate", settings.t2Target !== "opposite", staleRaid, {
+        range: rangeThen, confirm: confirm.slice(from, index + 1)
+      });
+      if (!anchor) break;
+      const setup = buildAnchorSetup(then, settings, anchor);
+      if (!setup?.readyEligible || typeof setup.retestIndex !== "number") continue;
+      const outcome = evaluateSignalOutcome(context, setup.direction, setup.plan, m15StartIndex(context, anchor, setup));
+      const signal = outcome.status === "open" ? signalFromAnchor(then, settings, anchor) : undefined;
+      if (signal) {
+        const warning = crtTargetInvalidation({ candles: confirm, direction: setup.direction, entryIndex: from + setup.retestIndex, smtDivergences: context.smtDivergences });
+        kept.push({
+          ...signal,
+          id: `${context.symbol}-${setup.direction}-${confirm.at(-1)?.time ?? now}-crt-${spec.rangeTf}-c3-${window.start}`,
+          context,
+          stage: "missed",
+          outcome,
+          actionWindow: buildActionWindow(context, setup.plan, outcome, "missed"),
+          crtAnchor: signal.crtAnchor ? { ...signal.crtAnchor, crtFormed: false, exitWarning: warning?.message } : undefined
+        });
+      }
+      break; // one trade per Candle 3: the first READY is the one that was sent
+    }
+  }
+  // The current reading of the same Candle 3 wins while it still shows that trade itself.
+  const sameC3 = (signal: TradingSignal) => Boolean(current?.crtAnchor?.raidActive) && current?.crtAnchor?.candle3Start === signal.crtAnchor?.candle3Start;
+  const shown = (signal: TradingSignal) => sameC3(signal) && (current!.stage === "ready" || (current!.outcome.entryTouched && current!.outcome.status === "open"));
+  const extra = kept.filter((signal) => !shown(signal));
+  return current && !extra.some(sameC3) ? [current, ...extra] : extra;
+}
+
 const STAGE_RANK: Record<string, number> = { ready: 0, watch: 1, missed: 2, invalidated: 3 };
 
 function signalPriority(signal: TradingSignal): number {
@@ -2154,7 +2228,10 @@ function signalsFromContext(context: MarketContext, settings: StrategyInput["set
   // Owner decision 2026-12-08: the 4H→15m family is off (source gives no clear 4H confirm TF; one year
   // of crypto: 214 trades, −20R gross / −74.5R net). Off via anchor4h: "off" — set by the live scan, Telegram, site replay and the funnel default; tests and measurement may keep it on.
   const anchors = settings.anchor4h !== "off" ? ANCHORS : ANCHORS.filter((spec) => spec.rangeTf !== "4h");
-  const signals = anchors.map((spec) => anchorSignal(context, settings, spec))
+  const signals = anchors.flatMap((spec) => {
+    const current = anchorSignal(context, settings, spec);
+    return settings.openTrades === "keep" ? openTradesAtFill(context, settings, spec, current) : [current];
+  })
     .filter((signal): signal is TradingSignal => Boolean(signal))
     .sort((a, b) => (STAGE_RANK[a.stage] ?? 9) - (STAGE_RANK[b.stage] ?? 9)
       || (RANGE_TF_RANK[String(a.crtAnchor?.rangeTf)] ?? 9) - (RANGE_TF_RANK[String(b.crtAnchor?.rangeTf)] ?? 9)
