@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       days: { description: "Gün", default: "365" }
+      every: { description: "Kaç mumda bir tarama (1 = canlıya en yakın)", default: "1" }
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
     paths: [.github/long-trigger]
@@ -29,15 +30,17 @@ jobs:
       - name: Fetch a year of Binance data + V3 (current engine)
         env:
           DAYS: ${{ inputs.days || '365' }}
+          EVERY: ${{ inputs.every || '1' }}
         run: |
           mkdir -p out
-          npx tsx scripts/crt-funnel.ts --binance-long "$DAYS" --days "$DAYS" --save long.json --variant V3 --shift 0 \
+          npx tsx scripts/crt-funnel.ts --binance-long "$DAYS" --days "$DAYS" --every "$EVERY" --save long.json --variant V3 --shift 0 \
             --out out/V3-0.md --summary out/V3-0.summary.json
       - name: Counterfactuals on the same candles
         env:
           DAYS: ${{ inputs.days || '365' }}
+          EVERY: ${{ inputs.every || '1' }}
         run: |
-          run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
+          run() { npx tsx scripts/crt-funnel.ts --input long.json --days "$DAYS" --every "$EVERY" --variant "$1" --shift 0 --out "out/$1-0.md" --summary "out/$1-0.summary.json" "${@:2}"; }
           run V19 --c3-beyond-c2 invalidate
       - name: Summary
         if: always()
