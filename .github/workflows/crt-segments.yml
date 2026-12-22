@@ -64,7 +64,7 @@ jobs:
           - { v: V41, args: "--candle3-plus on --kiss-of-death on" }
           - { v: V42, args: "--kiss-of-death on" }
           - { v: V43, args: "--market-trend long-only" }
-          - { v: V44, args: "--market-trend both" }
+          - { v: V44, args: "--market-trend off" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

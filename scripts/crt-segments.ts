@@ -22,7 +22,7 @@ const RULES: Record<string, string> = {
   V41: "C3 ve sonrası + küçük dip/tepe süpürme girişi",
   V42: "Süpürme girişi, yalnız C3",
   V43: "Düşen piyasada long yok (yapı)",
-  V44: "Yöne ters işlem yok (Romeo #8)"
+  V44: "Yöne ters işlem serbest (eski)"
 };
 const EXITS: Array<[keyof SegmentTrade, string]> = [
   ["eqFull", "Çıkış: tamamı EQ'da"], ["withBe", "Çıkış: EQ'da yarım + stop girişe"],

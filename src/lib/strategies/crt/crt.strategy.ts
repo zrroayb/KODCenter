@@ -1539,11 +1539,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const week4Fill = settings.week4 === "skip" && typeof fillTime === "number" && new Date(fillTime).getUTCDate() >= 22;
   const weekendFill = settings.cryptoWeekend === "skip" && typeof fillTime === "number" && isCryptoSymbol(context.symbol)
     && [0, 6].includes(new Date(fillTime).getUTCDay());
-  // marketTrend (measurement, default off; owner 2026-12-22 "düşende long almıcan"; Romeo #8 "avoid picking
-  //   bearish CRTs in a bullish market and vice versa"): "long-only" = no long while the structure one
-  //   timeframe above falls; "both" = also no short while it rises. Today a D/W/M CRT alone gives the HTF
-  //   direction even against that structure.
-  const againstMarket = (settings.marketTrend === "both" || (settings.marketTrend === "long-only" && direction === "long"))
+  // Romeo #8 "avoid picking bearish CRTs in a bullish market and vice versa": no trade against the structure
+  // one timeframe above the range. DEFAULT since 2026-12-22 (owner: "romeo tam hali"). Before it a D/W/M CRT
+  // alone gave the HTF direction even against that structure. marketTrend "long-only" = only longs are
+  // blocked, "off" = old reading (funnel V43 / V44).
+  const marketMode = settings.marketTrend ?? "both";
+  const againstMarket = marketMode !== "off" && (marketMode !== "long-only" || direction === "long")
     && marketAgainst(context, anchor.spec.rangeTf, direction);
   // EQ before the entry fill = consumed setup (unless t2Only, above); EQ after the fill = the open
   // trade arming BE.
