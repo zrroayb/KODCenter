@@ -24,7 +24,7 @@ for (let i = 0; i + 2 < asks.length; i += 3) {
   const context = buildMarketContext(market.symbol, __runtimeReplayInternals.timeframesAt(market, time));
   // The plan as the scans of the next five days saw it (one line per change).
   let last = "";
-  for (let scan = time - 3 * 86_400_000; scan <= time + 5 * 86_400_000; scan += 3_600_000) {
+  for (let scan = time - 2 * 86_400_000; scan <= time + 5 * 86_400_000; scan += 900_000) {
     const then = buildMarketContext(market.symbol, __runtimeReplayInternals.timeframesAt(market, scan));
     const lines = crtStrategy.scan({ context: then, settings: { exitMinimumRR: 1, useExecutionCosts: true, anchor4h: "off" } }).signals
       .filter((signal) => signal.crtAnchor?.rangeTf === tf)
