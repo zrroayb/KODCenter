@@ -709,5 +709,34 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1797872024871
+ },
+ {
+  "dedupeKey": "exit|ready-alert-v5|crt|BTCUSD|short|1d|46473|44468",
+  "setupKey": "crt|BTCUSD|short|1d|standard|46473|44468|na:na",
+  "signalId": "BTCUSD-short-1797912000000-crt-1d",
+  "symbol": "BTCUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "D",
+  "score": 20,
+  "sentAt": 1797918643562,
+  "createdAt": 1797918643261,
+  "entry": 45240.12,
+  "stopLoss": 46592.66,
+  "targets": [
+   45470.33,
+   44468
+  ],
+  "rr": 0.4527192418668906,
+  "reasons": [
+   "Hedef iptal riski: ters SMT (ETHUSD) + 45,166.66 swing high üstünde kapanış (ters MSS). Kaynak kuralı: DOL hedefi iptal — çıkışı/korumayı değerlendir."
+  ],
+  "alertKind": "exit",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1797918643562
  }
 ]
