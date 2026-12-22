@@ -527,6 +527,14 @@ async function main() {
     if (option("out")) writeFileSync(option("out")!, report + "\n" + lines2.join("\n"));
   }
   if (option("summary")) writeFileSync(option("summary")!, JSON.stringify(summary));
+  // One row per READY with every exit model's gross R (scripts/crt-segments.ts compares rules per asset class).
+  if (option("trades")) {
+    const filledR = (outcome: Outcome) => Number(outcome.r.toFixed(3));
+    writeFileSync(option("trades")!, JSON.stringify({ variant, start, end, trades: readyRows.filter((row) => row.fill.status !== "not-filled").map((row) => ({
+      time: row.fillTime, symbol: row.record.symbol, cluster: row.tags["Varlık sınıfı"], rangeTf: row.record.rangeTf, direction: row.signal.direction,
+      r: filledR(row.fill), eqFull: filledR(row.eqFull), withBe: filledR(row.withBe), dolBe: filledR(row.dolBe), t2Only: filledR(row.t2Only)
+    })) }));
+  }
   if (option("json")) {
     writeFileSync(option("json")!, JSON.stringify({
       summary,
