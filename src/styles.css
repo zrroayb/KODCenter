@@ -297,7 +297,7 @@
 
 /* Dashboard charts */
 .report-grid:has(.is-wide) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.report-card { min-width: 0; }
+.report-card, .form-row > label, .form-row input { min-width: 0; }
 .panel-head { display: grid; gap: var(--space-3xs); }
 .panel-head p { margin: 0; }
 .plot { position: relative; min-width: 0; }
