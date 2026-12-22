@@ -21,6 +21,8 @@
     "scripts/crt-funnel.ts",
     "scripts/crt-funnel-summary.ts",
     "scripts/crt-segments.ts",
+    "scripts/trade-audit.ts",
+    "scripts/engine-at.ts",
     "scripts/crt-quality.ts",
     "scripts/inspect-alerts.ts",
     "scripts/alert-ledger.ts"

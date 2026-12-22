@@ -1024,15 +1024,19 @@ function nextRangeOpen(time: number, rangeTf: AnchorSpec["rangeTf"]): number {
   return time + timeframeToMs(rangeTf);
 }
 
-export function candle3Window(rangeCandles: Candle[], raid: { time: number; closed: boolean } | undefined, rangeTf: AnchorSpec["rangeTf"]): Candle3Window | undefined {
+export function candle3Window(rangeCandles: Candle[], raid: { time: number; closed: boolean } | undefined, rangeTf: AnchorSpec["rangeTf"], crypto = false): Candle3Window | undefined {
   if (!raid?.closed) return undefined;
   const raidIndex = rangeCandles.findIndex((candle) => candle.time === raid.time);
   if (raidIndex < 0) return undefined;
-  const start = rangeCandles[raidIndex + 1]?.time ?? nextRangeOpen(raid.time, rangeTf);
+  let start = rangeCandles[raidIndex + 1]?.time ?? nextRangeOpen(raid.time, rangeTf);
+  // FX/gold/NAS have no Saturday or Sunday daily candle: Friday's CRT gets its Candle 3 on Monday.
+  while (rangeTf === "1d" && !crypto && [0, 6].includes(new Date(start).getUTCDay())) start = nextRangeOpen(start, rangeTf);
   const end = rangeCandles[raidIndex + 2]?.time ?? nextRangeOpen(start, rangeTf);
-  // Weekly/monthly candles are labelled by trade date (Monday / the 1st, 00:00 UTC) while their
-  // New York sessions open the evening before; +12h puts a confirm candle on its trade day.
-  const shift = rangeTf === "1w" || rangeTf === "1M" ? 12 * 60 * 60 * 1000 : 0;
+  // FX/gold/NAS weekly/monthly candles are labelled by trade date (Monday / the 1st, 00:00 UTC) while
+  // their New York sessions open the evening before; +12h puts a confirm candle on its trade day.
+  // Crypto weeks and months open at 00:00 UTC exactly: with the shift Sunday 12:00 counted as Candle 3
+  // although C2 was still open (found by scripts/trade-audit.ts, 2026-12-22).
+  const shift = !crypto && (rangeTf === "1w" || rangeTf === "1M") ? 12 * 60 * 60 * 1000 : 0;
   return { start, end, shift };
 }
 
@@ -1041,8 +1045,8 @@ export function candle3Window(rangeCandles: Candle[], raid: { time: number; clos
 // to the end of the 6th range candle after C2 (C3 included). A range candle closing outside C1 already
 // drops the raid (raidStillActive); T2 traded before a post-C3 entry ends the setup (buildAnchorSetup).
 export const CANDLE3_PLUS_CANDLES = 6;
-export function candle3PlusWindow(rangeCandles: Candle[], raid: { time: number; closed: boolean } | undefined, rangeTf: AnchorSpec["rangeTf"]): Candle3Window | undefined {
-  const base = candle3Window(rangeCandles, raid, rangeTf);
+export function candle3PlusWindow(rangeCandles: Candle[], raid: { time: number; closed: boolean } | undefined, rangeTf: AnchorSpec["rangeTf"], crypto = false): Candle3Window | undefined {
+  const base = candle3Window(rangeCandles, raid, rangeTf, crypto);
   if (!base || !raid) return undefined;
   const raidIndex = rangeCandles.findIndex((candle) => candle.time === raid.time);
   const known = rangeCandles[raidIndex + CANDLE3_PLUS_CANDLES + 1]?.time;
@@ -1334,9 +1338,9 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const entryAtClose = settings.entryConfirm !== "touch";
   // Only Candle 3 is traded: the retest search starts at C3's first confirm candle and a fill
   // after C3 closed is no entry.
-  const c3Own = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
+  const c3Own = anchor.raid?.direction === direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf, isCryptoSymbol(context.symbol)) : undefined;
   const c3Plus = settings.candle3Plus === "on";
-  const c3 = c3Own && c3Plus ? candle3PlusWindow(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : c3Own;
+  const c3 = c3Own && c3Plus ? candle3PlusWindow(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf, isCryptoSymbol(context.symbol)) : c3Own;
   const c3FirstIndex = c3 ? anchor.confirmCandles.findIndex((candle) => inCandle3(c3, candle.time) !== "before") : -1;
   const chochOptions = crtChochOptions(settings);
   // Measurement only (2026-12-22, owner asked to measure; default off): entryReclaim "inside" — after the
@@ -2087,7 +2091,7 @@ function signalFromAnchor(context: MarketContext, settings: StrategyInput["setti
   const grade = gradeFromScore(setup.score);
   // Romeo's CRT is there (owner's heads-up alert, 2026-12-10): C2 closed inside after sweeping C1 in
   // this direction, at a key level, with the HTF direction, and Candle 3 still tradeable.
-  const c3Window = anchor.raid?.direction === setup.direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf) : undefined;
+  const c3Window = anchor.raid?.direction === setup.direction ? candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf, isCryptoSymbol(context.symbol)) : undefined;
   const crtFormed = Boolean(c3Window && setup.raidClosed && setup.directionSource === "raid"
     && (setup.anchorAtKeyLevel || setup.fvgConfluence) && setup.htfAlignment.aligned
     && !setup.candle3Expired && !setup.c3BeyondC2 && !setup.eqConsumed && !setup.retestFar && life.stage !== "invalidated");
@@ -2197,7 +2201,7 @@ function openTradesAtFill(context: MarketContext, settings: StrategyInput["setti
   for (let c3 = Math.max(2, range.length - RAID_PERSISTENCE_LOOKBACK); c3 < range.length; c3 += 1) {
     const rangeThen = [...range.slice(0, c3), { ...range[c3], closed: false }];
     const { raid } = detectAnchorRaid(rangeThen, spec, { staleRaid });
-    const window = raid?.closed && raid.time === range[c3 - 1].time ? candle3Window(range, raid, spec.rangeTf) : undefined;
+    const window = raid?.closed && raid.time === range[c3 - 1].time ? candle3Window(range, raid, spec.rangeTf, isCryptoSymbol(context.symbol)) : undefined;
     if (!window) continue;
     const first = confirm.findIndex((candle) => inCandle3(window, candle.time) !== "before");
     if (first < 0) continue;
