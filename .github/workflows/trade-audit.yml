@@ -29,3 +29,5 @@ jobs:
           run-id: ${{ inputs.run_id || '51159584998' }}
           github-token: ${{ github.token }}
       - run: npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          DUMP: "2026-03-18T12:00 ETHUSD,2025-01-22T12:00 EURUSD,2025-02-07T14:00 EURUSD,2025-04-29T17:00 AUDUSD"

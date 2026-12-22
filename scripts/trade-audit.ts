@@ -105,6 +105,11 @@ for (const trade of trades) {
     check(CHECKS[9], got === status, `benim sonucum ${got}`);
   }
   if (!bad) clean += 1;
+  else if (process.env.DUMP && process.env.DUMP.split(",").some((key) => name.startsWith(key))) {
+    console.log(`\n### ${name}`);
+    for (const b of [...range.slice(Math.max(0, c3 - 5), c3 + 1)]) console.log(`${tf} ${new Date(b.from).toISOString().slice(0, 16)} ${b.o} ${b.h} ${b.l} ${b.c}`);
+    for (const b of bars.slice(Math.max(0, at - 70), at + 3)) console.log(`1h ${new Date(b.t).toISOString().slice(0, 16)} ${b.o} ${b.h} ${b.l} ${b.c}`);
+  }
   // Market direction when the trade was taken, from closed candles only.
   const day = build(bars.slice(0, at + 1), "1d", crypto); const closes = day.slice(0, -1).map((b) => b.c);
   const above = (n: number) => { if (closes.length < n) return null; const part = closes.slice(-n); return closes[closes.length - 1] > part.reduce((a, b) => a + b, 0) / n; };
