@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crtStrategy, weeklyTrendDown } from "../lib/strategies/crt/crt.strategy";
+import { crtStrategy, marketAgainst } from "../lib/strategies/crt/crt.strategy";
 import { createCrtShortContext } from "./strategyFixtures";
 
 // Romeo TPT #2/#4 + CRT Secrets #7: "every single sell is above the opening price". Default since
@@ -87,13 +87,13 @@ describe("narrow stop filter (maxCostShare, measurement, default off)", () => {
   });
 });
 
-describe("longTrend (measurement, default off): no long in a falling market", () => {
-  const weeks = (closes: number[]) => closes.map((close, i) => ({ time: i, open: close, high: close, low: close, close, volume: 1, closed: true }));
-  it("compares the last closed week with the close 10 weeks earlier", () => {
-    const falling = weeks([20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]);
-    expect(weeklyTrendDown(falling)).toBe(true);
-    expect(weeklyTrendDown([...falling].reverse())).toBe(false);
-    expect(weeklyTrendDown(falling.slice(1))).toBe(false); // not enough history: no verdict
-    expect(weeklyTrendDown([...weeks([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]), { ...falling[10], closed: false }])).toBe(false); // forming week ignored
+describe("marketTrend (measurement, default off): no trade against the structure above", () => {
+  const market = (weekly: string, monthly: string) => ({ biasDetail: { weekly: { bias: weekly }, monthly: { bias: monthly } } }) as unknown as Parameters<typeof marketAgainst>[0];
+  it("reads one timeframe above the range: 1D → weekly, 1W → monthly, 1M → none", () => {
+    expect(marketAgainst(market("bearish", "bullish"), "1d", "long")).toBe(true);
+    expect(marketAgainst(market("bearish", "bullish"), "1w", "long")).toBe(false);
+    expect(marketAgainst(market("bearish", "bullish"), "1w", "short")).toBe(true);
+    expect(marketAgainst(market("bearish", "bearish"), "1M", "long")).toBe(false);
+    expect(marketAgainst(market("neutral", "neutral"), "1d", "long")).toBe(false); // mixed structure: no veto
   });
 });

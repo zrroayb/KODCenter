@@ -1018,10 +1018,12 @@ export function findCrtEntryRetestIndex(
 // CRT Secrets: ONLY Candle 3 is traded. C3 = the range-TF candle right after the raid candle (C2).
 // The entry (retest fill) must happen inside C3's time window: a retest during C2 does not count
 // (C2 has not closed yet), and once C3 is over the setup is done — C4 and later are not traded.
-export const TREND_WEEKS = 10;
-export function weeklyTrendDown(weekly: Candle[]): boolean {
-  const closes = completedCandles(weekly).map((candle) => candle.close);
-  return closes.length > TREND_WEEKS && closes[closes.length - 1] < closes[closes.length - 1 - TREND_WEEKS];
+// The market's own structure one timeframe above the setup's range (1D → weekly, 1W → monthly; 1M is the top):
+// lower highs + lower lows = falling, higher highs + higher lows = rising, anything mixed = no verdict.
+export function marketAgainst(context: Pick<MarketContext, "biasDetail">, rangeTf: AnchorSpec["rangeTf"], direction: TradeDirection): boolean {
+  const above = rangeTf === "4h" ? "daily" : rangeTf === "1d" ? "weekly" : rangeTf === "1w" ? "monthly" : undefined;
+  const bias = above ? context.biasDetail?.[above]?.bias : undefined;
+  return bias === (direction === "long" ? "bearish" : "bullish");
 }
 
 export type Candle3Window = { start: number; end: number; shift: number };
@@ -1537,10 +1539,12 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const week4Fill = settings.week4 === "skip" && typeof fillTime === "number" && new Date(fillTime).getUTCDate() >= 22;
   const weekendFill = settings.cryptoWeekend === "skip" && typeof fillTime === "number" && isCryptoSymbol(context.symbol)
     && [0, 6].includes(new Date(fillTime).getUTCDay());
-  // longTrend: "up" (measurement, default off; owner 2026-12-22 "düşende long almıcan"): no long while the
-  //   market falls = the last closed week closed below the close 10 weeks earlier. A long D/W/M CRT alone
-  //   gives the HTF direction even in a downtrend. Shorts are not touched.
-  const longInDowntrend = settings.longTrend === "up" && direction === "long" && weeklyTrendDown(context.timeframes.weekly);
+  // marketTrend (measurement, default off; owner 2026-12-22 "düşende long almıcan"; Romeo #8 "avoid picking
+  //   bearish CRTs in a bullish market and vice versa"): "long-only" = no long while the structure one
+  //   timeframe above falls; "both" = also no short while it rises. Today a D/W/M CRT alone gives the HTF
+  //   direction even against that structure.
+  const againstMarket = (settings.marketTrend === "both" || (settings.marketTrend === "long-only" && direction === "long"))
+    && marketAgainst(context, anchor.spec.rangeTf, direction);
   // EQ before the entry fill = consumed setup (unless t2Only, above); EQ after the fill = the open
   // trade arming BE.
   const eqConsumed = eqTouched && !t2Only;
@@ -1699,7 +1703,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     c3BeyondC2 && typeof c2Extreme === "number" ? `Candle 3 (${anchor.spec.rangeTf.toUpperCase()}) girişten önce C2'nin ${direction === "short" ? "tepesini" : "dibini"} (${formatPrice(c2Extreme)}) aştı — CRT geçersiz (Romeo #7: stop C2 ucunda).` : undefined,
     c3OpenWrongSide && typeof c3OpenPrice === "number" ? `Giriş ${formatPrice(plan.entry)} Candle 3 açılışının (${formatPrice(c3OpenPrice)}) ${direction === "long" ? "üstünde" : "altında"} — Romeo: ${direction === "long" ? "alış açılışın altından" : "satış açılışın üstünden"}.` : undefined,
     week4Fill ? "Giriş ayın 4. haftasında (22. gün ve sonrası) — Romeo: 4. hafta chopfest, 1–3. haftalar işlenir." : undefined,
-    longInDowntrend ? "Piyasa düşüyor (son haftalık kapanış 10 hafta öncekinin altında) — düşen piyasada long yok." : undefined,
+    againstMarket ? `Üst zaman diliminin yapısı ${direction === "long" ? "düşüşte (LH + LL) — düşen piyasada long" : "yükselişte (HH + HL) — yükselen piyasada short"} yok (Romeo #8).` : undefined,
     weekendFill ? "Giriş hafta sonunda — Romeo: kriptoda yalnız Pazartesi–Cuma." : undefined,
     eqConsumed ? `CRT %50/EQ ${formatPrice(anchor.range.midpoint)} raid sonrası görüldü; setup tüketildi, yeni giriş yok.` : undefined,
     settings.avoidNews === true && context.eventRisk.noTrade ? `Haber filtresi açık: ${context.eventRisk.summary}` : undefined,
