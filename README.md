@@ -6,17 +6,16 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-22 21:02 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 453 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 0 · WATCH 16 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-22 21:27 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 479 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 0 · WATCH 14 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
-## ⚠ KAÇAN ALARM: 2
+## ⚠ KAÇAN ALARM: 1
 
 Motor (bugünkü kurallar) bu READY'leri verdi ama Telegram'a gitmedi (deftere yok):
 
 | İlk READY UTC | Sembol | Yön | TF | Giriş |
 |---|---|---|---|---|
 | 2026-12-21 17:00 | USDCHF | long | 1d | 0.8665300011634827 |
-| 2026-12-21 17:00 | XRPUSD | long | 1d | 0.7553 |
 
 **READY: 7 · sonuçlanan 7 · DOL 1 / T1+BE 1 / BE 0 / stop 5 · toplam -2.84R · ortalama -0.41R**
 
