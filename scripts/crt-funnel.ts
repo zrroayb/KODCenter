@@ -110,6 +110,11 @@ function cycleOf(context: MarketContext, signal: TradingSignal) {
   return { adjacent: c2 === c1 + 1, c3Open: candles[c2 + 1]?.time };
 }
 
+// A live trade has no time limit: it runs to its stop or T2. Until 2026-12-23 this measurement closed it
+// after 96 confirm candles (4 days for a 1D CRT) at the price of that moment; in the 4-year crypto test
+// 36 of 161 trades were such marks and carried +58.5R of the +56.7R total. Now to the end of the data.
+const HOLD = Number.POSITIVE_INFINITY;
+
 type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
 
 // Outcome from the fill, stop first on a shared candle. Exit models measured on the SAME fills:
@@ -376,10 +381,9 @@ async function main() {
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
     const fillTime = signal.evidence.find((item) => item.id === "entry")?.time ?? time;
-    const factor = signal.crtAnchor?.confirmTf === "1d" ? 96 : signal.crtAnchor?.confirmTf === "4h" ? 16 : signal.crtAnchor?.confirmTf === "1h" ? 4 : 1;
     const m15 = market(record.symbol).timeframes.m15;
-    const fill = outcomeFromFill(signal, m15, fillTime, 96 * factor);
-    const replay = __runtimeReplayInternals.evaluateForwardOutcome(signal, m15.filter((candle) => candle.time >= time).slice(0, 96 * factor), [], settings);
+    const fill = outcomeFromFill(signal, m15, fillTime, HOLD);
+    const replay = __runtimeReplayInternals.evaluateForwardOutcome(signal, m15.filter((candle) => candle.time >= time), [], settings);
     const cycle = cycleOf(context, signal);
     const choch = signal.evidence.find((item) => item.id === "choch");
     const strong = Number(choch?.metadata?.bodyRatio ?? 0) >= 0.5 && Number(choch?.metadata?.rangeAtr ?? 0) >= 0.8;
@@ -390,11 +394,11 @@ async function main() {
     const fillDate = new Date(fillTime);
     readyRows.push({
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
-      dolBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "dol-be"),
-      eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
-      withBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial"),
-      t2Only: outcomeFromFill(signal, m15, fillTime, 96 * factor, "t2-only"),
-      mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
+      dolBe: outcomeFromFill(signal, m15, fillTime, HOLD, "dol-be"),
+      eqFull: outcomeFromFill(signal, m15, fillTime, HOLD, "eq-full"),
+      withBe: outcomeFromFill(signal, m15, fillTime, HOLD, "eq-partial"),
+      t2Only: outcomeFromFill(signal, m15, fillTime, HOLD, "t2-only"),
+      mfe: mfeFromFill(signal, m15, fillTime, HOLD),
       tags: {
         "Varlık sınıfı": cluster,
         "Sembol": record.symbol,
@@ -468,7 +472,7 @@ async function main() {
       const rows = counterfactual.filter((record) => record.counterfactual!.gates === gates).map((record) => {
         const signal = record.counterfactual!.signal;
         const fillTime = signal.evidence.find((item) => item.id === "entry")?.time ?? 0;
-        return outcomeFromFill(signal, market(record.symbol).timeframes.m15, fillTime, 96 * 16);
+        return outcomeFromFill(signal, market(record.symbol).timeframes.m15, fillTime, HOLD);
       });
       lines.push(`- Takıldığı kapı ${gates}: ${summarize(rows)}`);
     }
