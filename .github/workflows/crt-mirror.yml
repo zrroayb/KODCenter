@@ -1,0 +1,38 @@
+name: CRT mirror test (long vs short bias)
+
+# Measurement only (2026-12-23): no secrets, sends nothing. Runs the engine on upside-down candles and checks
+# that it finds the same trades with long and short swapped. Reuses the candles and V44 trades (no market
+# rule, so both directions are fully visible) of a "CRT rules per asset class" run (candles kept 3 days).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Run that holds candles-* and trades-*-V44", required: true }
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [scripts/mirror-check.ts, .github/workflows/crt-mirror.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: all, days: 700 }
+          - { set: crypto, days: 1460 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: "candles-${{ matrix.set }}", path: data, run-id: "${{ inputs.run_id || '51271670340' }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "trades-${{ matrix.set }}-V44", path: normal, run-id: "${{ inputs.run_id || '51271670340' }}", github-token: "${{ github.token }}" }
+      - run: npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.days }} --every 1 --market-trend off --mirror on --variant mirror --out mirror.md --trades mirror.trades.json > /dev/null
+      - run: npx tsx scripts/mirror-check.ts normal/V44.trades.json mirror.trades.json data/long.json | tee -a "$GITHUB_STEP_SUMMARY"

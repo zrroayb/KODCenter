@@ -284,6 +284,25 @@ async function loadMarkets(): Promise<DemoMarket[]> {
   return createDemoMarkets();
 }
 
+// --mirror on: every candle upside down (p → max + min − p, high ↔ low, bid ↔ ask). A correct engine must
+// then find exactly the same trades with long and short swapped (scripts/mirror-check.ts compares them).
+function mirrorMarket(market: DemoMarket): DemoMarket {
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (const candles of Object.values(market.timeframes)) for (const candle of candles) {
+    top = Math.max(top, candle.high);
+    bottom = Math.min(bottom, candle.low);
+  }
+  const flip = (price: number) => top + bottom - price;
+  const ohlc = (bar: { open: number; high: number; low: number; close: number }) => ({ open: flip(bar.open), high: flip(bar.low), low: flip(bar.high), close: flip(bar.close) });
+  const candle = (item: Candle): Candle => ({
+    ...item, ...ohlc(item),
+    ...(item.mid ? { mid: ohlc(item.mid) } : {}), ...(item.ask ? { bid: ohlc(item.ask) } : {}), ...(item.bid ? { ask: ohlc(item.bid) } : {})
+  });
+  const timeframes = Object.fromEntries(Object.entries(market.timeframes).map(([key, candles]) => [key, candles.map(candle)])) as DemoMarket["timeframes"];
+  return { ...market, timeframes };
+}
+
 function pct(part: number, total: number) {
   return total ? `${((part / total) * 100).toFixed(0)}%` : "—";
 }
@@ -293,7 +312,10 @@ async function main() {
   // York close instead of the 00:00 default (2026-12-13). The daily is rebuilt from h1 (older days kept).
   const nyClose = option("daily-anchor") === "ny-close";
   if (nyClose) setNyDailyAnchorHour(17);
-  const loadedMarkets = await loadMarkets();
+  const rawMarkets = await loadMarkets();
+  const mirror = option("mirror") === "on";
+  const loadedMarkets = mirror ? rawMarkets.map(mirrorMarket) : rawMarkets;
+  if (mirror) smtMarkets = smtMarkets.map(mirrorMarket);
   const markets = nyClose ? loadedMarkets.map(rebuildDaily) : loadedMarkets;
   if (nyClose) smtMarkets = smtMarkets.map(rebuildDaily);
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
