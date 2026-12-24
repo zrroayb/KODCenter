@@ -17,6 +17,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
+import { isExtraCoin, loadExtraCoin, setExtraCoinPrice } from "./extraCoins";
 import { loadYahooLongMarket } from "./yahooLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
@@ -250,7 +251,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     const symbols = (option("symbols") ?? "BTCUSD,ETHUSD,XRPUSD,BNBUSD,SOLUSD").split(",") as MarketSymbol[];
     const markets: DemoMarket[] = [];
     for (const symbol of symbols) {
-      markets.push(await loadBinanceLongMarket(symbol, longDays));
+      markets.push(await (isExtraCoin(symbol) ? loadExtraCoin(symbol, longDays) : loadBinanceLongMarket(symbol, longDays)));
       console.error(`${symbol}: ${markets.at(-1)!.timeframes.m15.length} m15 mumu`);
     }
     if (option("save")) saveMarkets(option("save")!, markets);
@@ -335,6 +336,7 @@ async function main() {
       .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
     smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
     for (const context of contexts) {
+      setExtraCoinPrice(context.symbol, context.timeframes.m15.at(-1)?.close);
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
         const anchor = signal.crtAnchor;
         if (!anchor) continue;
