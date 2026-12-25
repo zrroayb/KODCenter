@@ -1,10 +1,1 @@
-[
- {
-  "key": "ready-alert-v6|crt|USDCHF|long|1d|c3:2026-12-21T05:00",
-  "symbol": "USDCHF",
-  "direction": "long",
-  "rangeTf": "1d",
-  "firstReady": 1797920100000,
-  "entry": 0.8665300011634827
- }
-]
+[]

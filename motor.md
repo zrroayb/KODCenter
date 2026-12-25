@@ -1,4 +1,4 @@
-Üretildi: 2026-12-25 06:05 UTC
+Üretildi: 2026-12-25 13:52 UTC
 
 # Alarm incelemesi
 
@@ -6,6 +6,7 @@
 
 | Gönderim UTC | Sembol | Yön | Tür | TF | Giriş | Stop | Hedefler | RR |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-25 10:33 | ETHUSD | short | manage | 1d→1h | 1574.13 | 1609.64 | 1515.44 / 1487.46 | 1.91 |
 | 2026-12-25 06:04 | ETHUSD | short | ready | 1d→1h | 1574.13 | 1609.64 | 1515.44 / 1487.46 | 1.91 |
 | 2026-12-25 06:03 | AUDUSD | short | ready | 1d→1h | 0.65181 | 0.65405 | 0.65048 / 0.64889 | 1.14 |
 | 2026-12-25 02:08 | ETHUSD | short | crt | 1d→1h | 1575.14 | 1609.64 | 1515.44 / 1487.46 | 1.98 |
@@ -20,81 +21,8 @@
 | 2026-12-18 08:31 | SOLUSD | short | crt | 1d→1h | 57.5500 | 58.8320 | 54.5526 / 53.0034 | 2.68 |
 | 2026-12-18 00:20 | BNBUSD | short | crt | 1d→1h | 445.80 | 450.38 | 426.69 / 416.11 | 4.46 |
 | 2026-12-18 00:20 | SOLUSD | short | crt | 1d→1h | 57.6200 | 59.0500 | 54.5950 / 52.9700 | 2.51 |
-| 2026-12-17 23:11 | NAS100 | short | exit | 1M→1d | 26322.50 | 29104.82 | 26972.75 / 24976.50 | 0.48 |
 
 ## Motor tekrar oynatması: XAUUSD, NAS100, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCHF, BTCUSD, ETHUSD, XRPUSD, BNBUSD, SOLUSD · son 3 gün · her 15 dk
-
-### USDCHF LONG · 1d → 1h · READY 2026-12-22 06:15 UTC · grade A
-
-Range (C1): high 0.87382 / low 0.86563 · EQ 0.86972 · raidClosed true
-
-Plan: giriş 0.86653 · stop 0.86456 · hedefler 0.87271 / 0.87271 · RR 2.76
-
-
-1d mumları (C1 işaretli; ✓ = kapanmış):
-
-| # | Açılış UTC | O | H | L | C | Not |
-|---|---|---|---|---|---|---|
-| -3 | 2026-12-14 05:00 ✓ | 0.86322 | 0.86805 | 0.86272 | 0.86786 | gövde 87% |
-| -2 | 2026-12-15 05:00 ✓ | 0.86790 | 0.87114 | 0.86597 | 0.87021 | gövde 45% |
-| -1 | 2026-12-16 05:00 ✓ | 0.87021 | 0.87424 | 0.86953 | 0.87268 | gövde 52% |
-| 0 | 2026-12-17 05:00 ✓ | 0.87271 | 0.87382 | 0.86563 | 0.86634 | **C1**, gövde 78% |
-| 1 | 2026-12-18 05:00 ✓ | 0.86633 | 0.87027 | 0.86478 | 0.86928 | Low aldı (−0.00085), gövde 54% |
-| 2 | 2026-12-21 05:00 ✓ | 0.86792 | 0.86939 | 0.86471 | 0.86621 | Low aldı (−0.00092), gövde 37% |
-| 3 | 2026-12-22 05:00 (oluşuyor) | 0.86620 | 0.86642 | 0.86570 | 0.86606 | gövde 19% |
-
-Son 24 1h mumu:
-
-| Açılış UTC | O | H | L | C |
-|---|---|---|---|---|
-| 2026-12-21 07:00 | 0.86721 | 0.86880 | 0.86718 | 0.86874 |
-| 2026-12-21 08:00 | 0.86870 | 0.86939 | 0.86796 | 0.86806 |
-| 2026-12-21 09:00 | 0.86807 | 0.86857 | 0.86764 | 0.86833 |
-| 2026-12-21 10:00 | 0.86836 | 0.86844 | 0.86649 | 0.86674 |
-| 2026-12-21 11:00 | 0.86674 | 0.86697 | 0.86626 | 0.86650 |
-| 2026-12-21 12:00 | 0.86652 | 0.86693 | 0.86601 | 0.86623 |
-| 2026-12-21 13:00 | 0.86627 | 0.86747 | 0.86610 | 0.86646 |
-| 2026-12-21 14:00 | 0.86645 | 0.86652 | 0.86476 | 0.86492 |
-| 2026-12-21 15:00 | 0.86492 | 0.86614 | 0.86481 | 0.86578 |
-| 2026-12-21 16:00 | 0.86576 | 0.86669 | 0.86568 | 0.86653 |
-| 2026-12-21 17:00 | 0.86653 | 0.86680 | 0.86578 | 0.86582 |
-| 2026-12-21 18:00 | 0.86582 | 0.86650 | 0.86581 | 0.86621 |
-| 2026-12-21 19:00 | 0.86620 | 0.86640 | 0.86574 | 0.86592 |
-| 2026-12-21 20:00 | 0.86592 | 0.86650 | 0.86588 | 0.86634 |
-| 2026-12-21 21:00 | 0.86634 | 0.86650 | 0.86578 | 0.86578 |
-| 2026-12-21 22:00 | 0.86540 | 0.86590 | 0.86471 | 0.86528 |
-| 2026-12-21 23:00 | 0.86528 | 0.86612 | 0.86520 | 0.86566 |
-| 2026-12-22 00:00 | 0.86571 | 0.86640 | 0.86540 | 0.86582 |
-| 2026-12-22 01:00 | 0.86563 | 0.86700 | 0.86562 | 0.86689 |
-| 2026-12-22 02:00 | 0.86692 | 0.86712 | 0.86640 | 0.86659 |
-| 2026-12-22 03:00 | 0.86659 | 0.86691 | 0.86622 | 0.86627 |
-| 2026-12-22 04:00 | 0.86625 | 0.86637 | 0.86586 | 0.86621 |
-| 2026-12-22 05:00 | 0.86620 | 0.86642 | 0.86570 | 0.86603 |
-| 2026-12-22 06:00 | 0.86602 | 0.86622 | 0.86587 | 0.86606 |
-
-Motorun kanıtı:
-
-- [pass] CRT Lifecycle: CONFIRMED — Master §6 zinciri: CANDIDATE → ACTIVE_RANGE → SIDE_SWEPT → RETURNED_INSIDE → CONFIRMATION_PENDING → CONFIRMED → TARGETING_MIDPOINT/OPPOSITE → COMPLETED.
-- [pass] CRT Bias / DOL: 1d previous low sweep + üstünde kapanış; güç, DOL current high.
-- [neutral] HTF Yön Uyumu: Haftalık CRT yok · Aylık CRT yok; aktif D/W/M CRT yok ama Haftalık/Aylık trend yapısı LONG — HTF trend yönü uyumlu.
-- [pass] 1D Candle Range: CRT 1d range: previous closed candle
-- [pass] Reference Candle: reference_candle_score 100/100 (A). Güçlü imbalance mumu (gövde/menzil 0.78 ≥ 0.7).
-- [pass] Valid Pullback: Bullish pullback valid: extreme low mumunun high'ı ihlal edildi.
-- [neutral] POI: FVG/OB yok; ChoCH kapanışı varsa CRT yine geçerlidir.
-- [pass] Manipulation: 1D CRT low wick ile alındı; C2 içeride kapandı → Candle 3.
-- [pass] ChoCH / Just: Kapalı displacement mum 0.86645 internal swing seviyesini kırdı (76% body, 1.02x range). (1h 2026-12-21 16:00)
-- [pass] Entry: Giriş A: Model #1 mumu C3 içinde gövdeyle kapandı; giriş kapanıştan 0.86653 (retest beklenmedi). (1h 2026-12-21 17:00)
-- [neutral] T1 EQ (%50): T1 EQ 0.87271: pozisyonun %50'si burada kapanır, kalan yarım orijinal stopla T2'ye koşar (EQ RR 1:2.76).
-- [pass] T2 DOL / TP: T2 DOL 0.87271: kalan %50 burada kapanır, DOL net RR 1:2.76.
-- uyarı: Üstte aktif CRT'si olmayan zaman dilimi var (1w, 1M); yön tek kaynaktan, boyutu küçük tut.
-- uyarı: FVG/OB yok; plan doğrudan kapalı ChoCH mumundan giriş kullanıyor.
-- uyarı: Chop/low-energy rejim; fake MSS ve zayıf FVG riski, boyutu küçük tut.
-- uyarı: SMT (correlated pair divergence) yok; en güçlü kurumsal teyit eksik.
-- uyarı: CRT 1d range 0.86563-0.87382; confirmation 1h.
-- uyarı: T1 EQ 0.86972: %50 kâr al, kalan stop yerinde; T2 DOL/TP 0.87271.
-- uyarı: Stop manipulation wick dışına 0.00020 buffer ile kondu.
-- uyarı: T2 DOL net RR 2.76; T1 EQ'da %50 kâr (EQ net RR 1.38), kalan stop yerinde.
-- uyarı: %50 girişten önce alındı (T1 tamam); pozisyonun tamamı T2'de.
 
 ### AUDUSD SHORT · 1d → 1h · READY 2026-12-25 06:00 UTC · grade A+
 
@@ -245,21 +173,21 @@ Motorun kanıtı:
 | Sembol | TF | Yön | C3 açılışı (UTC) | C1 high / low | CRT oluştu? | READY? | Aşamalar | İlk görüldüğünde engeller |
 |---|---|---|---|---|---|---|---|---|
 | AUDUSD | 1d | short | 2026-12-23 05:00 | 0.649688184261322 / 0.6473329663276672 | hayır | hayır | watch, invalidated | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
-| AUDUSD | 1d | short | 2026-12-25 05:00 | 0.6526563167572021 / 0.6482982039451599 | evet (2026-12-25 05:00 → 2026-12-25 06:15) | evet | watch, ready | — |
-| BNBUSD | 1w | long | 2026-12-21 00:00 | 468.8 / 433.1 | hayır | hayır | missed | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · CRT %50/EQ 450.95 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
+| AUDUSD | 1d | short | 2026-12-25 05:00 | 0.6526563167572021 / 0.6482982039451599 | evet (2026-12-25 05:00 → 2026-12-25 14:00) | evet | watch, ready | — |
+| BNBUSD | 1w | long | 2026-12-21 00:00 | 468.8 / 433.1 | hayır | hayır | missed | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · CRT %50/EQ 450.95 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
 | BTCUSD | 1w | long | 2026-12-21 00:00 | 51100.24 / 45649.23 | hayır | hayır | watch, missed | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| BTCUSD | 1d | short | 2026-12-25 00:00 | 49588 / 44640.09 | hayır | hayır | watch | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| ETHUSD | 1d | short | 2026-12-25 00:00 | 1584.57 / 1446.31 | evet (2026-12-25 00:00 → 2026-12-25 06:15) | evet | watch, ready | — |
+| BTCUSD | 1d | short | 2026-12-25 00:00 | 49588 / 44640.09 | hayır | hayır | watch, invalidated | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| ETHUSD | 1d | short | 2026-12-25 00:00 | 1584.57 / 1446.31 | evet (2026-12-25 00:00 → 2026-12-25 08:45) | evet | watch, ready | — |
 | EURUSD | 1d | long | 2026-12-24 05:00 | 1.0721560716629028 / 1.0673497915267944 | hayır | hayır | watch, missed | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). |
-| GBPUSD | 1d | long | 2026-12-18 05:00 | 1.2817883491516113 / 1.2728800773620605 | hayır | hayır | watch, missed | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · DOL/TP çıkış net RR yetersiz (0.82 < 1). |
+| GBPUSD | 1d | long | 2026-12-18 05:00 | 1.2817883491516113 / 1.2728800773620605 | hayır | hayır | watch, missed | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · DOL/TP çıkış net RR yetersiz (0.81 < 1). |
 | GBPUSD | 1d | short | 2026-12-21 05:00 | 1.2804096937179565 / 1.2721998691558838 | hayır | hayır | missed | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
 | NAS100 | 1d | short | 2026-12-22 05:00 | 28153.25 / 27372 | hayır | hayır | watch, missed | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Üst zaman diliminin yapısı yükselişte (HH + HL) — yükselen piyasada short yok (Romeo #8). |
 | SOLUSD | 1w | long | 2026-12-21 00:00 | 63.27 / 55.96 | hayır | hayır | missed | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
-| USDCHF | 1d | long | 2026-12-21 05:00 | 0.8738200068473816 / 0.8656299710273743 | evet (2026-12-22 06:15 → 2026-12-22 09:00) | evet | ready, invalidated | — |
+| USDCHF | 1d | long | 2026-12-21 05:00 | 0.8738200068473816 / 0.8656299710273743 | hayır | hayır | invalidated | — |
 | USDCHF | 1d | short | 2026-12-24 05:00 | 0.8673099875450134 / 0.8625500202178955 | hayır | hayır | watch, missed | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, R · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Üst zaman diliminin yapısı yükselişte (HH + HL) — yükselen piyasada short yok (Romeo #8). |
 | USDJPY | 1d | long | 2026-12-21 05:00 | 162.18699645996094 / 160.90899658203125 | hayır | hayır | missed | Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
 | XAUUSD | 1w | long | 2026-11-30 00:00 | 3904.300048828125 / 3502.89990234375 | hayır | hayır | missed | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
-| XAUUSD | 1d | short | 2026-12-25 05:00 | 3658.10009765625 / 3581.60009765625 | evet (2026-12-25 05:00 → 2026-12-25 06:15) | hayır | watch | — |
+| XAUUSD | 1d | short | 2026-12-25 05:00 | 3658.10009765625 / 3581.60009765625 | evet (2026-12-25 05:00 → 2026-12-25 14:00) | hayır | watch | — |
 | XRPUSD | 1w | long | 2026-12-21 00:00 | 0.8344 / 0.7604 | hayır | hayır | missed | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). · CRT %50/EQ 0.79740 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
 
 ## Şu an motor ne diyor (son tarama)
@@ -272,34 +200,32 @@ Motorun kanıtı:
 | NAS100 | 1d→1h | long | watch | 28134.25 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 2.67R. | 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
 | NAS100 | 1w→4h | short | watch | 28102.00 (confirmed) | open: Entry tetiklendi; max 1.59R, adverse -0.88R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
 | NAS100 | 1M→1d | short | watch | 27105.50 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. |
-| EURUSD | 1w→4h | short | watch | 1.0686 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.17R. | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
+| EURUSD | 1w→4h | short | watch | 1.0703 (pending) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.06R. | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | EURUSD | 1M→1d | short | watch | 1.0958 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 | EURUSD | 1d→1h | long | missed | 1.0671 (pending) | missed: Candle 3 (1D) içinde giriş gelmedi; CRT tamamlandı — C4 ve sonrası işlenmez, yeni range be | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
-| GBPUSD | 1w→4h | short | watch | 1.2792 (confirmed) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
+| GBPUSD | 1w→4h | short | watch | 1.2785 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.08R. | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | GBPUSD | 1M→1d | short | watch | 1.3169 (pending) | missed: Fiyat entry alanından uzaklaşmış; kovalamamak gerekir. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | GBPUSD | 1d→1h | short | missed | 1.2795 (pending) | missed: Candle 3 (1D) içinde giriş gelmedi; CRT tamamlandı — C4 ve sonrası işlenmez, yeni range be | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
 | USDJPY | 1w→4h | long | watch | 161.71 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.33R. | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | USDJPY | 1M→1d | long | watch | 158.77 (pending) | missed: Fiyat entry alanından uzaklaşmış; kovalamamak gerekir. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | USDJPY | 1d→1h | long | missed | 160.97 (pending) | missed: Candle 3 (1D) içinde giriş gelmedi; CRT tamamlandı — C4 ve sonrası işlenmez, yeni range be | Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
-| AUDUSD | 1d→1h | short | ready | 0.65181 (confirmed) | open: Entry tetiklendi; max 0.00R, adverse -0.02R. | — |
-| AUDUSD | 1w→4h | short | watch | 0.65185 (confirmed) | open: Entry tetiklendi; max 0.02R, adverse -0.08R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · HTF yönü yok/ters: Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| AUDUSD | 1d→1h | short | ready | 0.65181 (confirmed) | open: Entry tetiklendi; max 0.02R, adverse -0.36R. | — |
+| AUDUSD | 1w→4h | short | watch | 0.65185 (confirmed) | open: Entry tetiklendi; max 0.04R, adverse -0.35R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · HTF yönü yok/ters: Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 | AUDUSD | 1M→1d | short | invalidated | 0.65587 (confirmed) | not-triggered: Plan geometrisi geçersiz: stop veya DOL entry'nin yanlış tarafında. Setup işlem adayı deği | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| USDCHF | 1d→1h | short | watch | 0.86490 (pending) | missed: Fiyat entry alanından uzaklaşmış; kovalamamak gerekir. | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, R |
-| USDCHF | 1w→4h | long | watch | 0.86220 (fallback) | open: Entry tetiklendi; max 0.97R, adverse -0.55R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 4h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
+| USDCHF | 1d→1h | long | watch | 0.86110 (fallback) | open: Entry tetiklendi; max 1.28R, adverse -0.05R. | 1D CRT kenarı alındı ama 1h kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
+| USDCHF | 1w→4h | long | watch | 0.86110 (fallback) | open: Entry tetiklendi; max 0.82R, adverse -0.03R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 4h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
 | USDCHF | 1M→1d | long | invalidated | 0.85370 (confirmed) | not-triggered: Plan geometrisi geçersiz: stop veya DOL entry'nin yanlış tarafında. Setup işlem adayı deği | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Gerçek distribution/DOL hedefi yok; entry range'in ötesine taşmış. |
-| BTCUSD | 1d→1h | short | watch | 49341.94 (confirmed) | open: Entry tetiklendi; max 0.17R, adverse -0.72R. | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 | BTCUSD | 1M→1d | short | watch | 57300.38 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | BTCUSD | 1w→4h | long | missed | 43788.79 (pending) | missed: Raid sonrası CRT %50/EQ 48,374.74 görüldü; setup tüketildi ve yeni giriş aranmaz. | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · CRT %50/EQ 48,374.74 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
-| ETHUSD | 1d→1h | short | ready | 1574.13 (confirmed) | open: Entry tetiklendi; max 0.00R, adverse -0.13R. | — |
-| ETHUSD | 1w→4h | short | watch | 1560.90 (confirmed) | open: Entry tetiklendi; max 0.09R, adverse -0.40R. | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
+| BTCUSD | 1d→1h | short | invalidated | 49341.94 (confirmed) | stopped: Entry sonrası stop/invalidation görüldü. | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 | ETHUSD | 1M→1d | short | watch | 1560.90 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.00R. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
-| XRPUSD | 1d→1h | long | watch | 0.79760 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.67R. | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · DOL/TP çıkış net RR yetersiz (0.60 < 1). |
+| XRPUSD | 1d→1h | short | watch | 0.82830 (pending) | missed: Fiyat entry alanından uzaklaşmış; kovalamamak gerekir. | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. |
 | XRPUSD | 1M→1d | short | watch | 0.91480 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | XRPUSD | 1w→4h | long | missed | 0.73190 (pending) | missed: Raid sonrası CRT %50/EQ 0.79740 görüldü; setup tüketildi ve yeni giriş aranmaz. | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). |
-| BNBUSD | 1d→1h | long | watch | 459.40 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.99R. | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). |
+| BNBUSD | 1d→1h | short | watch | 471.30 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
 | BNBUSD | 1M→1d | short | watch | 540.48 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | BNBUSD | 1w→4h | long | missed | 426.80 (pending) | missed: Raid sonrası CRT %50/EQ 450.95 görüldü; setup tüketildi ve yeni giriş aranmaz. | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · CRT %50/EQ 450.95 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
-| SOLUSD | 1d→1h | long | watch | 60.1900 (confirmed) | open: T1 alındı: EQ'da %50 kâr, kalan yarım orijinal stopla T2'ye koşuyor; max 0.93R. | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · DOL/TP çıkış net RR yetersiz (0.85 < 1). |
+| SOLUSD | 1d→1h | short | watch | 62.0700 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. |
 | SOLUSD | 1M→1d | short | watch | 69.1200 (pending) | not-triggered: Entry alanı henüz tetiklenmedi. | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | SOLUSD | 1w→4h | long | missed | 53.8400 (pending) | missed: Raid sonrası CRT %50/EQ 59.62 görüldü; setup tüketildi ve yeni giriş aranmaz. | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
 
@@ -325,22 +251,22 @@ Motorun kanıtı:
 | AUDUSD | 1d | short (canlı) | 0.65266 / 0.64830 | short, C1 0.65266 / 0.64830, ready | aynı |
 | AUDUSD | 1w | yok | — | short, C1 0.65334 / 0.63776, watch | — |
 | AUDUSD | 1M | yok | — | raid yok | — |
-| USDCHF | 1d | yok | — | raid yok | — |
+| USDCHF | 1d | yok | — | long, C1 0.86574 / 0.86130, watch | — |
 | USDCHF | 1w | yok | — | long, C1 0.87424 / 0.86233, watch | — |
 | USDCHF | 1M | yok | — | raid yok | — |
-| BTCUSD | 1d | short (canlı) | 49588.00 / 44640.09 | short, C1 49588.00 / 44640.09, watch | aynı |
+| BTCUSD | 1d | tükendi (C2 ucu aşıldı) | 49588.00 / 44640.09 | short, C1 49588.00 / 44640.09, invalidated | — |
 | BTCUSD | 1w | long (canlı) | 51100.24 / 45649.23 | long, C1 51100.24 / 45649.23, missed | aynı |
 | BTCUSD | 1M | yok | — | raid yok | — |
-| ETHUSD | 1d | short (canlı) | 1584.57 / 1446.31 | short, C1 1584.57 / 1446.31, ready | aynı |
-| ETHUSD | 1w | yok | — | short, C1 1589.97 / 1304.55, watch | — |
+| ETHUSD | 1d | tükendi (C2 ucu aşıldı) | 1584.57 / 1446.31 | raid yok | — |
+| ETHUSD | 1w | yok | — | raid yok | — |
 | ETHUSD | 1M | yok | — | raid yok | — |
-| XRPUSD | 1d | yok | — | raid yok | — |
+| XRPUSD | 1d | yok | — | short, C1 0.82550 / 0.77190, watch | — |
 | XRPUSD | 1w | long (canlı) | 0.83440 / 0.76040 | long, C1 0.83440 / 0.76040, missed | aynı |
 | XRPUSD | 1M | yok | — | raid yok | — |
-| BNBUSD | 1d | yok | — | raid yok | — |
+| BNBUSD | 1d | yok | — | short, C1 471.90 / 452.00, watch | — |
 | BNBUSD | 1w | tükendi (hedef alındı) | 468.80 / 433.10 | long, C1 468.80 / 433.10, missed | — |
 | BNBUSD | 1M | yok | — | raid yok | — |
-| SOLUSD | 1d | yok | — | raid yok | — |
+| SOLUSD | 1d | yok | — | short, C1 62.2500 / 58.8100, watch | — |
 | SOLUSD | 1w | long (canlı) | 63.2700 / 55.9600 | long, C1 63.2700 / 55.9600, missed | aynı |
 | SOLUSD | 1M | yok | — | raid yok | — |
 
@@ -358,54 +284,54 @@ Motorun kanıtı:
 | USDJPY | 1d→1h | long | 160.91 | 1w 160.59–161.10, 1w 158.56–162.27 | 1d 160.87 (%0.02) | key level var | ok |
 | AUDUSD | 1d→1h | short | 0.65266 | — | 1d 0.65193 (%0.11) | key level var | ok |
 | AUDUSD | 1w→4h | short | 0.65334 | 1w 0.65325–0.65486, 1w 0.65334–0.65569 | 1M 0.65380 (%0.07) | key level YOK | yalnız FVG (key level değil) |
+| USDCHF | 1d→1h | long | 0.86130 | 1w 0.85450–0.86233, 1M 0.84733–0.87560 | 1d 0.86255 (%0.15) | key level YOK | yalnız FVG (key level değil) |
 | USDCHF | 1w→4h | long | 0.86233 | 1w 0.85450–0.86233, 1M 0.84733–0.87560 | 1d 0.86255 (%0.03) | key level var | ok |
-| BTCUSD | 1d→1h | short | 49588.00 | 1d 45937.50–50855.00 | 1d 48745.12 (%1.70) | key level YOK | yalnız FVG (key level değil) |
 | BTCUSD | 1w→4h | long | 45649.23 | — | 1d 45712.16 (%0.14) | key level YOK | ok |
-| ETHUSD | 1d→1h | short | 1584.57 | 1w 1541.74–1603.23 | 1d 1584.89 (%0.02) | key level var | ok |
-| ETHUSD | 1w→4h | short | 1589.97 | 1w 1541.74–1603.23 | 1d 1584.89 (%0.32) | key level var | ok |
+| BTCUSD | 1d→1h | short | 49588.00 | 1d 45937.50–50855.00 | 1d 48745.12 (%1.70) | key level YOK | yalnız FVG (key level değil) |
+| XRPUSD | 1d→1h | short | 0.82550 | 1d 0.76410–0.83590 | 1w 0.83440 (%1.08) | key level var | ok |
 | XRPUSD | 1w→4h | long | 0.76040 | — | 1d 0.76210 (%0.22) | key level var | ok |
+| BNBUSD | 1d→1h | short | 471.90 | 1d 447.72–500.01, 1w 468.80–526.72 | 1d 472.30 (%0.08) | key level var | ok |
 | BNBUSD | 1w→4h | long | 433.10 | — | 1d 435.10 (%0.46) | key level YOK | ok |
+| SOLUSD | 1d→1h | short | 62.2500 | 1d 58.1400–62.3500 | 1d 62.4900 (%0.39) | key level var | ok |
 | SOLUSD | 1w→4h | long | 55.9600 | — | 1d 56.2200 (%0.46) | key level YOK | ok |
 
 Not: 2026-12-12'den beri FVG tek başına key level değil (Romeo).
 
 ## Canlı tarama yolu (cloud-scan ile aynı)
 
-Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
+Telegram'a gidecek READY: AUDUSD 1d short
 
 | Sembol | Anchor | Liste | Aşama | Veri güveni | İlk engeller |
 |---|---|---|---|---|---|
 | AUDUSD | 1d→1h | görünür | ready | 90 | — |
-| ETHUSD | 1d→1h | görünür | ready | 90 | — |
+| ETHUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
 | XAUUSD | 1d→1h | görünür | watch | 72 (ESKİ) | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
-| USDCHF | 1w→4h | görünür | watch | 90 | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 4h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
-| BNBUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| SOLUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| BTCUSD | 1M→1d | görünür | watch | 90 | 1M CRT kenarı alındı ama 1d kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| USDCHF | 1w→4h | görünür | watch | 72 (ESKİ) | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 4h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
 | XAUUSD | 1M→1d | görünür | watch | 72 (ESKİ) | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
-| BNBUSD | 1d→1h | görünür | watch | 90 | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). |
 | AUDUSD | 1w→4h | görünür | watch | 90 | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · HTF yönü yok/ters: Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 | NAS100 | 1w→4h | görünür | watch | 72 (ESKİ) | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
-| ETHUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
-| BTCUSD | 1M→1d | görünür | watch | 90 | 1M CRT kenarı alındı ama 1d kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| ETHUSD | 1w→4h | görünür | watch | 90 | Candle 2 (1W raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. |
-| BTCUSD | 1d→1h | görünür | watch | 90 | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
-| XRPUSD | 1M→1d | gizli | watch | 90 | 1M CRT kenarı alındı ama 1d kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
-| SOLUSD | 1d→1h | gizli | watch | 90 | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · DOL/TP çıkış net RR yetersiz (0.85 < 1). |
-| XRPUSD | 1d→1h | gizli | watch | 90 | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · DOL/TP çıkış net RR yetersiz (0.60 < 1). |
-| GBPUSD | 1w→4h | gizli | watch | 90 | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
-| EURUSD | 1w→4h | gizli | watch | 90 | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
-| USDJPY | 1w→4h | gizli | watch | 90 | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
-| USDCHF | 1d→1h | gizli | watch | 90 | Manipulation yok: 1D CRT high/low henüz alınmadı. · 1D raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte SHORT yönünü veren aktif D/W/M CRT yok — yön yok, R |
+| BNBUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| SOLUSD | 1M→1d | görünür | watch | 90 | Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
+| BNBUSD | 1d→1h | görünür | watch | 90 | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Highe |
+| XRPUSD | 1d→1h | görünür | watch | 90 | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Highe · HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. |
+| SOLUSD | 1d→1h | görünür | watch | 90 | Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Highe · HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. |
+| USDCHF | 1d→1h | gizli | watch | 72 (ESKİ) | 1D CRT kenarı alındı ama 1h kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1D raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1h ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
+| EURUSD | 1w→4h | gizli | watch | 72 (ESKİ) | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
+| GBPUSD | 1w→4h | gizli | watch | 72 (ESKİ) | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
+| USDJPY | 1w→4h | gizli | watch | 72 (ESKİ) | Manipulation yok: 1W CRT high/low henüz alınmadı. · 1W raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
 | NAS100 | 1M→1d | gizli | watch | 72 (ESKİ) | Manipulation yok: 1M CRT high/low henüz alınmadı. · 1M raid yok; yön yalnızca CRT bias'tan — context/WATCH, READY olamaz. · CRT range P/D yanlış: long discounttan, short premiumdan gelmeli. |
-| USDJPY | 1d→1h | pasif | missed | 90 | Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
-| GBPUSD | 1d→1h | pasif | missed | 90 | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
+| XRPUSD | 1M→1d | gizli | watch | 90 | 1M CRT kenarı alındı ama 1d kapanışı henüz range içine dönmedi (reclaim yok). · Candle 2 (1M raid mumu) henüz range içinde kapanmadı — sadece Candle 3 işlenir; C2 içeride kapanınca READY. · 1d ChoCH yok: Model #1 (sweep mumunun gövdesi ötesinde ters gövde kapanışı) ya da True MSS (High → Low → Lower |
+| USDJPY | 1d→1h | pasif | missed | 72 (ESKİ) | Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
+| GBPUSD | 1d→1h | pasif | missed | 72 (ESKİ) | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. · Veri eski: son mumlar saatin gerisinde — canlı fiyat değil, READY/alert yok. |
 | XRPUSD | 1w→4h | pasif | missed | 90 | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Üst zaman diliminin yapısı düşüşte (LH + LL) — düşen piyasada long yok (Romeo #8). |
 | BTCUSD | 1w→4h | pasif | missed | 90 | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · CRT %50/EQ 48,374.74 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
 | BNBUSD | 1w→4h | pasif | missed | 90 | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · CRT %50/EQ 450.95 raid sonrası görüldü; setup tüketildi, yeni giriş yok. |
 | SOLUSD | 1w→4h | pasif | missed | 90 | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
-| EURUSD | 1d→1h | pasif | missed | 90 | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
 | NAS100 | 1d→1h | pasif | missed | 72 (ESKİ) | Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. · Üst zaman diliminin yapısı yükselişte (HH + HL) — yükselen piyasada short yok (Romeo #8). |
 | XAUUSD | 1w→4h | pasif | missed | 72 (ESKİ) | HTF yönü yok/ters: Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. |
+| EURUSD | 1d→1h | pasif | missed | 72 (ESKİ) | HTF yönü yok/ters: Haftalık CRT yok · Aylık CRT yok; üstte LONG yönünü veren aktif D/W/M CRT yok — yön yok, RE · Fiyat entry alanından uzaklaşmış; kovalanmaz — yeni raid bekle. · Candle 3 (1D) kapandı, içinde giriş gelmedi — sadece Candle 3 işlenir; C4 ve sonrası trade edilmez. |
+| BTCUSD | 1d→1h | pasif | invalidated | 90 | HTF yönü yok/ters: Haftalık CRT low süpürüldü → long · Aylık CRT yok; üst CRT SHORT yönüne ters — READY yok. · Key level yok: sweep CRT'nin kendi zaman dilimindeki ya da üstündeki eski high/low'a, mum açılışına, kapanışın |
 
 ### XAUUSD mumları: canlı yükleyici vs replay
 
@@ -603,34 +529,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 1.0936 H 1.0936 L 1.0796 C 1.0830 closed=true
 - 2026-12-07 00:00 O 1.0824 H 1.0900 L 1.0758 C 1.0791 closed=true
 - 2026-12-14 00:00 O 1.0787 H 1.0793 L 1.0666 C 1.0671 closed=true
-- 2026-12-21 00:00 O 1.0683 H 1.0722 L 1.0667 C 1.0711 closed=false
+- 2026-12-21 00:00 O 1.0683 H 1.0722 L 1.0667 C 1.0716 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 1.0936 H 1.0936 L 1.0796 C 1.0830 closed=true
 - 2026-12-07 00:00 O 1.0824 H 1.0900 L 1.0758 C 1.0791 closed=true
 - 2026-12-14 00:00 O 1.0787 H 1.0793 L 1.0666 C 1.0671 closed=true
-- 2026-12-21 00:00 O 1.0683 H 1.0722 L 1.0667 C 1.0711 closed=false
+- 2026-12-21 00:00 O 1.0683 H 1.0722 L 1.0667 C 1.0716 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 05:00 O 1.0688 H 1.0722 L 1.0678 C 1.0683 closed=true
 - 2026-12-23 05:00 O 1.0684 H 1.0699 L 1.0667 C 1.0686 closed=true
 - 2026-12-24 05:00 O 1.0687 H 1.0719 L 1.0677 C 1.0704 closed=true
-- 2026-12-25 05:00 O 1.0704 H 1.0711 L 1.0704 C 1.0711 closed=false
+- 2026-12-25 05:00 O 1.0704 H 1.0716 L 1.0704 C 1.0716 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 05:00 O 1.0688 H 1.0722 L 1.0678 C 1.0683 closed=true
 - 2026-12-23 05:00 O 1.0684 H 1.0699 L 1.0667 C 1.0686 closed=true
 - 2026-12-24 05:00 O 1.0687 H 1.0719 L 1.0677 C 1.0704 closed=true
-- 2026-12-25 05:00 O 1.0704 H 1.0711 L 1.0704 C 1.0711 closed=false
+- 2026-12-25 05:00 O 1.0704 H 1.0716 L 1.0704 C 1.0716 closed=false
 
 **4h canlı** (180 mum):
 - 2026-12-24 18:00 O 1.0712 H 1.0715 L 1.0704 C 1.0705 closed=true
 - 2026-12-24 22:00 O 1.0704 H 1.0714 L 1.0699 C 1.0704 closed=true
 - 2026-12-25 02:00 O 1.0702 H 1.0711 L 1.0697 C 1.0711 closed=true
-- 2026-12-25 06:00 O 1.0711 H 1.0711 L 1.0711 C 1.0711 closed=false
-**4h replay** (141 mum):
+- 2026-12-25 06:00 O 1.0711 H 1.0716 L 1.0711 C 1.0716 closed=false
+**4h replay** (140 mum):
 - 2026-12-24 18:00 O 1.0712 H 1.0715 L 1.0704 C 1.0705 closed=true
 - 2026-12-24 22:00 O 1.0704 H 1.0714 L 1.0699 C 1.0704 closed=true
 - 2026-12-25 02:00 O 1.0702 H 1.0711 L 1.0697 C 1.0711 closed=true
-- 2026-12-25 06:00 O 1.0711 H 1.0711 L 1.0711 C 1.0711 closed=false
+- 2026-12-25 06:00 O 1.0711 H 1.0716 L 1.0711 C 1.0716 closed=true
 
 ### EURUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -686,7 +612,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 05:00 O 1.0688 H 1.0722 L 1.0678 C 1.0683 closed=true
 - 2026-12-23 05:00 O 1.0684 H 1.0699 L 1.0667 C 1.0686 closed=true
 - 2026-12-24 05:00 O 1.0687 H 1.0719 L 1.0677 C 1.0704 closed=true
-- 2026-12-25 05:00 O 1.0704 H 1.0711 L 1.0704 C 1.0711 closed=false
+- 2026-12-25 05:00 O 1.0704 H 1.0716 L 1.0704 C 1.0716 closed=false
 
 
 ### GBPUSD mumları: canlı yükleyici vs replay
@@ -695,34 +621,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 1.3096 H 1.3096 L 1.2919 C 1.2988 closed=true
 - 2026-12-07 00:00 O 1.2985 H 1.3062 L 1.2898 C 1.2918 closed=true
 - 2026-12-14 00:00 O 1.2918 H 1.2923 L 1.2722 C 1.2770 closed=true
-- 2026-12-21 00:00 O 1.2783 H 1.2823 L 1.2730 C 1.2775 closed=false
+- 2026-12-21 00:00 O 1.2783 H 1.2823 L 1.2730 C 1.2792 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 1.3096 H 1.3096 L 1.2919 C 1.2988 closed=true
 - 2026-12-07 00:00 O 1.2985 H 1.3062 L 1.2898 C 1.2918 closed=true
 - 2026-12-14 00:00 O 1.2918 H 1.2923 L 1.2722 C 1.2770 closed=true
-- 2026-12-21 00:00 O 1.2783 H 1.2823 L 1.2730 C 1.2775 closed=false
+- 2026-12-21 00:00 O 1.2783 H 1.2823 L 1.2730 C 1.2792 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 05:00 O 1.2760 H 1.2812 L 1.2744 C 1.2762 closed=true
 - 2026-12-23 05:00 O 1.2762 H 1.2785 L 1.2730 C 1.2768 closed=true
 - 2026-12-24 05:00 O 1.2769 H 1.2823 L 1.2756 C 1.2784 closed=true
-- 2026-12-25 05:00 O 1.2784 H 1.2788 L 1.2775 C 1.2775 closed=false
+- 2026-12-25 05:00 O 1.2784 H 1.2798 L 1.2774 C 1.2792 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 05:00 O 1.2760 H 1.2812 L 1.2744 C 1.2762 closed=true
 - 2026-12-23 05:00 O 1.2762 H 1.2785 L 1.2730 C 1.2768 closed=true
 - 2026-12-24 05:00 O 1.2769 H 1.2823 L 1.2756 C 1.2784 closed=true
-- 2026-12-25 05:00 O 1.2784 H 1.2788 L 1.2775 C 1.2775 closed=false
+- 2026-12-25 05:00 O 1.2784 H 1.2798 L 1.2774 C 1.2792 closed=false
 
 **4h canlı** (180 mum):
 - 2026-12-24 18:00 O 1.2804 H 1.2806 L 1.2788 C 1.2792 closed=true
 - 2026-12-24 22:00 O 1.2792 H 1.2800 L 1.2772 C 1.2785 closed=true
 - 2026-12-25 02:00 O 1.2782 H 1.2788 L 1.2774 C 1.2780 closed=true
-- 2026-12-25 06:00 O 1.2776 H 1.2780 L 1.2775 C 1.2775 closed=false
-**4h replay** (141 mum):
+- 2026-12-25 06:00 O 1.2776 H 1.2798 L 1.2774 C 1.2792 closed=true
+**4h replay** (140 mum):
 - 2026-12-24 18:00 O 1.2804 H 1.2806 L 1.2788 C 1.2792 closed=true
 - 2026-12-24 22:00 O 1.2792 H 1.2800 L 1.2772 C 1.2785 closed=true
 - 2026-12-25 02:00 O 1.2782 H 1.2788 L 1.2774 C 1.2780 closed=true
-- 2026-12-25 06:00 O 1.2776 H 1.2780 L 1.2775 C 1.2775 closed=false
+- 2026-12-25 06:00 O 1.2776 H 1.2798 L 1.2774 C 1.2792 closed=true
 
 ### GBPUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -780,7 +706,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 05:00 O 1.2760 H 1.2812 L 1.2744 C 1.2762 closed=true
 - 2026-12-23 05:00 O 1.2762 H 1.2785 L 1.2730 C 1.2768 closed=true
 - 2026-12-24 05:00 O 1.2769 H 1.2823 L 1.2756 C 1.2784 closed=true
-- 2026-12-25 05:00 O 1.2784 H 1.2788 L 1.2775 C 1.2775 closed=false
+- 2026-12-25 05:00 O 1.2784 H 1.2798 L 1.2774 C 1.2792 closed=false
 
 
 ### USDJPY mumları: canlı yükleyici vs replay
@@ -789,34 +715,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 159.57 H 161.48 L 159.37 C 160.71 closed=true
 - 2026-12-07 00:00 O 160.74 H 161.74 L 160.14 C 161.37 closed=true
 - 2026-12-14 00:00 O 161.40 H 162.26 L 160.77 C 161.78 closed=true
-- 2026-12-21 00:00 O 161.68 H 162.03 L 161.36 C 161.94 closed=false
+- 2026-12-21 00:00 O 161.68 H 162.03 L 161.36 C 161.80 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 159.57 H 161.48 L 159.37 C 160.71 closed=true
 - 2026-12-07 00:00 O 160.74 H 161.74 L 160.14 C 161.37 closed=true
 - 2026-12-14 00:00 O 161.40 H 162.26 L 160.77 C 161.78 closed=true
-- 2026-12-21 00:00 O 161.68 H 162.03 L 161.36 C 161.94 closed=false
+- 2026-12-21 00:00 O 161.68 H 162.03 L 161.36 C 161.80 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 05:00 O 161.60 H 161.71 L 161.36 C 161.64 closed=true
 - 2026-12-23 05:00 O 161.64 H 161.95 L 161.57 C 161.83 closed=true
 - 2026-12-24 05:00 O 161.83 H 162.03 L 161.80 C 161.88 closed=true
-- 2026-12-25 05:00 O 161.88 H 161.98 L 161.87 C 161.94 closed=false
+- 2026-12-25 05:00 O 161.88 H 161.99 L 161.72 C 161.80 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 05:00 O 161.60 H 161.71 L 161.36 C 161.64 closed=true
 - 2026-12-23 05:00 O 161.64 H 161.95 L 161.57 C 161.83 closed=true
 - 2026-12-24 05:00 O 161.83 H 162.03 L 161.80 C 161.88 closed=true
-- 2026-12-25 05:00 O 161.88 H 161.98 L 161.87 C 161.94 closed=false
+- 2026-12-25 05:00 O 161.88 H 161.99 L 161.72 C 161.80 closed=false
 
 **4h canlı** (180 mum):
 - 2026-12-24 18:00 O 161.87 H 162.00 L 161.82 C 161.95 closed=true
 - 2026-12-24 22:00 O 161.93 H 161.98 L 161.83 C 161.89 closed=true
 - 2026-12-25 02:00 O 161.87 H 161.98 L 161.83 C 161.95 closed=true
-- 2026-12-25 06:00 O 161.96 H 161.98 L 161.94 C 161.94 closed=false
-**4h replay** (141 mum):
+- 2026-12-25 06:00 O 161.96 H 161.99 L 161.72 C 161.80 closed=false
+**4h replay** (140 mum):
 - 2026-12-24 18:00 O 161.87 H 162.00 L 161.82 C 161.95 closed=true
 - 2026-12-24 22:00 O 161.93 H 161.98 L 161.83 C 161.89 closed=true
 - 2026-12-25 02:00 O 161.87 H 161.98 L 161.83 C 161.95 closed=true
-- 2026-12-25 06:00 O 161.96 H 161.98 L 161.94 C 161.94 closed=false
+- 2026-12-25 06:00 O 161.96 H 161.99 L 161.72 C 161.80 closed=true
 
 ### USDJPY FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -859,7 +785,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 05:00 O 161.60 H 161.71 L 161.36 C 161.64 closed=true
 - 2026-12-23 05:00 O 161.64 H 161.95 L 161.57 C 161.83 closed=true
 - 2026-12-24 05:00 O 161.83 H 162.03 L 161.80 C 161.88 closed=true
-- 2026-12-25 05:00 O 161.88 H 161.98 L 161.87 C 161.94 closed=false
+- 2026-12-25 05:00 O 161.88 H 161.99 L 161.72 C 161.80 closed=false
 
 
 ### AUDUSD mumları: canlı yükleyici vs replay
@@ -868,34 +794,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 0.66489 H 0.66636 L 0.65569 C 0.65859 closed=true
 - 2026-12-07 00:00 O 0.65885 H 0.66142 L 0.64868 C 0.65261 closed=true
 - 2026-12-14 00:00 O 0.65240 H 0.65334 L 0.63776 C 0.64625 closed=true
-- 2026-12-21 00:00 O 0.64666 H 0.65385 L 0.64666 C 0.65181 closed=false
+- 2026-12-21 00:00 O 0.64666 H 0.65385 L 0.64666 C 0.65257 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 0.66489 H 0.66636 L 0.65569 C 0.65859 closed=true
 - 2026-12-07 00:00 O 0.65885 H 0.66142 L 0.64868 C 0.65261 closed=true
 - 2026-12-14 00:00 O 0.65240 H 0.65334 L 0.63776 C 0.64625 closed=true
-- 2026-12-21 00:00 O 0.64666 H 0.65385 L 0.64666 C 0.65181 closed=false
+- 2026-12-21 00:00 O 0.64666 H 0.65385 L 0.64666 C 0.65257 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 05:00 O 0.64842 H 0.65125 L 0.64800 C 0.64893 closed=true
 - 2026-12-23 05:00 O 0.64889 H 0.65266 L 0.64830 C 0.65215 closed=true
 - 2026-12-24 05:00 O 0.65206 H 0.65385 L 0.65138 C 0.65181 closed=true
-- 2026-12-25 05:00 O 0.65181 H 0.65193 L 0.65181 C 0.65181 closed=false
+- 2026-12-25 05:00 O 0.65181 H 0.65257 L 0.65172 C 0.65257 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 05:00 O 0.64842 H 0.65125 L 0.64800 C 0.64893 closed=true
 - 2026-12-23 05:00 O 0.64889 H 0.65266 L 0.64830 C 0.65215 closed=true
 - 2026-12-24 05:00 O 0.65206 H 0.65385 L 0.65138 C 0.65181 closed=true
-- 2026-12-25 05:00 O 0.65181 H 0.65193 L 0.65181 C 0.65181 closed=false
+- 2026-12-25 05:00 O 0.65181 H 0.65257 L 0.65172 C 0.65257 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 18:00 O 0.65206 H 0.65223 L 0.65168 C 0.65185 closed=true
 - 2026-12-24 22:00 O 0.65181 H 0.65232 L 0.65168 C 0.65185 closed=true
 - 2026-12-25 02:00 O 0.65193 H 0.65198 L 0.65176 C 0.65181 closed=true
-- 2026-12-25 06:00 O 0.65181 H 0.65181 L 0.65181 C 0.65181 closed=false
-**4h replay** (141 mum):
-- 2026-12-24 18:00 O 0.65206 H 0.65223 L 0.65168 C 0.65185 closed=true
+- 2026-12-25 06:00 O 0.65181 H 0.65257 L 0.65172 C 0.65257 closed=true
+- 2026-12-25 10:00 O 0.65257 H 0.65257 L 0.65257 C 0.65257 closed=false
+**4h replay** (140 mum):
 - 2026-12-24 22:00 O 0.65181 H 0.65232 L 0.65168 C 0.65185 closed=true
 - 2026-12-25 02:00 O 0.65193 H 0.65198 L 0.65176 C 0.65181 closed=true
-- 2026-12-25 06:00 O 0.65181 H 0.65181 L 0.65181 C 0.65181 closed=false
+- 2026-12-25 06:00 O 0.65181 H 0.65257 L 0.65172 C 0.65257 closed=true
+- 2026-12-25 10:00 O 0.65257 H 0.65257 L 0.65257 C 0.65257 closed=true
 
 ### AUDUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -941,6 +867,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 4h 2026-12-23 14:00 bull 0.64994–0.65020 motor=evet
 - 4h 2026-12-23 22:00 bull 0.65087–0.65121 motor=HAYIR
 - 4h 2026-12-24 02:00 bull 0.65134–0.65138 motor=HAYIR
+- 4h 2026-12-25 06:00 bull 0.65198–0.65257 motor=evet
 
 **1d son 15 mum:**
 - 2026-12-07 05:00 O 0.65794 H 0.66081 L 0.65539 C 0.65587 closed=true
@@ -957,7 +884,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 05:00 O 0.64842 H 0.65125 L 0.64800 C 0.64893 closed=true
 - 2026-12-23 05:00 O 0.64889 H 0.65266 L 0.64830 C 0.65215 closed=true
 - 2026-12-24 05:00 O 0.65206 H 0.65385 L 0.65138 C 0.65181 closed=true
-- 2026-12-25 05:00 O 0.65181 H 0.65193 L 0.65181 C 0.65181 closed=false
+- 2026-12-25 05:00 O 0.65181 H 0.65257 L 0.65172 C 0.65257 closed=false
 
 
 ### USDCHF mumları: canlı yükleyici vs replay
@@ -966,34 +893,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 0.83658 H 0.85450 L 0.83653 C 0.85220 closed=true
 - 2026-12-07 00:00 O 0.85359 H 0.86645 L 0.85029 C 0.86300 closed=true
 - 2026-12-14 00:00 O 0.86262 H 0.87424 L 0.86233 C 0.86928 closed=true
-- 2026-12-21 00:00 O 0.86828 H 0.86939 L 0.86130 C 0.86190 closed=false
+- 2026-12-21 00:00 O 0.86828 H 0.86939 L 0.86110 C 0.86110 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 0.83658 H 0.85450 L 0.83653 C 0.85220 closed=true
 - 2026-12-07 00:00 O 0.85359 H 0.86645 L 0.85029 C 0.86300 closed=true
 - 2026-12-14 00:00 O 0.86262 H 0.87424 L 0.86233 C 0.86928 closed=true
-- 2026-12-21 00:00 O 0.86828 H 0.86939 L 0.86130 C 0.86190 closed=false
+- 2026-12-21 00:00 O 0.86828 H 0.86939 L 0.86110 C 0.86110 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 05:00 O 0.86620 H 0.86731 L 0.86255 C 0.86602 closed=true
 - 2026-12-23 05:00 O 0.86600 H 0.86737 L 0.86356 C 0.86422 closed=true
 - 2026-12-24 05:00 O 0.86424 H 0.86574 L 0.86130 C 0.86255 closed=true
-- 2026-12-25 05:00 O 0.86255 H 0.86298 L 0.86180 C 0.86190 closed=false
+- 2026-12-25 05:00 O 0.86255 H 0.86340 L 0.86110 C 0.86110 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 05:00 O 0.86620 H 0.86731 L 0.86255 C 0.86602 closed=true
 - 2026-12-23 05:00 O 0.86600 H 0.86737 L 0.86356 C 0.86422 closed=true
 - 2026-12-24 05:00 O 0.86424 H 0.86574 L 0.86130 C 0.86255 closed=true
-- 2026-12-25 05:00 O 0.86255 H 0.86298 L 0.86180 C 0.86190 closed=false
+- 2026-12-25 05:00 O 0.86255 H 0.86340 L 0.86110 C 0.86110 closed=false
 
 **4h canlı** (180 mum):
 - 2026-12-24 18:00 O 0.86193 H 0.86290 L 0.86168 C 0.86215 closed=true
 - 2026-12-24 22:00 O 0.86360 H 0.86395 L 0.86138 C 0.86275 closed=true
 - 2026-12-25 02:00 O 0.86280 H 0.86298 L 0.86154 C 0.86220 closed=true
-- 2026-12-25 06:00 O 0.86220 H 0.86250 L 0.86190 C 0.86190 closed=false
-**4h replay** (141 mum):
+- 2026-12-25 06:00 O 0.86220 H 0.86340 L 0.86110 C 0.86110 closed=false
+**4h replay** (140 mum):
 - 2026-12-24 18:00 O 0.86193 H 0.86290 L 0.86168 C 0.86215 closed=true
 - 2026-12-24 22:00 O 0.86360 H 0.86395 L 0.86138 C 0.86275 closed=true
 - 2026-12-25 02:00 O 0.86280 H 0.86298 L 0.86154 C 0.86220 closed=true
-- 2026-12-25 06:00 O 0.86220 H 0.86250 L 0.86190 C 0.86190 closed=false
+- 2026-12-25 06:00 O 0.86220 H 0.86340 L 0.86110 C 0.86110 closed=true
 
 ### USDCHF FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1020,7 +947,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 1d 2026-12-01 05:00 bull 0.84316–0.84446 motor=evet
 - 1d 2026-12-14 05:00 bull 0.86480–0.86597 motor=evet
 - 1d 2026-12-15 05:00 bull 0.86805–0.86953 motor=HAYIR
-- 1d 2026-12-24 05:00 bear 0.86298–0.86356 motor=HAYIR
+- 1d 2026-12-24 05:00 bear 0.86340–0.86356 motor=HAYIR
 - 4h 2026-12-16 14:00 bull 0.87202–0.87267 motor=evet
 - 4h 2026-12-17 06:00 bear 0.86990–0.87202 motor=evet
 - 4h 2026-12-21 10:00 bear 0.86680–0.86709 motor=evet
@@ -1044,7 +971,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 05:00 O 0.86620 H 0.86731 L 0.86255 C 0.86602 closed=true
 - 2026-12-23 05:00 O 0.86600 H 0.86737 L 0.86356 C 0.86422 closed=true
 - 2026-12-24 05:00 O 0.86424 H 0.86574 L 0.86130 C 0.86255 closed=true
-- 2026-12-25 05:00 O 0.86255 H 0.86298 L 0.86180 C 0.86190 closed=false
+- 2026-12-25 05:00 O 0.86255 H 0.86340 L 0.86110 C 0.86110 closed=false
 
 
 ### BTCUSD mumları: canlı yükleyici vs replay
@@ -1053,34 +980,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 60013.02 H 61500.00 L 40832.87 C 46428.74 closed=true
 - 2026-12-07 00:00 O 46428.48 H 51100.24 L 45649.23 C 47601.21 closed=true
 - 2026-12-14 00:00 O 47601.21 H 48031.87 L 42507.00 C 46442.97 closed=true
-- 2026-12-21 00:00 O 46442.96 H 49964.84 L 44468.00 C 49784.79 closed=false
+- 2026-12-21 00:00 O 46442.96 H 50704.68 L 44468.00 C 49761.01 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 60013.02 H 61500.00 L 40832.87 C 46428.74 closed=true
 - 2026-12-07 00:00 O 46428.48 H 51100.24 L 45649.23 C 47601.21 closed=true
 - 2026-12-14 00:00 O 47601.21 H 48031.87 L 42507.00 C 46442.97 closed=true
-- 2026-12-21 00:00 O 46442.96 H 49964.84 L 44468.00 C 49784.79 closed=false
+- 2026-12-21 00:00 O 46442.96 H 50704.68 L 44468.00 C 49761.01 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 00:00 O 45047.52 H 49588.00 L 44640.09 C 48033.77 closed=true
 - 2026-12-23 00:00 O 48033.77 H 48146.68 L 46132.61 C 47067.71 closed=true
 - 2026-12-24 00:00 O 47067.70 H 49964.84 L 46889.68 C 49212.94 closed=true
-- 2026-12-25 00:00 O 49212.94 H 49859.56 L 49100.00 C 49784.79 closed=false
+- 2026-12-25 00:00 O 49212.94 H 50704.68 L 49100.00 C 49761.01 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 00:00 O 45047.52 H 49588.00 L 44640.09 C 48033.77 closed=true
 - 2026-12-23 00:00 O 48033.77 H 48146.68 L 46132.61 C 47067.71 closed=true
 - 2026-12-24 00:00 O 47067.70 H 49964.84 L 46889.68 C 49212.94 closed=true
-- 2026-12-25 00:00 O 49212.94 H 49859.56 L 49100.00 C 49784.79 closed=false
+- 2026-12-25 00:00 O 49212.94 H 50704.68 L 49100.00 C 49761.01 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 16:00 O 49370.82 H 49964.84 L 48287.03 C 48363.15 closed=true
-- 2026-12-24 20:00 O 48363.14 H 49499.08 L 48201.01 C 49212.94 closed=true
 - 2026-12-25 00:00 O 49212.94 H 49649.99 L 49100.00 C 49372.75 closed=true
-- 2026-12-25 04:00 O 49372.76 H 49859.56 L 49210.56 C 49784.79 closed=false
+- 2026-12-25 04:00 O 49372.76 H 50261.71 L 49210.56 C 49836.98 closed=true
+- 2026-12-25 08:00 O 49836.98 H 50704.68 L 49590.73 C 50343.18 closed=true
+- 2026-12-25 12:00 O 50343.19 H 50435.00 L 49418.61 C 49761.01 closed=false
 **4h replay** (141 mum):
-- 2026-12-24 16:00 O 49370.82 H 49964.84 L 48287.03 C 48363.15 closed=true
-- 2026-12-24 20:00 O 48363.14 H 49499.08 L 48201.01 C 49212.94 closed=true
 - 2026-12-25 00:00 O 49212.94 H 49649.99 L 49100.00 C 49372.75 closed=true
-- 2026-12-25 04:00 O 49372.76 H 49859.56 L 49210.56 C 49784.79 closed=false
+- 2026-12-25 04:00 O 49372.76 H 50261.71 L 49210.56 C 49836.98 closed=true
+- 2026-12-25 08:00 O 49836.98 H 50704.68 L 49590.73 C 50343.18 closed=true
+- 2026-12-25 12:00 O 50343.19 H 50435.00 L 49418.61 C 49761.01 closed=false
 
 ### BTCUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1105,7 +1032,6 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 1d 2026-12-04 00:00 bear 45937.50–50855.00 motor=evet
 - 1d 2026-12-14 00:00 bear 46185.45–47440.44 motor=evet
 - 1d 2026-12-24 00:00 bull 48146.68–49100.00 motor=evet
-- 4h 2026-12-18 12:00 bull 44916.44–45050.23 motor=HAYIR
 - 4h 2026-12-19 00:00 bull 46222.00–46803.94 motor=evet
 - 4h 2026-12-20 00:00 bear 46704.14–46839.22 motor=evet
 - 4h 2026-12-21 08:00 bear 45367.35–45391.25 motor=HAYIR
@@ -1128,7 +1054,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 00:00 O 45047.52 H 49588.00 L 44640.09 C 48033.77 closed=true
 - 2026-12-23 00:00 O 48033.77 H 48146.68 L 46132.61 C 47067.71 closed=true
 - 2026-12-24 00:00 O 47067.70 H 49964.84 L 46889.68 C 49212.94 closed=true
-- 2026-12-25 00:00 O 49212.94 H 49859.56 L 49100.00 C 49784.79 closed=false
+- 2026-12-25 00:00 O 49212.94 H 50704.68 L 49100.00 C 49761.01 closed=false
 
 
 ### ETHUSD mumları: canlı yükleyici vs replay
@@ -1137,34 +1063,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 1656.20 H 1726.00 L 1243.20 C 1431.96 closed=true
 - 2026-12-07 00:00 O 1431.97 H 1541.74 L 1402.65 C 1469.86 closed=true
 - 2026-12-14 00:00 O 1469.86 H 1589.97 L 1304.55 C 1541.58 closed=true
-- 2026-12-21 00:00 O 1541.57 H 1603.64 L 1446.31 C 1577.46 closed=false
+- 2026-12-21 00:00 O 1541.57 H 1625.73 L 1446.31 C 1589.18 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 1656.20 H 1726.00 L 1243.20 C 1431.96 closed=true
 - 2026-12-07 00:00 O 1431.97 H 1541.74 L 1402.65 C 1469.86 closed=true
 - 2026-12-14 00:00 O 1469.86 H 1589.97 L 1304.55 C 1541.58 closed=true
-- 2026-12-21 00:00 O 1541.57 H 1603.64 L 1446.31 C 1577.46 closed=false
+- 2026-12-21 00:00 O 1541.57 H 1625.73 L 1446.31 C 1589.18 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 00:00 O 1487.46 H 1584.57 L 1446.31 C 1546.79 closed=true
 - 2026-12-23 00:00 O 1546.80 H 1549.80 L 1483.44 C 1526.26 closed=true
 - 2026-12-24 00:00 O 1526.26 H 1603.64 L 1521.53 C 1560.90 closed=true
-- 2026-12-25 00:00 O 1560.91 H 1579.92 L 1555.47 C 1577.46 closed=false
+- 2026-12-25 00:00 O 1560.91 H 1625.73 L 1555.47 C 1589.18 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 00:00 O 1487.46 H 1584.57 L 1446.31 C 1546.79 closed=true
 - 2026-12-23 00:00 O 1546.80 H 1549.80 L 1483.44 C 1526.26 closed=true
 - 2026-12-24 00:00 O 1526.26 H 1603.64 L 1521.53 C 1560.90 closed=true
-- 2026-12-25 00:00 O 1560.91 H 1579.92 L 1555.47 C 1577.46 closed=false
+- 2026-12-25 00:00 O 1560.91 H 1625.73 L 1555.47 C 1589.18 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 16:00 O 1578.30 H 1589.91 L 1532.42 C 1534.00 closed=true
-- 2026-12-24 20:00 O 1534.00 H 1568.48 L 1526.40 C 1560.90 closed=true
 - 2026-12-25 00:00 O 1560.91 H 1573.15 L 1555.47 C 1565.00 closed=true
-- 2026-12-25 04:00 O 1564.97 H 1579.92 L 1561.65 C 1577.46 closed=false
+- 2026-12-25 04:00 O 1564.97 H 1586.84 L 1561.65 C 1577.61 closed=true
+- 2026-12-25 08:00 O 1577.62 H 1625.73 L 1573.15 C 1610.17 closed=true
+- 2026-12-25 12:00 O 1610.18 H 1614.72 L 1580.78 C 1589.18 closed=false
 **4h replay** (141 mum):
-- 2026-12-24 16:00 O 1578.30 H 1589.91 L 1532.42 C 1534.00 closed=true
-- 2026-12-24 20:00 O 1534.00 H 1568.48 L 1526.40 C 1560.90 closed=true
 - 2026-12-25 00:00 O 1560.91 H 1573.15 L 1555.47 C 1565.00 closed=true
-- 2026-12-25 04:00 O 1564.97 H 1579.92 L 1561.65 C 1577.46 closed=false
+- 2026-12-25 04:00 O 1564.97 H 1586.84 L 1561.65 C 1577.61 closed=true
+- 2026-12-25 08:00 O 1577.62 H 1625.73 L 1573.15 C 1610.17 closed=true
+- 2026-12-25 12:00 O 1610.18 H 1614.72 L 1580.78 C 1589.18 closed=false
 
 ### ETHUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1191,7 +1117,6 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 1d 2026-12-17 00:00 bull 1414.79–1415.08 motor=HAYIR
 - 1d 2026-12-18 00:00 bull 1508.54–1514.45 motor=HAYIR
 - 1d 2026-12-24 00:00 bull 1549.80–1555.47 motor=HAYIR
-- 4h 2026-12-18 12:00 bull 1448.14–1481.39 motor=evet
 - 4h 2026-12-18 20:00 bull 1511.53–1514.45 motor=HAYIR
 - 4h 2026-12-19 00:00 bull 1539.77–1548.14 motor=evet
 - 4h 2026-12-21 08:00 bear 1497.39–1501.89 motor=evet
@@ -1215,7 +1140,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 00:00 O 1487.46 H 1584.57 L 1446.31 C 1546.79 closed=true
 - 2026-12-23 00:00 O 1546.80 H 1549.80 L 1483.44 C 1526.26 closed=true
 - 2026-12-24 00:00 O 1526.26 H 1603.64 L 1521.53 C 1560.90 closed=true
-- 2026-12-25 00:00 O 1560.91 H 1579.92 L 1555.47 C 1577.46 closed=false
+- 2026-12-25 00:00 O 1560.91 H 1625.73 L 1555.47 C 1589.18 closed=false
 
 
 ### XRPUSD mumları: canlı yükleyici vs replay
@@ -1224,34 +1149,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 0.93940 H 0.96420 L 0.64610 C 0.76980 closed=true
 - 2026-12-07 00:00 O 0.76980 H 0.83440 L 0.76040 C 0.78580 closed=true
 - 2026-12-14 00:00 O 0.78580 H 0.80280 L 0.71520 C 0.77830 closed=true
-- 2026-12-21 00:00 O 0.77830 H 0.82550 L 0.73550 C 0.81770 closed=false
+- 2026-12-21 00:00 O 0.77830 H 0.83290 L 0.73550 C 0.81710 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 0.93940 H 0.96420 L 0.64610 C 0.76980 closed=true
 - 2026-12-07 00:00 O 0.76980 H 0.83440 L 0.76040 C 0.78580 closed=true
 - 2026-12-14 00:00 O 0.78580 H 0.80280 L 0.71520 C 0.77830 closed=true
-- 2026-12-21 00:00 O 0.77830 H 0.82550 L 0.73550 C 0.81770 closed=false
+- 2026-12-21 00:00 O 0.77830 H 0.83290 L 0.73550 C 0.81710 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 00:00 O 0.75440 H 0.80130 L 0.73550 C 0.77950 closed=true
 - 2026-12-23 00:00 O 0.77960 H 0.78020 L 0.75350 C 0.77520 closed=true
 - 2026-12-24 00:00 O 0.77520 H 0.82550 L 0.77190 C 0.81100 closed=true
-- 2026-12-25 00:00 O 0.81110 H 0.81920 L 0.80820 C 0.81770 closed=false
+- 2026-12-25 00:00 O 0.81110 H 0.83290 L 0.80820 C 0.81710 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 00:00 O 0.75440 H 0.80130 L 0.73550 C 0.77950 closed=true
 - 2026-12-23 00:00 O 0.77960 H 0.78020 L 0.75350 C 0.77520 closed=true
 - 2026-12-24 00:00 O 0.77520 H 0.82550 L 0.77190 C 0.81100 closed=true
-- 2026-12-25 00:00 O 0.81110 H 0.81920 L 0.80820 C 0.81770 closed=false
+- 2026-12-25 00:00 O 0.81110 H 0.83290 L 0.80820 C 0.81710 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 16:00 O 0.82010 H 0.82140 L 0.79410 C 0.79760 closed=true
-- 2026-12-24 20:00 O 0.79760 H 0.81450 L 0.79170 C 0.81100 closed=true
 - 2026-12-25 00:00 O 0.81110 H 0.81840 L 0.80820 C 0.81070 closed=true
-- 2026-12-25 04:00 O 0.81080 H 0.81920 L 0.80900 C 0.81770 closed=false
+- 2026-12-25 04:00 O 0.81080 H 0.82180 L 0.80900 C 0.81890 closed=true
+- 2026-12-25 08:00 O 0.81880 H 0.83150 L 0.81580 C 0.83020 closed=true
+- 2026-12-25 12:00 O 0.83020 H 0.83290 L 0.81380 C 0.81710 closed=false
 **4h replay** (141 mum):
-- 2026-12-24 16:00 O 0.82010 H 0.82140 L 0.79410 C 0.79760 closed=true
-- 2026-12-24 20:00 O 0.79760 H 0.81450 L 0.79170 C 0.81100 closed=true
 - 2026-12-25 00:00 O 0.81110 H 0.81840 L 0.80820 C 0.81070 closed=true
-- 2026-12-25 04:00 O 0.81080 H 0.81920 L 0.80900 C 0.81770 closed=false
+- 2026-12-25 04:00 O 0.81080 H 0.82180 L 0.80900 C 0.81890 closed=true
+- 2026-12-25 08:00 O 0.81880 H 0.83150 L 0.81580 C 0.83020 closed=true
+- 2026-12-25 12:00 O 0.83020 H 0.83290 L 0.81380 C 0.81710 closed=false
 
 ### XRPUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1299,7 +1224,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 00:00 O 0.75440 H 0.80130 L 0.73550 C 0.77950 closed=true
 - 2026-12-23 00:00 O 0.77960 H 0.78020 L 0.75350 C 0.77520 closed=true
 - 2026-12-24 00:00 O 0.77520 H 0.82550 L 0.77190 C 0.81100 closed=true
-- 2026-12-25 00:00 O 0.81110 H 0.81920 L 0.80820 C 0.81770 closed=false
+- 2026-12-25 00:00 O 0.81110 H 0.83290 L 0.80820 C 0.81710 closed=false
 
 
 ### BNBUSD mumları: canlı yükleyici vs replay
@@ -1308,34 +1233,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 555.11 H 574.35 L 398.65 C 458.57 closed=true
 - 2026-12-07 00:00 O 458.58 H 468.80 L 433.10 C 449.19 closed=true
 - 2026-12-14 00:00 O 449.18 H 457.63 L 416.11 C 451.30 closed=true
-- 2026-12-21 00:00 O 451.30 H 472.30 L 435.10 C 468.00 closed=false
+- 2026-12-21 00:00 O 451.30 H 476.00 L 435.10 C 468.60 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 555.11 H 574.35 L 398.65 C 458.57 closed=true
 - 2026-12-07 00:00 O 458.58 H 468.80 L 433.10 C 449.19 closed=true
 - 2026-12-14 00:00 O 449.18 H 457.63 L 416.11 C 451.30 closed=true
-- 2026-12-21 00:00 O 451.30 H 472.30 L 435.10 C 468.00 closed=false
+- 2026-12-21 00:00 O 451.30 H 476.00 L 435.10 C 468.50 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 00:00 O 441.50 H 472.30 L 436.20 C 461.20 closed=true
 - 2026-12-23 00:00 O 461.20 H 462.40 L 445.00 C 454.00 closed=true
 - 2026-12-24 00:00 O 454.00 H 471.90 L 452.00 C 464.00 closed=true
-- 2026-12-25 00:00 O 464.00 H 468.50 L 462.10 C 468.00 closed=false
+- 2026-12-25 00:00 O 464.00 H 476.00 L 462.10 C 468.60 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 00:00 O 441.50 H 472.30 L 436.20 C 461.20 closed=true
 - 2026-12-23 00:00 O 461.20 H 462.40 L 445.00 C 454.00 closed=true
 - 2026-12-24 00:00 O 454.00 H 471.90 L 452.00 C 464.00 closed=true
-- 2026-12-25 00:00 O 464.00 H 468.50 L 462.10 C 468.00 closed=false
+- 2026-12-25 00:00 O 464.00 H 476.00 L 462.10 C 468.50 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 16:00 O 466.60 H 470.30 L 457.20 C 457.60 closed=true
-- 2026-12-24 20:00 O 457.60 H 465.20 L 456.30 C 464.00 closed=true
 - 2026-12-25 00:00 O 464.00 H 465.80 L 462.10 C 465.70 closed=true
-- 2026-12-25 04:00 O 465.70 H 468.50 L 464.00 C 468.00 closed=false
+- 2026-12-25 04:00 O 465.70 H 469.70 L 464.00 C 468.00 closed=true
+- 2026-12-25 08:00 O 468.00 H 476.00 L 467.30 C 471.30 closed=true
+- 2026-12-25 12:00 O 471.30 H 473.10 L 466.00 C 468.60 closed=false
 **4h replay** (141 mum):
-- 2026-12-24 16:00 O 466.60 H 470.30 L 457.20 C 457.60 closed=true
-- 2026-12-24 20:00 O 457.60 H 465.20 L 456.30 C 464.00 closed=true
 - 2026-12-25 00:00 O 464.00 H 465.80 L 462.10 C 465.70 closed=true
-- 2026-12-25 04:00 O 465.70 H 468.50 L 464.00 C 468.00 closed=false
+- 2026-12-25 04:00 O 465.70 H 469.70 L 464.00 C 468.00 closed=true
+- 2026-12-25 08:00 O 468.00 H 476.00 L 467.30 C 471.30 closed=true
+- 2026-12-25 12:00 O 471.30 H 473.10 L 466.00 C 468.50 closed=false
 
 ### BNBUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1358,13 +1283,13 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 1d 2026-12-04 00:00 bear 447.72–500.01 motor=evet
 - 1d 2026-12-12 00:00 bull 445.99–447.46 motor=HAYIR
 - 1d 2026-12-14 00:00 bear 439.95–447.46 motor=evet
-- 4h 2026-12-18 12:00 bull 434.80–438.40 motor=evet
 - 4h 2026-12-19 00:00 bull 448.30–450.80 motor=evet
 - 4h 2026-12-21 08:00 bear 441.90–443.90 motor=evet
 - 4h 2026-12-22 16:00 bull 444.90–445.00 motor=HAYIR
 - 4h 2026-12-22 20:00 bull 446.50–448.00 motor=evet
 - 4h 2026-12-24 04:00 bull 455.10–459.70 motor=evet
 - 4h 2026-12-24 08:00 bull 460.30–461.50 motor=HAYIR
+- 4h 2026-12-25 04:00 bull 465.80–467.30 motor=HAYIR
 
 **1d son 15 mum:**
 - 2026-12-11 00:00 O 440.73 H 445.99 L 433.10 C 445.79 closed=true
@@ -1381,7 +1306,7 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 00:00 O 441.50 H 472.30 L 436.20 C 461.20 closed=true
 - 2026-12-23 00:00 O 461.20 H 462.40 L 445.00 C 454.00 closed=true
 - 2026-12-24 00:00 O 454.00 H 471.90 L 452.00 C 464.00 closed=true
-- 2026-12-25 00:00 O 464.00 H 468.50 L 462.10 C 468.00 closed=false
+- 2026-12-25 00:00 O 464.00 H 476.00 L 462.10 C 468.60 closed=false
 
 
 ### SOLUSD mumları: canlı yükleyici vs replay
@@ -1390,34 +1315,34 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-11-30 00:00 O 71.3900 H 74.2500 L 52.0000 C 61.2000 closed=true
 - 2026-12-07 00:00 O 61.2000 H 63.2700 L 55.9600 C 57.4700 closed=true
 - 2026-12-14 00:00 O 57.4600 H 61.5800 L 52.9700 C 59.5000 closed=true
-- 2026-12-21 00:00 O 59.4900 H 62.4900 L 56.2900 C 61.8300 closed=false
+- 2026-12-21 00:00 O 59.4900 H 62.6900 L 56.2900 C 61.6500 closed=false
 **1w replay** (80 mum):
 - 2026-11-30 00:00 O 71.3900 H 74.2500 L 52.0000 C 61.2000 closed=true
 - 2026-12-07 00:00 O 61.2000 H 63.2700 L 55.9600 C 57.4700 closed=true
 - 2026-12-14 00:00 O 57.4600 H 61.5800 L 52.9700 C 59.5000 closed=true
-- 2026-12-21 00:00 O 59.4900 H 62.4900 L 56.2900 C 61.8300 closed=false
+- 2026-12-21 00:00 O 59.4900 H 62.6900 L 56.2900 C 61.6500 closed=false
 
 **1d canlı** (180 mum):
 - 2026-12-22 00:00 O 58.0300 H 62.4900 L 56.4900 C 60.4100 closed=true
 - 2026-12-23 00:00 O 60.4100 H 60.5200 L 57.9500 C 59.2400 closed=true
 - 2026-12-24 00:00 O 59.2300 H 62.2500 L 58.8100 C 61.2200 closed=true
-- 2026-12-25 00:00 O 61.2200 H 61.8900 L 61.0100 C 61.8300 closed=false
+- 2026-12-25 00:00 O 61.2200 H 62.6900 L 61.0100 C 61.6500 closed=false
 **1d replay** (180 mum):
 - 2026-12-22 00:00 O 58.0300 H 62.4900 L 56.4900 C 60.4100 closed=true
 - 2026-12-23 00:00 O 60.4100 H 60.5200 L 57.9500 C 59.2400 closed=true
 - 2026-12-24 00:00 O 59.2300 H 62.2500 L 58.8100 C 61.2200 closed=true
-- 2026-12-25 00:00 O 61.2200 H 61.8900 L 61.0100 C 61.8300 closed=false
+- 2026-12-25 00:00 O 61.2200 H 62.6900 L 61.0100 C 61.6500 closed=false
 
 **4h canlı** (180 mum):
-- 2026-12-24 16:00 O 61.3800 H 61.9200 L 59.7100 C 59.8000 closed=true
-- 2026-12-24 20:00 O 59.7900 H 61.4100 L 59.5900 C 61.2200 closed=true
 - 2026-12-25 00:00 O 61.2200 H 61.6500 L 61.0100 C 61.4900 closed=true
-- 2026-12-25 04:00 O 61.4900 H 61.8900 L 61.2700 C 61.8300 closed=false
+- 2026-12-25 04:00 O 61.4900 H 62.1500 L 61.2700 C 61.8800 closed=true
+- 2026-12-25 08:00 O 61.8700 H 62.6900 L 61.5800 C 62.3900 closed=true
+- 2026-12-25 12:00 O 62.3900 H 62.4900 L 61.3000 C 61.6500 closed=false
 **4h replay** (141 mum):
-- 2026-12-24 16:00 O 61.3800 H 61.9200 L 59.7100 C 59.8000 closed=true
-- 2026-12-24 20:00 O 59.7900 H 61.4100 L 59.5900 C 61.2200 closed=true
 - 2026-12-25 00:00 O 61.2200 H 61.6500 L 61.0100 C 61.4900 closed=true
-- 2026-12-25 04:00 O 61.4900 H 61.8900 L 61.2700 C 61.8300 closed=false
+- 2026-12-25 04:00 O 61.4900 H 62.1500 L 61.2700 C 61.8800 closed=true
+- 2026-12-25 08:00 O 61.8700 H 62.6900 L 61.5800 C 62.3900 closed=true
+- 2026-12-25 12:00 O 62.3900 H 62.4900 L 61.3000 C 61.6500 closed=false
 
 ### SOLUSD FVG'ler (son 40 mum; "motor" = dedektör tutuyor mu)
 
@@ -1444,8 +1369,6 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 1d 2026-12-10 00:00 bear 58.7500–58.8800 motor=HAYIR
 - 1d 2026-12-14 00:00 bear 56.7000–57.0500 motor=HAYIR
 - 1d 2026-12-24 00:00 bull 60.5200–61.0100 motor=evet
-- 4h 2026-12-18 12:00 bull 55.7100–55.9600 motor=evet
-- 4h 2026-12-18 16:00 bull 56.4700–57.0900 motor=evet
 - 4h 2026-12-19 00:00 bull 58.5100–59.5800 motor=evet
 - 4h 2026-12-20 20:00 bear 59.5200–59.7500 motor=HAYIR
 - 4h 2026-12-21 08:00 bear 57.9400–58.9100 motor=evet
@@ -1468,4 +1391,4 @@ Telegram'a gidecek READY: AUDUSD 1d short, ETHUSD 1d short
 - 2026-12-22 00:00 O 58.0300 H 62.4900 L 56.4900 C 60.4100 closed=true
 - 2026-12-23 00:00 O 60.4100 H 60.5200 L 57.9500 C 59.2400 closed=true
 - 2026-12-24 00:00 O 59.2300 H 62.2500 L 58.8100 C 61.2200 closed=true
-- 2026-12-25 00:00 O 61.2200 H 61.8900 L 61.0100 C 61.8300 closed=false
+- 2026-12-25 00:00 O 61.2200 H 62.6900 L 61.0100 C 61.6500 closed=false

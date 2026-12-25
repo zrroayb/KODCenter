@@ -6,25 +6,20 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-25 06:05 UTC):** tarama açık, son koşu 1 dk önce (çıkış 0) · 3397 dk açık · ayarlar tam
-> Son tarama: 12 piyasa · READY 2 · WATCH 12 · çıkış uyarısı 0 · bu taramada gönderilen 2 · hata yok
+**Sunucu (2026-12-25 13:52 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 3864 dk açık · ayarlar tam
+> Son tarama: 12 piyasa · READY 1 · WATCH 12 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
-## ⚠ KAÇAN ALARM: 1
+**Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
-Motor (bugünkü kurallar) bu READY'leri verdi ama Telegram'a gitmedi (deftere yok):
+**READY: 9 · sonuçlanan 8 · DOL 1 / T1+BE 1 / BE 0 / stop 6 · toplam -3.84R · ortalama -0.48R**
 
-| İlk READY UTC | Sembol | Yön | TF | Giriş |
-|---|---|---|---|---|
-| 2026-12-22 06:15 | USDCHF | long | 1d | 0.8665300011634827 |
-
-**READY: 9 · sonuçlanan 7 · DOL 1 / T1+BE 1 / BE 0 / stop 5 · toplam -2.84R · ortalama -0.41R**
-
-> 23 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
+> 22 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-12-25 06:04 | ETHUSD | short | 1d→1h | B | 9.2 | 1574.13 | 1609.64 | 1515.44 | 1487.46 | 1.91 | açık | 0.00 | 0.00 |
-| 2026-12-25 06:03 | AUDUSD | short | 1d→1h | B | 9.0 | 0.6518055200576782 | 0.6540512110710144 | 0.650477260351181 | 0.6488871574401855 | 1.14 | açık | 0.00 | 0.00 |
+| 2026-12-25 10:33 | ETHUSD | short | 1d | STOP | | | | | | | | | |
+| 2026-12-25 06:04 | ETHUSD | short | 1d→1h | B | 9.2 | 1574.13 | 1609.64 | 1515.44 | 1487.46 | 1.91 | Stop | -1.00 | 0.25 |
+| 2026-12-25 06:03 | AUDUSD | short | 1d→1h | B | 9.0 | 0.6518055200576782 | 0.6540512110710144 | 0.650477260351181 | 0.6488871574401855 | 1.14 | açık | -0.34 | 0.04 |
 | 2026-12-25 02:08 | ETHUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-22 05:50 | BTCUSD | short | 1d | ÇIKIŞ UYARISI | | | | | | | | | |
 | 2026-12-21 16:53 | USDJPY | long | 1d | CRT OLUŞTU | | | | | | | | | |

@@ -804,9 +804,9 @@
   "lastSeenAt": 1798178635396,
   "result": {
    "status": "open",
-   "r": 0,
-   "mfeR": 0,
-   "checkedAt": 1798178721069
+   "r": -0.34092920958101813,
+   "mfeR": 0.03784858332911887,
+   "checkedAt": 1798206727238
   }
  },
  {
@@ -843,10 +843,37 @@
   "currentStage": "ready",
   "lastSeenAt": 1798178664090,
   "result": {
-   "status": "open",
-   "r": 0,
-   "mfeR": 0,
-   "checkedAt": 1798178721072
+   "status": "stopped",
+   "r": -1,
+   "mfeR": 0.2537313432835883,
+   "closedAt": 1798193700000,
+   "checkedAt": 1798206727240
   }
+ },
+ {
+  "dedupeKey": "manage-close|ready-alert-v6|crt|ETHUSD|short|1d|c3:2026-12-25T00:00",
+  "signalId": "manage|ready-alert-v6|crt|ETHUSD|short|1d|c3:2026-12-25T00:00",
+  "symbol": "ETHUSD",
+  "direction": "short",
+  "grade": "A+",
+  "score": 92,
+  "sentAt": 1798194833990,
+  "createdAt": 1798178664090,
+  "entry": 1574.13,
+  "stopLoss": 1609.64,
+  "targets": [
+   1515.44,
+   1487.46
+  ],
+  "rr": 1.9083551535348748,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "stop",
+  "realizedR": -1,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798194833990
  }
 ]
