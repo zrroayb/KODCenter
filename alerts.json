@@ -738,5 +738,115 @@
   "exitModel": "eq-partial",
   "currentStage": "ready",
   "lastSeenAt": 1797918643562
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|ETHUSD|short|1d|c3:2026-12-25T00:00",
+  "setupKey": "crt|ETHUSD|short|1d|standard|1585|1446|768:1604",
+  "signalId": "ETHUSD-short-1798160400000-crt-1d",
+  "symbol": "ETHUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 89,
+  "sentAt": 1798164533594,
+  "createdAt": 1798164532786,
+  "entry": 1575.14,
+  "stopLoss": 1609.64,
+  "targets": [
+   1515.44,
+   1487.46
+  ],
+  "rr": 1.9800000000000015,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798164533594
+ },
+ {
+  "dedupeKey": "ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-25T05:00",
+  "setupKey": "crt|AUDUSD|short|1d|standard|0.65266|0.64830|764:0.65385",
+  "signalId": "AUDUSD-short-1798174800000-crt-1d",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 90,
+  "sentAt": 1798178635396,
+  "createdAt": 1798178632391,
+  "entry": 0.6518055200576782,
+  "stopLoss": 0.6540512110710144,
+  "targets": [
+   0.650477260351181,
+   0.6488871574401855
+  ],
+  "rr": 1.1377128127396907,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:1.14 · T1 EQ 1:0.48"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1798178635396,
+  "result": {
+   "status": "open",
+   "r": 0,
+   "mfeR": 0,
+   "checkedAt": 1798178721069
+  }
+ },
+ {
+  "dedupeKey": "ready-alert-v6|crt|ETHUSD|short|1d|c3:2026-12-25T00:00",
+  "setupKey": "crt|ETHUSD|short|1d|standard|1585|1446|764:1604",
+  "signalId": "ETHUSD-short-1798174800000-crt-1d",
+  "symbol": "ETHUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 92,
+  "sentAt": 1798178664090,
+  "createdAt": 1798178633698,
+  "entry": 1574.13,
+  "stopLoss": 1609.64,
+  "targets": [
+   1515.44,
+   1487.46
+  ],
+  "rr": 1.9083551535348748,
+  "reasons": [
+   "1D Range hazır",
+   "Manipulation: CRT high/low alındı",
+   "ChoCH/Just mum kapanışı var",
+   "Giriş aktif",
+   "T1 EQ'da %50, T2 DOL'da %50",
+   "DOL net RR 1:1.91 · T1 EQ 1:1.24"
+  ],
+  "alertKind": "ready",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1798178664090,
+  "result": {
+   "status": "open",
+   "r": 0,
+   "mfeR": 0,
+   "checkedAt": 1798178721072
+  }
  }
 ]
