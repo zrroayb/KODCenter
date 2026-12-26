@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { localMarketPick, type GeminiMarketPickPayload } from "../lib/gemini/marketPick";
+import type { TradingSignal } from "../lib/ict/types";
+import { localMarketPick, rankSignalsForPick, type GeminiMarketPickPayload } from "../lib/gemini/marketPick";
 
 function candidate(overrides: Partial<GeminiMarketPickPayload["candidates"][number]> = {}) {
   return {
@@ -52,5 +53,19 @@ describe("local market pick (masa görüşü)", () => {
     });
     expect(view.commentary).toContain("Bence XAUUSD SHORT alınır");
     expect(view.commentary).toContain("demo fallback");
+  });
+});
+
+describe("rankSignalsForPick", () => {
+  it("names only setups the table lists", () => {
+    const signal = (id: string, extra: object) => ({ id, stage: "watch", score: 80, plan: { rr: 2 }, crtAnchor: { raidActive: true }, ...extra }) as unknown as TradingSignal;
+    const ids = rankSignalsForPick([
+      signal("listed", { score: 40 }),
+      signal("conflict", { chopConflict: true }),
+      signal("no-crt", { crtAnchor: { raidActive: false } }),
+      signal("ready", { stage: "ready", score: 10 }),
+      signal("missed", { stage: "missed" })
+    ]).map((item) => item.id);
+    expect(ids).toEqual(["ready", "listed"]);
   });
 });

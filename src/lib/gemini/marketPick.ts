@@ -38,9 +38,11 @@ function stageRank(stage: string): number {
   return stage === "ready" ? 3 : stage === "watch" ? 2 : 0;
 }
 
+// Same rows as the setup table: a setup hidden there (opposite raids on the higher timeframes) or shown as
+// "CRT yok" is never named as the desk's pick (2026-12-26: it named a BNB short the table did not list).
 export function rankSignalsForPick(signals: TradingSignal[]): TradingSignal[] {
   return [...signals]
-    .filter((signal) => signal.stage === "ready" || signal.stage === "watch")
+    .filter((signal) => signal.stage === "ready" || (signal.stage === "watch" && !signal.chopConflict && signal.crtAnchor?.raidActive !== false))
     .sort((a, b) =>
       stageRank(b.stage) - stageRank(a.stage)
       || b.score - a.score
