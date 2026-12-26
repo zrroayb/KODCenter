@@ -27,6 +27,15 @@ describe("Hyperliquid candles (HYPE, VVV)", () => {
     for (const candles of Object.values(market.timeframes)) expect(candles!.length).toBeGreaterThan(1);
   });
 
+  it("the scan skips a coin whose exchange is down instead of reading Yahoo (BNBUSD, 2026-12-25)", async () => {
+    const urls: string[] = [];
+    const fetcher = (async (url: unknown) => { urls.push(String(url)); return new Response("", { status: 500 }); }) as typeof fetch;
+    const result = await loadYahooMarketBatch(["BNBUSD"], { fetcher, retryAttempts: 1 });
+    expect(result.markets).toHaveLength(0);
+    expect(result.errors[0]).toContain("BNBUSD");
+    expect(urls.every((url) => url.includes("binance"))).toBe(true);
+  });
+
   it("never falls back to a Yahoo namesake when Hyperliquid is down", async () => {
     const urls: string[] = [];
     const fetcher = (async (url: unknown) => { urls.push(String(url)); return new Response("", { status: 500 }); }) as typeof fetch;

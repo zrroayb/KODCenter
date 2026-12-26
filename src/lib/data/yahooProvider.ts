@@ -13,7 +13,7 @@ import { isHyperliquidSymbol, loadHyperliquidMarket } from "./hyperliquidProvide
 // (proxy gerekmez). Binance başarısız
 // olursa Yahoo'ya düşer — asla bugünkünden kötü olmaz (yalnızca bayat kalır).
 // Tek sembol yükleyici + VERİ KAYNAĞI YÖNLENDİRİCİ. Kripto (isBinanceSymbol) → Binance (canlı,
-// coğrafi engelsiz); Binance düşerse Yahoo'ya fallback. FX/metal/endeks → Yahoo. loadYahooMarketBatch
+// coğrafi engelsiz); Binance düşerse yalnız tarayıcı Yahoo'ya düşer, tarama/defter o coini o tur atlar. FX/metal/endeks → Yahoo. loadYahooMarketBatch
 // ve loadYahooMarkets bunu kullandığı için, "Yahoo" isimli bu yükleyiciler kripto'yu yine de
 // Binance'ten çeker — app, cloud-scan ve ölçüm scriptleri hepsi aynı yolu paylaşır.
 async function loadMarketFor(
@@ -31,7 +31,8 @@ async function loadMarketFor(
         fetcher: options.fetcher,
         retryAttempts: options.retryAttempts
       });
-    } catch {
+    } catch (error) {
+      if (options.exactCryptoSource) throw error;
       return loadYahooMarket(item, signal, options);
     }
   }
@@ -170,6 +171,9 @@ type YahooRequestOptions = {
   fetcher?: typeof fetch;
   baseUrl?: string;
   retryAttempts?: number;
+  // Crypto from its exchange or not at all. Yahoo's highs/lows differ by a few ticks, enough to invent
+  // a sweep: BNBUSD 1D short went out on 2026-12-25 although Binance had no such CRT.
+  exactCryptoSource?: boolean;
 };
 
 export async function fetchYahooCandles(
@@ -294,7 +298,8 @@ export async function loadYahooMarketBatch(
     .map((symbol) => [...YAHOO_SYMBOLS, ...YAHOO_SMT_SYMBOLS].find((item) => item.symbol === symbol))
     .filter((item): item is YahooSymbolDefinition => Boolean(item));
   const settled = await Promise.allSettled(
-    definitions.map((item) => loadMarketFor(item, options.signal, options))
+    // The scan, the ledger and the measurements: a coin without its exchange is skipped and reported.
+    definitions.map((item) => loadMarketFor(item, options.signal, { exactCryptoSource: true, ...options }))
   );
   const markets: DemoMarket[] = [];
   const errors: string[] = [];
