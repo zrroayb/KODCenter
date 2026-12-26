@@ -6,7 +6,7 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.
 
-**Sunucu (2026-12-26 05:57 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 4828 dk açık · ayarlar tam
+**Sunucu (2026-12-26 13:09 UTC):** tarama açık, son koşu 1 dk önce (çıkış 0) · 5261 dk açık · ayarlar tam
 > Son tarama: 12 piyasa · READY 0 · WATCH 14 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
@@ -18,7 +18,7 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-26 00:03 | BNBUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
-| 2026-12-25 14:08 | BNBUSD | short | 1d→1h | A | 8.8 | 468.19000244140625 | 477.2200012207031 | 452.7873992919922 | 441.2015380859375 | 2.36 | açık | 0.59 | 1.06 |
+| 2026-12-25 14:08 | BNBUSD | short | 1d→1h | A | 8.8 | 468.19000244140625 | 477.2200012207031 | 452.7873992919922 | 441.2015380859375 | 2.36 | açık | 0.23 | 1.06 |
 | 2026-12-25 10:33 | ETHUSD | short | 1d | STOP | | | | | | | | | |
 | 2026-12-25 06:04 | ETHUSD | short | 1d→1h | B | 9.2 | 1574.13 | 1609.64 | 1515.44 | 1487.46 | 1.91 | Stop | -1.00 | 0.25 |
 | 2026-12-25 06:03 | AUDUSD | short | 1d→1h | B | 9.0 | 0.6518055200576782 | 0.6540512110710144 | 0.650477260351181 | 0.6488871574401855 | 1.14 | açık | -0.34 | 0.04 |
