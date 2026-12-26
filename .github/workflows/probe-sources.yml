@@ -1,0 +1,10 @@
+name: probe-sources
+on: { push: { branches: [claude/eur-usd-trading-hpxmxn], paths: [scripts/probe-sources.mjs] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/probe-sources.mjs
