@@ -96,5 +96,4 @@ jobs:
           npx tsx scripts/crt-segments.ts crypto "4 yıl, kripto" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every trade of the current rules (source of src/data/backtestTrades.json)
         run: |
-          echo "=== ALL"; cat all/V3.md
-          echo "=== CRYPTO"; cat crypto/V3.md
+          for v in V3 V43 V44; do for d in all crypto; do echo; echo "=== $d-$v"; cat "$d/$v.md"; done; done

@@ -22,7 +22,9 @@ const BINANCE_SYMBOLS: Partial<Record<MarketSymbol, string>> = {
   ETHUSD: "ETHUSDT",
   XRPUSD: "XRPUSDT",
   BNBUSD: "BNBUSDT",
-  SOLUSD: "SOLUSDT"
+  SOLUSD: "SOLUSDT",
+  ZECUSD: "ZECUSDT",
+  LTCUSD: "LTCUSDT"
 };
 
 export function binanceSymbolFor(symbol: MarketSymbol): string | undefined {
@@ -121,6 +123,15 @@ export async function loadBinanceMarket(
     throw new Error(`${symbol}: Binance eksik candle döndürdü`);
   }
 
+  return marketFromUtcCandles(symbol, name, { m5, m15, h1, daily });
+}
+
+// Crypto day/week/month/4H from UTC candles (Binance and Hyperliquid share it).
+export function marketFromUtcCandles(
+  symbol: MarketSymbol,
+  name: string,
+  { m5, m15, h1, daily }: Record<"m5" | "m15" | "h1" | "daily", Candle[]>
+): DemoMarket {
   return {
     symbol,
     name,

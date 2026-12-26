@@ -2259,9 +2259,11 @@ function openTradesAtFill(context: MarketContext, settings: StrategyInput["setti
       break; // one trade per Candle 3: the first READY is the one that was sent
     }
   }
-  // The current reading of the same Candle 3 wins while it still shows that trade itself.
+  // The current reading of the same Candle 3 wins while it still shows that trade itself: READY, or filled
+  // and running ("missed"). A filled trade read as "watch" (e.g. weekend: stale data blocks READY) showed
+  // as "Bekle" on the site (AUDUSD 1D, 2026-12-26): then the trade frozen at its fill is shown.
   const sameC3 = (signal: TradingSignal) => Boolean(current?.crtAnchor?.raidActive) && current?.crtAnchor?.candle3Start === signal.crtAnchor?.candle3Start;
-  const shown = (signal: TradingSignal) => sameC3(signal) && (current!.stage === "ready" || (current!.outcome.entryTouched && current!.outcome.status === "open"));
+  const shown = (signal: TradingSignal) => sameC3(signal) && (current!.stage === "ready" || (current!.stage === "missed" && current!.outcome.entryTouched && current!.outcome.status === "open"));
   const extra = kept.filter((signal) => !shown(signal));
   return current && !extra.some(sameC3) ? [current, ...extra] : extra;
 }

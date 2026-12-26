@@ -11,7 +11,7 @@ import type { Candle, MarketSymbol } from "../src/lib/ict/types";
 const BASE = "https://data-api.binance.vision";
 const STEP: Record<string, number> = { "15m": 15 * 60_000, "1h": 3_600_000, "1d": 86_400_000 };
 
-async function pagedKlines(binanceSymbol: string, interval: string, from: number, now: number): Promise<Candle[]> {
+export async function pagedKlines(binanceSymbol: string, interval: string, from: number, now: number): Promise<Candle[]> {
   const rows: Candle[] = [];
   let start = from;
   while (start < now) {

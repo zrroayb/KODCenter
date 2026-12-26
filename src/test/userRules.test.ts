@@ -69,7 +69,10 @@ describe("stored rule resolution (site + cloud bot parity)", () => {
     expect(resolved.accountSize).toBe(50_000);
     expect(resolved.riskPerTradePct).toBe(0.5);
     expect(resolved.maxDailyRiskPct).toBe(4);
-    expect(resolved.allowedSymbols).toEqual(["XAUUSD"]);
+    // The four coins added 2026-12-26 are new to these old settings, so they start switched on.
+    expect(resolved.allowedSymbols).toEqual(["XAUUSD", "ZECUSD", "LTCUSD", "HYPEUSD", "VVVUSD"]);
+    const later = resolveStoredRules({ ...resolved, allowedSymbols: ["XAUUSD", "ZECUSD"] });
+    expect(later.allowedSymbols).toEqual(["XAUUSD", "ZECUSD"]);
     expect(resolved.minimumRR).toBe(defaultRules.minimumRR);
     expect(resolved.minimumScore).toBe(50);
     expect("useHtfAlignmentFilter" in resolved).toBe(false);

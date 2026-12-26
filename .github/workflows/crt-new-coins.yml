@@ -1,0 +1,57 @@
+name: CRT on new coins (4 years)
+
+# Measurement only (2026-12-24): no secrets, sends nothing, changes nothing live. Today's rules on 18 coins
+# that the site does not scan, next to today's five coins (scripts/extraCoins.ts, scripts/coin-table.ts).
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/new-coins-trigger]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crt-new-coins
+  cancel-in-progress: false
+
+jobs:
+  coins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: old, symbols: "BTCUSD,ETHUSD,XRPUSD,BNBUSD,SOLUSD" }
+          - { name: new1, symbols: "VVVUSD,HYPEUSD,PUMPUSD" }
+          - { name: new2, symbols: "ZECUSD,ENAUSD,DOGEUSD" }
+          - { name: new3, symbols: "NEARUSD,TRXUSD,WLDUSD" }
+          - { name: new4, symbols: "PEPEUSD,UNIUSD,ADAUSD" }
+          - { name: new5, symbols: "LTCUSD,TAOUSD,SUIUSD" }
+          - { name: new6, symbols: "ARBUSD,ONDOUSD,LINKUSD" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          mkdir -p out
+          npx tsx scripts/crt-funnel.ts --binance-long 1460 --symbols ${{ matrix.symbols }} --days 1460 --every 1 --variant ${{ matrix.name }} --out out/${{ matrix.name }}.md --trades out/${{ matrix.name }}.trades.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: { name: "coins-${{ matrix.name }}", path: out, retention-days: 30 }
+
+  table:
+    needs: coins
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { pattern: "coins-*", path: out, merge-multiple: true }
+      - run: npx tsx scripts/coin-table.ts out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every trade
+        run: for f in out/*.md; do echo; echo "=== $f"; cat "$f"; done

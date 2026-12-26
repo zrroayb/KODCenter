@@ -1,3 +1,4 @@
+import { MARKET_SYMBOLS } from "../ict/symbolSpec";
 import type { UserRules } from "./userRules";
 import { MIN_VISIBLE_SIGNAL_SCORE } from "./scorePolicy";
 
@@ -13,6 +14,7 @@ export const defaultRules: UserRules = {
   riskPerTradePct: 1,
   maxTradesPerDay: 3,
   avoidNews: false,
-  allowedSymbols: ["XAUUSD", "NAS100", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCHF", "BTCUSD", "ETHUSD", "XRPUSD", "BNBUSD", "SOLUSD"],
+  allowedSymbols: MARKET_SYMBOLS,
+  knownSymbols: MARKET_SYMBOLS,
   maxSignalsPerScan: 18
 };

@@ -49,6 +49,15 @@ describe("filled trade whose C3 closed outside C1", () => {
     expect(scan(closedOutside(undefined, "long"), { openTrades: "keep" }).some(isTrade)).toBe(false);
   });
 
+  it("stays an open trade when stale weekend data blocks READY (AUDUSD 1D, 26 Dec 2026)", () => {
+    const { context } = auditShortScenario({});
+    const weekend = { ...context, dataConfidence: { ...context.dataConfidence, stale: true } };
+    expect(scan(weekend, {}).find(isTrade)?.stage).toBe("watch"); // the bug
+    const trades = scan(weekend, { openTrades: "keep" }).filter(isTrade);
+    expect(trades).toHaveLength(1);
+    expect(signalIsOpenTrade(trades[0])).toBe(true);
+  });
+
   it("does not duplicate a trade the engine still holds", () => {
     const { context } = auditShortScenario({});
     expect(scan(context, { openTrades: "keep" })).toHaveLength(scan(context, {}).length);

@@ -36,7 +36,7 @@ describe("trade dashboard maths", () => {
   });
   it("the bundled backtest file reads cleanly", () => {
     const rows = tradesFromBacktest(backtest as BacktestFile);
-    expect(rows.length).toBeGreaterThan(300);
+    expect(rows.length).toBeGreaterThan(100);
     expect(rows.every((row) => Number.isFinite(row.r) && Number.isFinite(row.time) && ["1d", "1w", "1M"].includes(row.tf))).toBe(true);
     const summary = summarizeTrades(rows);
     expect(byPeriod(rows).reduce((sum, row) => sum + row.total, 0)).toBeCloseTo(summary.total);

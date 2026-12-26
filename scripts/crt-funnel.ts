@@ -17,6 +17,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
+import { isExtraCoin, loadExtraCoin, setExtraCoinPrice } from "./extraCoins";
 import { loadYahooLongMarket } from "./yahooLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
@@ -109,6 +110,11 @@ function cycleOf(context: MarketContext, signal: TradingSignal) {
   if (c2 < 0) return undefined;
   return { adjacent: c2 === c1 + 1, c3Open: candles[c2 + 1]?.time };
 }
+
+// A live trade has no time limit: it runs to its stop or T2. Until 2026-12-23 this measurement closed it
+// after 96 confirm candles (4 days for a 1D CRT) at the price of that moment; in the 4-year crypto test
+// 36 of 161 trades were such marks and carried +58.5R of the +56.7R total. Now to the end of the data.
+const HOLD = Number.POSITIVE_INFINITY;
 
 type Outcome = { status: "tp1" | "tp2" | "breakeven" | "stopped" | "open" | "not-filled"; r: number };
 
@@ -245,7 +251,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
     const symbols = (option("symbols") ?? "BTCUSD,ETHUSD,XRPUSD,BNBUSD,SOLUSD").split(",") as MarketSymbol[];
     const markets: DemoMarket[] = [];
     for (const symbol of symbols) {
-      markets.push(await loadBinanceLongMarket(symbol, longDays));
+      markets.push(await (isExtraCoin(symbol) ? loadExtraCoin(symbol, longDays) : loadBinanceLongMarket(symbol, longDays)));
       console.error(`${symbol}: ${markets.at(-1)!.timeframes.m15.length} m15 mumu`);
     }
     if (option("save")) saveMarkets(option("save")!, markets);
@@ -279,6 +285,25 @@ async function loadMarkets(): Promise<DemoMarket[]> {
   return createDemoMarkets();
 }
 
+// --mirror on: every candle upside down (p → max + min − p, high ↔ low, bid ↔ ask). A correct engine must
+// then find exactly the same trades with long and short swapped (scripts/mirror-check.ts compares them).
+function mirrorMarket(market: DemoMarket): DemoMarket {
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (const candles of Object.values(market.timeframes)) for (const candle of candles) {
+    top = Math.max(top, candle.high);
+    bottom = Math.min(bottom, candle.low);
+  }
+  const flip = (price: number) => top + bottom - price;
+  const ohlc = (bar: { open: number; high: number; low: number; close: number }) => ({ open: flip(bar.open), high: flip(bar.low), low: flip(bar.high), close: flip(bar.close) });
+  const candle = (item: Candle): Candle => ({
+    ...item, ...ohlc(item),
+    ...(item.mid ? { mid: ohlc(item.mid) } : {}), ...(item.ask ? { bid: ohlc(item.ask) } : {}), ...(item.bid ? { ask: ohlc(item.bid) } : {})
+  });
+  const timeframes = Object.fromEntries(Object.entries(market.timeframes).map(([key, candles]) => [key, candles.map(candle)])) as DemoMarket["timeframes"];
+  return { ...market, timeframes };
+}
+
 function pct(part: number, total: number) {
   return total ? `${((part / total) * 100).toFixed(0)}%` : "—";
 }
@@ -288,7 +313,10 @@ async function main() {
   // York close instead of the 00:00 default (2026-12-13). The daily is rebuilt from h1 (older days kept).
   const nyClose = option("daily-anchor") === "ny-close";
   if (nyClose) setNyDailyAnchorHour(17);
-  const loadedMarkets = await loadMarkets();
+  const rawMarkets = await loadMarkets();
+  const mirror = option("mirror") === "on";
+  const loadedMarkets = mirror ? rawMarkets.map(mirrorMarket) : rawMarkets;
+  if (mirror) smtMarkets = smtMarkets.map(mirrorMarket);
   const markets = nyClose ? loadedMarkets.map(rebuildDaily) : loadedMarkets;
   if (nyClose) smtMarkets = smtMarkets.map(rebuildDaily);
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
@@ -308,6 +336,7 @@ async function main() {
       .map(({ market, timeframes }) => buildMarketContext(market.symbol, timeframes)),
     smtMarkets.map((market) => ({ symbol: market.symbol, timeframes: __runtimeReplayInternals.timeframesAt(market, time) })));
     for (const context of contexts) {
+      setExtraCoinPrice(context.symbol, context.timeframes.m15.at(-1)?.close);
       for (const signal of crtStrategy.scan({ context, settings }).signals) {
         const anchor = signal.crtAnchor;
         if (!anchor) continue;
@@ -376,10 +405,9 @@ async function main() {
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
     const fillTime = signal.evidence.find((item) => item.id === "entry")?.time ?? time;
-    const factor = signal.crtAnchor?.confirmTf === "1d" ? 96 : signal.crtAnchor?.confirmTf === "4h" ? 16 : signal.crtAnchor?.confirmTf === "1h" ? 4 : 1;
     const m15 = market(record.symbol).timeframes.m15;
-    const fill = outcomeFromFill(signal, m15, fillTime, 96 * factor);
-    const replay = __runtimeReplayInternals.evaluateForwardOutcome(signal, m15.filter((candle) => candle.time >= time).slice(0, 96 * factor), [], settings);
+    const fill = outcomeFromFill(signal, m15, fillTime, HOLD);
+    const replay = __runtimeReplayInternals.evaluateForwardOutcome(signal, m15.filter((candle) => candle.time >= time), [], settings);
     const cycle = cycleOf(context, signal);
     const choch = signal.evidence.find((item) => item.id === "choch");
     const strong = Number(choch?.metadata?.bodyRatio ?? 0) >= 0.5 && Number(choch?.metadata?.rangeAtr ?? 0) >= 0.8;
@@ -390,11 +418,11 @@ async function main() {
     const fillDate = new Date(fillTime);
     readyRows.push({
       record, fill, replay: replay.status, replayR: replay.rMultiple, fillTime, signal,
-      dolBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "dol-be"),
-      eqFull: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-full"),
-      withBe: outcomeFromFill(signal, m15, fillTime, 96 * factor, "eq-partial"),
-      t2Only: outcomeFromFill(signal, m15, fillTime, 96 * factor, "t2-only"),
-      mfe: mfeFromFill(signal, m15, fillTime, 96 * factor),
+      dolBe: outcomeFromFill(signal, m15, fillTime, HOLD, "dol-be"),
+      eqFull: outcomeFromFill(signal, m15, fillTime, HOLD, "eq-full"),
+      withBe: outcomeFromFill(signal, m15, fillTime, HOLD, "eq-partial"),
+      t2Only: outcomeFromFill(signal, m15, fillTime, HOLD, "t2-only"),
+      mfe: mfeFromFill(signal, m15, fillTime, HOLD),
       tags: {
         "Varlık sınıfı": cluster,
         "Sembol": record.symbol,
@@ -468,7 +496,7 @@ async function main() {
       const rows = counterfactual.filter((record) => record.counterfactual!.gates === gates).map((record) => {
         const signal = record.counterfactual!.signal;
         const fillTime = signal.evidence.find((item) => item.id === "entry")?.time ?? 0;
-        return outcomeFromFill(signal, market(record.symbol).timeframes.m15, fillTime, 96 * 16);
+        return outcomeFromFill(signal, market(record.symbol).timeframes.m15, fillTime, HOLD);
       });
       lines.push(`- Takıldığı kapı ${gates}: ${summarize(rows)}`);
     }

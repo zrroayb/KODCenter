@@ -18,8 +18,8 @@ describe("full tradebot flow", () => {
       return readyScore || b.score - a.score;
     })[0];
 
-    expect(markets).toHaveLength(12);
-    expect(contexts).toHaveLength(12);
+    expect(markets).toHaveLength(16);
+    expect(contexts).toHaveLength(16);
     expect(signals.length).toBeGreaterThan(0);
     expect(best).toBeDefined();
 

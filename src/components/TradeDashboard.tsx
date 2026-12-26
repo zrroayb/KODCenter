@@ -99,7 +99,7 @@ export function TradeDashboard() {
       </div>
       <p className="muted small">
         {source === "test"
-          ? `Kuralların geçmiş mumlardaki sonucu, "piyasaya ters işlem yok" kuralından önceki hâliyle (yenisi ölçülüyor): kripto son 4 yıl, FX, altın ve Nasdaq son 2 yıl. Ölçüm ${backtest.measured}. Gerçek işlem değildir; kurallar bu veriye bakılarak seçildi, canlı sonuç daha zayıf olabilir.`
+          ? `Bugünkü kuralların geçmiş mumlardaki sonucu: kripto son 4 yıl, FX, altın ve Nasdaq son 2 yıl. Ölçüm ${backtest.measured}. Gerçek işlem değildir; kurallar bu veriye bakılarak seçildi, canlı sonuç daha zayıf olabilir.`
           : "Telegram'a giden ve sonuçlanan her işlem, gönderildiği gün geçerli olan çıkış kuralıyla."}{" "}
         R: risk birimi, stop = −1R. Masraf düşülmedi.{running > 0 && ` ${running} işlem hâlâ açık, sayılmadı.`}
       </p>

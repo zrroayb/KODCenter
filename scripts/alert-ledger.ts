@@ -196,7 +196,7 @@ function report(entries: LedgerEntry[], health?: ServerHealth, missed?: MissedAl
     "çıkış kuralıyla 15m mumlardan. 2026-12-16'dan itibaren: EQ öncesi stop −1R; EQ'da %50 kâr, kalan yarım",
     "orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 × T2 R. 2026-12-07 → 12-16: kalan stop BE",
     "(girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,",
-    "tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: Yahoo.",
+    "tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: kripto Binance (HYPE/VVV Hyperliquid), diğerleri Yahoo.",
     "",
     healthLine(health, Date.now()),
     "",

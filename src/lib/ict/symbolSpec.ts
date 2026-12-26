@@ -92,6 +92,28 @@ export const SYMBOL_SPEC: Record<MarketSymbol, SymbolSpec> = {
     minBuffer: 0.4, spread: 0.09, slippage: 0.16, commission: 0.05,
     pointValue: 1, pointValueApprox: false, smtPartners: []
   },
+  // Added 2026-12-26 (owner). Buffer 0.2%, spread 0.08%, slippage 0.13%, commission 0.04% of that day's price,
+  // the shares they were tested with. HYPE/VVV: candles from Hyperliquid, no Yahoo ticker.
+  ZECUSD: {
+    name: "Zcash", yahoo: "ZEC-USD", crypto: true, cluster: "crypto", usdInverse: true,
+    minBuffer: 1.6, spread: 0.64, slippage: 1.05, commission: 0.32,
+    pointValue: 1, pointValueApprox: false, smtPartners: []
+  },
+  LTCUSD: {
+    name: "Litecoin", yahoo: "LTC-USD", crypto: true, cluster: "crypto", usdInverse: true,
+    minBuffer: 0.084, spread: 0.034, slippage: 0.055, commission: 0.017,
+    pointValue: 1, pointValueApprox: false, smtPartners: []
+  },
+  HYPEUSD: {
+    name: "Hyperliquid", yahoo: "", crypto: true, cluster: "crypto", usdInverse: true,
+    minBuffer: 0.134, spread: 0.054, slippage: 0.087, commission: 0.027,
+    pointValue: 1, pointValueApprox: false, smtPartners: []
+  },
+  VVVUSD: {
+    name: "Venice", yahoo: "", crypto: true, cluster: "crypto", usdInverse: true,
+    minBuffer: 0.06, spread: 0.024, slippage: 0.039, commission: 0.012,
+    pointValue: 1, pointValueApprox: false, smtPartners: []
+  },
   // SMT-only partners (Yahoo). Costs/buffers are placeholders: these are never traded.
   DXY: {
     name: "Dollar Index · DX-Y.NYB (yalnız SMT)", yahoo: "DX-Y.NYB", crypto: false, cluster: "dollar-fx", usdInverse: false,
@@ -131,9 +153,9 @@ export function dataSourceNote(symbol: string): string {
   if (spec.yahoo.endsWith("=F")) {
     return `Veri kaynağı: Yahoo ${spec.yahoo} futures proxy; spot/CFD fiyatı ve seans saatleri farklı olabilir; ${spread}.`;
   }
-  if (spec.crypto) return `Veri kaynağı: Yahoo ${spec.yahoo} spot; ${spread}.`;
+  if (spec.crypto) return `Veri kaynağı: ${spec.yahoo ? "Binance spot" : "Hyperliquid vadeli"}; ${spread}.`;
   return `Veri kaynağı: Yahoo ${spec.yahoo} gösterge mid kotasyonu (broker fiyatı değil); ${spread}.`;
 }
 
 export const SCAN_SOURCE_NOTE =
-  "Veri: Yahoo (FX gösterge mid, altın/NAS futures proxy GC=F/NQ=F), bid/ask sentetik sabit spread. Telegram alert'leri GitHub Actions taramasından gelir; 5 dk cron gerçekte 10-20 dk gecikebilir.";
+  "Veri: Yahoo (FX gösterge mid, altın/NAS futures proxy GC=F/NQ=F), kripto Binance spot (HYPE ve VVV: Hyperliquid vadeli), bid/ask sentetik sabit spread. Telegram alert'leri GitHub Actions taramasından gelir; 5 dk cron gerçekte 10-20 dk gecikebilir.";
