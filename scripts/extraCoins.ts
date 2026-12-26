@@ -1,4 +1,4 @@
-// Coins that are NOT in the live app (measurement only, 2026-12-24). They are registered in memory for
+// Coins measured outside the live app (2026-12-24; ZEC, LTC, HYPE and VVV went live on 2026-12-26). Registered in memory for
 // crt-funnel.ts; the site, the scan and Telegram never import this file.
 // Picked by one rule before any result: top Binance spot USDT volume on 2026-12-24, no stablecoins,
 // tokenised stocks or gold, market cap ≥ 800M USD (SKY left out: renamed coin, short history), + the owner's VVV.

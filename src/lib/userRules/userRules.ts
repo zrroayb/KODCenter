@@ -15,5 +15,7 @@ export type UserRules = {
   maxTradesPerDay: number;
   avoidNews: boolean;
   allowedSymbols: MarketSymbol[];
+  // Symbols the site had when the settings were saved: one added later starts switched on.
+  knownSymbols: MarketSymbol[];
   maxSignalsPerScan: number;
 };

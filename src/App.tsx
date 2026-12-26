@@ -86,7 +86,7 @@ export default function App() {
     selectedSignalId: null,
     showSelectedSignalOnly: true
   });
-  // scanContexts 12 sembolde ~2sn sürüyor. Bu değer yalnızca aşağıdaki state'leri TOHUMLAMAK
+  // scanContexts tüm sembollerde ~2sn sürüyor. Bu değer yalnızca aşağıdaki state'leri TOHUMLAMAK
   // için kullanılıyordu, ama useMemo her contexts/rules değişiminde (yani her 60sn'lik veri
   // yenilemesinde) yeniden koşup sonucu çöpe atıyordu: render sırasında 2sn blocking, üstelik
   // hemen ardından aynı bağımlılıklarla çalışan useEffect taramayı zaten bir kez daha yapıyor.

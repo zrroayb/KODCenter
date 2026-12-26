@@ -36,6 +36,7 @@ describe("data source note", () => {
     const { dataSourceNote } = await import("../lib/ict/symbolSpec");
     expect(dataSourceNote("XAUUSD")).toContain("GC=F futures proxy");
     expect(dataSourceNote("EURUSD")).toContain("gösterge mid");
-    expect(dataSourceNote("BTCUSD")).toContain("spot");
+    expect(dataSourceNote("BTCUSD")).toContain("Binance spot");
+    expect(dataSourceNote("VVVUSD")).toContain("Hyperliquid");
   });
 });

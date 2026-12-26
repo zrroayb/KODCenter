@@ -22,7 +22,11 @@ const SYMBOLS: Array<{ symbol: MarketSymbol; name: string; base: number; trend: 
   { symbol: "ETHUSD", name: "Ethereum", base: 3520, trend: 1.8 },
   { symbol: "XRPUSD", name: "XRP", base: 2.35, trend: 0.0011 },
   { symbol: "BNBUSD", name: "BNB", base: 715, trend: 0.36 },
-  { symbol: "SOLUSD", name: "Solana", base: 186, trend: 0.1 }
+  { symbol: "SOLUSD", name: "Solana", base: 186, trend: 0.1 },
+  { symbol: "ZECUSD", name: "Zcash", base: 806, trend: 0.4 },
+  { symbol: "LTCUSD", name: "Litecoin", base: 42, trend: -0.02 },
+  { symbol: "HYPEUSD", name: "Hyperliquid", base: 68, trend: 0.03 },
+  { symbol: "VVVUSD", name: "Venice", base: 33, trend: 0.02 }
 ];
 
 export function createDemoMarkets(now = Date.UTC(2026, 5, 30, 8, 45)): DemoMarket[] {

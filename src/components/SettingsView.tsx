@@ -1,7 +1,8 @@
+import { MARKET_SYMBOLS } from "../lib/ict/symbolSpec";
 import type { MarketSymbol } from "../lib/ict/types";
 import type { UserRules } from "../lib/userRules/userRules";
 
-const SYMBOLS: MarketSymbol[] = ["XAUUSD", "NAS100", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCHF", "BTCUSD", "ETHUSD", "XRPUSD", "BNBUSD", "SOLUSD"];
+const SYMBOLS = MARKET_SYMBOLS;
 
 // Sade ayarlar: yalnız hesap/risk ve semboller. Strateji kuralları (RR kapısı, filtreler, çıkış
 // modeli) sabit; onlar Replay'deki ölçümle değişir, ayar kutucuğuyla değil.

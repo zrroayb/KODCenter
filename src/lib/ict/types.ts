@@ -17,6 +17,10 @@ export type MarketSymbol =
   | "XRPUSD"
   | "BNBUSD"
   | "SOLUSD"
+  | "ZECUSD"
+  | "LTCUSD"
+  | "HYPEUSD"
+  | "VVVUSD"
   // SMT-only data (CRT Secrets SMT pairs, 2026-12-07): never scanned or traded.
   | "DXY"
   | "XAGUSD"

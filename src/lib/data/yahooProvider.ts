@@ -6,6 +6,7 @@ import { tzOffsetHours } from "../session/sessionClock";
 import type { Candle, MarketSymbol } from "../ict/types";
 import { enrichWithSyntheticBidAsk } from "./bidAsk";
 import { isBinanceSymbol, loadBinanceMarket } from "./binanceProvider";
+import { isHyperliquidSymbol, loadHyperliquidMarket } from "./hyperliquidProvider";
 
 // Sembol başına doğru sağlayıcı: kripto → Binance (gerçek borsa, taze), gerisi → Yahoo.
 // Binance CORS `*` gönderir; hem tarayıcı hem node DOĞRUDAN data-api.binance.vision'a gider
@@ -20,6 +21,10 @@ async function loadMarketFor(
   signal?: AbortSignal,
   options: YahooRequestOptions = {}
 ): Promise<DemoMarket> {
+  // No Yahoo fallback: these coins have no reliable Yahoo ticker (a namesake coin would be read).
+  if (isHyperliquidSymbol(item.symbol)) {
+    return loadHyperliquidMarket(item.symbol, item.name, signal, { fetcher: options.fetcher, retryAttempts: options.retryAttempts });
+  }
   if (isBinanceSymbol(item.symbol)) {
     try {
       return await loadBinanceMarket(item.symbol, item.name, signal, {
