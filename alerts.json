@@ -806,7 +806,7 @@
    "status": "open",
    "r": -0.34092920958101813,
    "mfeR": 0.03784858332911887,
-   "checkedAt": 1798329173727
+   "checkedAt": 1798329597549
   }
  },
  {
@@ -913,7 +913,7 @@
    "status": "open",
    "r": 0.1207090352996815,
    "mfeR": 1.0620159178086797,
-   "checkedAt": 1798329173733
+   "checkedAt": 1798329597551
   }
  },
  {
@@ -945,5 +945,36 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1798243436301
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|ZECUSD|long|1M|c3:2026-12-01T00:00",
+  "setupKey": "crt|ZECUSD|long|1M|standard|1698|788.15|149:662.62",
+  "signalId": "ZECUSD-long-1798156800000-crt-1M",
+  "symbol": "ZECUSD",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1798329268653,
+  "createdAt": 1798329267752,
+  "entry": 944.41,
+  "stopLoss": 647.2301428571428,
+  "targets": [
+   1243.075,
+   1698
+  ],
+  "rr": 2.5120503989583303,
+  "reasons": [
+   "1M C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1D grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1M",
+  "confirmTf": "1d",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798329268653
  }
 ]
