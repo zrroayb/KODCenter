@@ -82,7 +82,7 @@ export function PlanGrid({ signal }: { signal: TradingSignal }) {
     <dl className="plan">
       <div><dt>Giriş</dt><dd className="measured">{formatPrice(plan.entry)}</dd></div>
       <div><dt>Stop</dt><dd className="measured is-bad">{formatPrice(plan.stopLoss)}</dd></div>
-      {twoTargets && <div><dt>T1, EQ: yarısı kapanır, stop girişe</dt><dd className="measured">{formatPrice(plan.targets[0])}</dd></div>}
+      {twoTargets && <div><dt>T1, EQ: yarısı kapanır, stop yerinde</dt><dd className="measured">{formatPrice(plan.targets[0])}</dd></div>}
       <div><dt>{twoTargets ? "T2, DOL: kalan yarı" : "Çıkış"}</dt><dd className="measured is-ok">{formatPrice(plan.targets[1] ?? plan.targets[0])}</dd></div>
       <div><dt>RR</dt><dd className="measured">{formatR(plan.rr)}</dd></div>
     </dl>
