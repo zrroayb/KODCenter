@@ -1,0 +1,260 @@
+KOD
+Sinyaller
+Grafik
+Geçmiş
+Veri canlı
+3s
+sürüm 26 Ara 23:53
+Alarmlar 29
+Replay
+Notlar 0
+Site raporu
+
+Telegram’a giden alarmlar, sunucunun son 7 günü. Her alarmın kalıcı kaydı ve sonucu: alarm defteri.
+
+26 Ara 23:54
+ZECUSD
+Long
+CRT oluştu
+1M → 1D
+Giriş 944.41
+Stop 647.23
+RR 2.51
+onay bekleniyor
+26 Ara 00:03
+BNBUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 471.30
+Stop 477.50
+RR 3.56
+giriş penceresi kapandı
+25 Ara 14:08
+BNBUSD
+Short
+1D → 1H
+Giriş 468.19
+Stop 477.22
+RR 2.36
+işlem açık +0.12R
+25 Ara 10:33
+ETHUSD
+Short
+Stop
+1D → 1H
+Giriş 1,574.13
+Stop 1,609.64
+RR 1.91
+25 Ara 06:04
+ETHUSD
+Short
+1D → 1H
+Giriş 1,574.13
+Stop 1,609.64
+RR 1.91
+stop oldu -1.00R
+25 Ara 06:03
+AUDUSD
+Short
+1D → 1H
+Giriş 0.65181
+Stop 0.65405
+RR 1.14
+işlem açık -0.34R
+25 Ara 02:08
+ETHUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 1,575.14
+Stop 1,609.64
+RR 1.98
+onay bekleniyor
+22 Ara 05:50
+BTCUSD
+Çıkış uyarısı
+1D → 1H
+Giriş 45,240.12
+Stop 46,592.66
+RR 0.45
+21 Ara 16:53
+USDJPY
+Long
+CRT oluştu
+1D → 1H
+Giriş 160.97
+Stop 160.74
+RR 4.55
+giriş penceresi kapandı
+21 Ara 15:38
+AUDUSD
+Short
+Stop
+1D → 1H
+Giriş 0.64771
+Stop 0.64825
+RR 10.04
+21 Ara 07:00
+AUDUSD
+Short
+1D → 1H
+Giriş 0.64771
+Stop 0.64825
+RR 10.04
+stop oldu -1.00R
+21 Ara 05:15
+AUDUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 0.64775
+Stop 0.64840
+RR 8.74
+onay bekleniyor
+18 Ara 23:05
+SOLUSD
+Short
+1D → 1H
+Giriş 57.25
+Stop 58.83
+RR 2.10
+stop oldu -1.00R
+18 Ara 21:00
+SOLUSD
+Short
+1D → 1H
+Giriş 57.33
+Stop 59.05
+RR 2.01
+stop oldu -1.00R
+18 Ara 08:31
+BNBUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 445.16
+Stop 448.81
+RR 5.14
+onay bekleniyor
+18 Ara 08:31
+SOLUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 57.55
+Stop 58.83
+RR 2.68
+onay bekleniyor
+18 Ara 00:20
+BNBUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 445.80
+Stop 450.38
+RR 4.46
+onay bekleniyor
+18 Ara 00:20
+SOLUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 57.62
+Stop 59.05
+RR 2.51
+onay bekleniyor
+17 Ara 23:11
+NAS100
+Çıkış uyarısı
+1M → 1D
+Giriş 26,322.5
+Stop 29,104.82
+RR 0.48
+16 Ara 16:14
+NAS100
+Çıkış uyarısı
+1W → 4H
+Giriş 26,887
+Stop 27,847.81
+RR 1.42
+16 Ara 10:02
+BNBUSD
+Long
+1D → 1H
+Giriş 426.62
+Stop 416.07
+RR 1.70
+T2 (DOL) alındı +1.75R
+16 Ara 00:02
+BNBUSD
+Long
+CRT oluştu
+1D → 1H
+Giriş 423.55
+Stop 416.07
+RR 2.61
+onay bekleniyor
+12 Ara 00:03
+BTCUSD
+Long
+CRT oluştu
+1D → 1H
+Giriş 46,707.93
+Stop 45,529.23
+RR 2.81
+onay bekleniyor
+10 Ara 19:00
+XRPUSD
+Short
+CRT oluştu
+1D → 1H
+Giriş 0.82540
+Stop 0.83940
+RR 2.78
+onay bekleniyor
+10 Ara 16:38
+NAS100
+Short
+CRT oluştu
+1W → 4H
+Giriş 26,887
+Stop 27,852.97
+RR 1.90
+onay bekleniyor
+08 Ara 00:01
+XAUUSD
+Short
+1D → 1H
+Giriş 3,802.2
+Stop 3,851.5
+RR 2.96
+stop oldu -1.00R
+07 Ara 23:01
+GBPUSD
+Short
+1D → 1H
+Giriş 1.29928
+Stop 1.30236
+RR 2.21
+stop oldu -1.00R
+07 Ara 20:56
+NAS100
+Short
+1W → 4H
+Giriş 26,887
+Stop 27,859.89
+RR 1.89
+T1 alındı, kalanı girişte kapandı +0.41R
+06 Ara 22:34
+BNBUSD
+Short
+4H → 15M
+Giriş 458.55
+Stop 466.81
+RR 1.49
+stop oldu -1.00R
+
+Son alarm 26 Ara 23:54.
+
+Analiz ve eğitim aracıdır; finansal tavsiye vermez, işlem açmaz.

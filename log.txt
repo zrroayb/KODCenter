@@ -1,0 +1,9 @@
+2026-12-27T00:02:26.055Z https://kodcenter.onrender.com
+desktop Sinyaller: shots/desktop-Sinyaller.png
+desktop Grafik: shots/desktop-Grafik.png
+desktop Geçmiş: shots/desktop-Geçmiş.png
+desktop errors: none
+phone Sinyaller: shots/phone-Sinyaller.png
+phone Grafik: shots/phone-Grafik.png
+phone Geçmiş: shots/phone-Geçmiş.png
+phone errors: Failed to load resource: the server responded with a status of 502 ()
