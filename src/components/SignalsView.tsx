@@ -84,7 +84,7 @@ function Ledger({ rows, minimumRR, onOpen }: { rows: TradingSignal[]; minimumRR:
 
 const RESULT_TEXT: Record<string, string> = {
   tp2: "T2 (DOL) alındı",
-  tp1: "T1 alındı, kalanı girişte kapandı",
+  tp1: "T1 alındı, kalan yarım kapandı",
   breakeven: "girişte kapandı",
   stopped: "stop oldu",
   open: "işlem açık"
