@@ -5,6 +5,8 @@ import type { RejectedSetup, StrategyModule } from "../strategies/types";
 import { ruleAllowsContext, ruleAllowsSignal } from "../userRules/applyRules";
 import type { UserRules } from "../userRules/userRules";
 import { applyCorrelationWarnings } from "../risk/portfolioRisk";
+import { clusterOf } from "../ict/symbols";
+import { localDateKey } from "../session/timezone";
 
 const SIGNAL_STAGE_RANK: Record<TradingSignal["stage"], number> = {
   ready: 4,
@@ -149,18 +151,33 @@ export function scanContexts(
 // The engine still finds and shows these setups and the funnel keeps measuring them.
 export const ALERT_DISABLED_RANGE_TFS: ReadonlyArray<string> = ["4h"];
 
-// CRT-formed heads-ups (2026-12-10): every list, same range TFs as READY alerts.
-export function alertableCrtSignals(result: ScanRuntimeResult): TradingSignal[] {
-  return result.allSignals
-    .filter((signal) => signal.crtAnchor?.crtFormed && signal.stage !== "ready")
-    .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""));
+// No new FX alerts on Christmas and New Year's Day (owner decision 2026-12-27; not in the Romeo
+// source). New York calendar day, like the daily candle. Alerts only: the engine and the site still
+// show the setup, and messages about trades already announced (T1, T2, stop, exit) still go out.
+export function isFxHoliday(symbol: string, at: number): boolean {
+  return clusterOf(symbol) === "dollar-fx" && /-(12-25|01-01)$/.test(localDateKey(at, "America/New_York"));
 }
 
-export function alertableReadySignals(result: ScanRuntimeResult): TradingSignal[] {
+// By fill time, so a READY filled on the holiday is not sent as a late alert the day after.
+export function readyOnFxHoliday(signal: TradingSignal, now: number): boolean {
+  const filledAt = signal.evidence?.find((item) => item.id === "entry")?.time;
+  return isFxHoliday(signal.symbol, typeof filledAt === "number" ? filledAt : now);
+}
+
+// CRT-formed heads-ups (2026-12-10): every list, same range TFs as READY alerts.
+export function alertableCrtSignals(result: ScanRuntimeResult, now = Date.now()): TradingSignal[] {
+  return result.allSignals
+    .filter((signal) => signal.crtAnchor?.crtFormed && signal.stage !== "ready")
+    .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""))
+    .filter((signal) => !isFxHoliday(signal.symbol, now));
+}
+
+export function alertableReadySignals(result: ScanRuntimeResult, now = Date.now()): TradingSignal[] {
   const seen = new Set<string>();
   return result.signals
     .filter((signal) => signal.stage === "ready")
     .filter((signal) => !ALERT_DISABLED_RANGE_TFS.includes(signal.crtAnchor?.rangeTf ?? ""))
+    .filter((signal) => !readyOnFxHoliday(signal, now))
     .filter((signal) => {
       if (seen.has(signal.id)) return false;
       seen.add(signal.id);

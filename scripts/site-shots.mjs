@@ -19,6 +19,13 @@ async function shoot(label, contextOptions) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  // Which request failed, not only its status (query dropped: symbols and intervals are in the path).
+  page.on("response", async (response) => {
+    if (response.status() < 400) return;
+    const { host, pathname } = new URL(response.url());
+    const body = await response.text().catch(() => "");
+    errors.push(`${response.status()} ${host}${pathname} ${body.replace(/\s+/g, " ").slice(0, 200)}`);
+  });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120_000 });
   // Render may be waking up; then the site loads market data and scans.
   await page.waitForTimeout(45_000);

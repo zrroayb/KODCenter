@@ -18,7 +18,7 @@ import { loadYahooMarketBatch, YAHOO_SMT_SYMBOLS, YAHOO_SYMBOLS } from "../src/l
 import type { Candle, TradingSignal } from "../src/lib/ict/types";
 import { buildMarketContext } from "../src/lib/intelligence/marketContext";
 import { attachSmtDivergences } from "../src/lib/intelligence/smtEngine";
-import { ALERT_DISABLED_RANGE_TFS } from "../src/lib/runtime/scanRuntime";
+import { ALERT_DISABLED_RANGE_TFS, readyOnFxHoliday } from "../src/lib/runtime/scanRuntime";
 import { crtStrategy } from "../src/lib/strategies/crt/crt.strategy";
 import { legacyReadyTelegramDedupeKey, readyTelegramDedupeKey } from "../src/lib/telegram/alertPayload";
 
@@ -135,7 +135,7 @@ export function missedAlerts(readys: Array<{ signal: TradingSignal; time: number
   const byKey = new Map<string, MissedAlert>();
   for (const { signal, time } of readys) {
     const rangeTf = signal.crtAnchor?.rangeTf ?? "";
-    if (signal.stage !== "ready" || ALERT_DISABLED_RANGE_TFS.includes(rangeTf)) continue;
+    if (signal.stage !== "ready" || ALERT_DISABLED_RANGE_TFS.includes(rangeTf) || readyOnFxHoliday(signal, time)) continue;
     const key = readyTelegramDedupeKey(signal);
     if (sentKeys.has(key) || sentKeys.has(legacyReadyTelegramDedupeKey(signal)) || byKey.has(key) || now - time < 30 * 60 * 1000) continue;
     byKey.set(key, { key, symbol: signal.symbol, direction: signal.direction, rangeTf, firstReady: time, entry: signal.plan.entry });
