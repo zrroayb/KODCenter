@@ -12,6 +12,7 @@ import { performanceFromSignals } from "../../analytics/performance";
 import { evaluateSignalOutcome, buildActionWindow } from "../../intelligence/outcomeEngine";
 import { crtTargetInvalidation } from "./targetInvalidation";
 import { buildCrtBias, validCrtPullback } from "../../intelligence/crtEngine";
+import { detectStructuralBias } from "../../intelligence/structuralBias";
 import { detectFairValueGaps, detectPlainFairValueGaps, detectOrderBlocks, detectSwingPoints } from "../../intelligence/structureEngine";
 import type { BacktestInput, StrategyInput, StrategyModule, StrategyResult } from "../types";
 import { detectLatestTurtleSoup, type TurtleSoupPattern } from "./turtleSoup";
@@ -122,6 +123,8 @@ type CrtSetup = {
   referenceCandle?: ReferenceCandleScore;
   eqConsumed: boolean;
   retestFar: boolean;
+  // READY only after its entry candle had closed: no trade (readyAtItsEntry).
+  lateReady?: boolean;
   candle3Expired: boolean;
   // Candle 3 traded beyond Candle 2's own extreme before the entry and c3BeyondC2: "invalidate" is
   // set: the CRT is void (the 2026-12-07 rule; off by default since 2026-12-22).
@@ -2013,6 +2016,17 @@ function lifecycle(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup, r
     };
     return { stage: "invalidated", outcome, actionWindow: buildActionWindow(context, setup.plan, outcome, "invalidated") };
   }
+  if (setup.lateReady) {
+    const outcome: SignalOutcome = {
+      status: "missed",
+      entryTouched: false,
+      maxFavorableR: 0,
+      maxAdverseR: 0,
+      candlesTracked: 0,
+      summary: LATE_READY_BLOCKER
+    };
+    return { stage: "missed", outcome, actionWindow: buildActionWindow(context, setup.plan, outcome, "missed") };
+  }
   if (setup.candle3Expired) {
     const outcome: SignalOutcome = {
       status: "missed",
@@ -2128,8 +2142,52 @@ function continuationAcceptanceSuppresses(context: MarketContext, anchor: Anchor
   return setup.direction === "short" ? lastClose > anchor.range.high : lastClose < anchor.range.low;
 }
 
+// The higher timeframes as they stood at `now`: closed candles only, and the D/W/M structure read from them.
+function contextAsOf(context: MarketContext, now: number): MarketContext {
+  const closedBy = (candles: Candle[]) => candles.slice(-OPEN_TRADE_RANGE_HISTORY).filter((_, index, all) => (all[index + 1]?.time ?? Infinity) <= now);
+  const [daily, weekly, monthly] = [context.timeframes.daily, context.timeframes.weekly, context.timeframes.monthly].map(closedBy);
+  const biasDetail = context.biasDetail && { ...context.biasDetail, daily: detectStructuralBias(daily), weekly: detectStructuralBias(weekly), monthly: detectStructuralBias(monthly) };
+  return {
+    ...context,
+    timeframes: { ...context.timeframes, daily, weekly, monthly },
+    ...(biasDetail ? { biasDetail, bias: { ...context.bias, daily: biasDetail.daily.bias, weekly: biasDetail.weekly.bias, monthly: biasDetail.monthly.bias } } : {}),
+    dataConfidence: { ...context.dataConfidence, stale: false }
+  };
+}
+
+// Candle 3 as it stood while still forming: only its confirm candles so far, never its later high/low.
+function formingCandle(candle: Candle, confirm: Candle[], windowStart: number): Candle {
+  const inside = confirm.filter((item) => item.time >= windowStart);
+  if (!inside.length) return { ...candle, closed: false };
+  return { ...candle, high: Math.max(...inside.map((item) => item.high)), low: Math.min(...inside.map((item) => item.low)), close: inside[inside.length - 1].close, closed: false };
+}
+
+// A trade is taken when its entry candle closes, or not at all (2026-12-28). A setup whose entry candle closed
+// while a rule was still missing (e.g. no HTF direction yet) became READY hours or days later at the OLD entry
+// price, which nobody could get any more: 35 of 179 trades of the 2-year test, +12.3R on paper, −7.7R at the
+// price of that moment. Re-read with the candles of the entry's close, so an alert that is late only because
+// the server was down still goes out. lateReady: "allow" = the old behaviour (measurement).
+const LATE_READY_BLOCKER = "Giriş mumu kapandığında kurallar tamam değildi; fiyat kaçtı, kovalanmaz.";
+function readyAtItsEntry(context: MarketContext, settings: StrategyInput["settings"], anchor: AnchorCtx, setup: CrtSetup): boolean {
+  const index = setup.retestIndex;
+  if (typeof index !== "number" || !anchor.raid || settings.candle3Plus === "on") return true; // C3+ is measurement only
+  const c3 = candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf, isCryptoSymbol(context.symbol));
+  const at = c3 ? anchor.rangeCandles.findIndex((candle) => candle.time === c3.start) : -1;
+  const later = anchor.confirmCandles.length - 1 - index;
+  if (later <= 0) return true;
+  const confirm = anchor.confirmCandles.slice(0, index + 1);
+  const range = at < 0 || !c3 ? anchor.rangeCandles : [...anchor.rangeCandles.slice(0, at), formingCandle(anchor.rangeCandles[at], confirm, c3.start - c3.shift)];
+  const staleRaid = (settings.staleRaid ?? "hold") as StaleRaidMode;
+  const then = buildAnchorCtx(context, anchor.spec, settings.c3BeyondC2 === "invalidate", settings.t2Target !== "opposite", staleRaid, { range, confirm });
+  const now = anchor.confirmCandles[index].time + confirmDurationMs(anchor.spec.confirmTf);
+  return Boolean(then && buildAnchorSetup(contextAsOf(context, now), settings, then)?.readyEligible);
+}
+
 function signalFromAnchor(context: MarketContext, settings: StrategyInput["settings"], anchor: AnchorCtx): TradingSignal | undefined {
-  const setup = buildAnchorSetup(context, settings, anchor);
+  const read = buildAnchorSetup(context, settings, anchor);
+  const setup: CrtSetup | undefined = read?.readyEligible && settings.lateReady !== "allow" && !readyAtItsEntry(context, settings, anchor, read)
+    ? { ...read, readyEligible: false, lateReady: true, setupPhase: "model", blockers: [...read.blockers, LATE_READY_BLOCKER] }
+    : read;
   // Every anchor timeframe (4h/1d/1w) that produces a direction is surfaced — a directional
   // bias with a defined range is a live "raid bekleniyor" read, not noise. directionForAnchor
   // already returns undefined when no raid and no directional bias exist, so a pair with no
@@ -2267,16 +2325,10 @@ function openTradesAtFill(context: MarketContext, settings: StrategyInput["setti
     const from = Math.max(0, first - OPEN_TRADE_CONFIRM_HISTORY);
     for (let index = first; index < confirm.length && inCandle3(window, confirm[index].time) === "inside"; index += 1) {
       const now = confirm[index].time;
-      const closedBy = (candles: Candle[]) => candles.filter((_, i) => (candles[i + 1]?.time ?? Infinity) <= now);
-      const [daily, weekly, monthly] = [context.timeframes.daily, context.timeframes.weekly, context.timeframes.monthly].map(recent);
-      // The setup's own range candles come from the anchor below; these three only feed HTF direction and key levels.
-      const then: MarketContext = {
-        ...context,
-        timeframes: { ...context.timeframes, daily: closedBy(daily), weekly: closedBy(weekly), monthly: closedBy(monthly) },
-        dataConfidence: { ...context.dataConfidence, stale: false }
-      };
+      // The setup's own range candles come from the anchor below; these only feed HTF direction and key levels.
+      const then = contextAsOf(context, now + confirmDurationMs(spec.confirmTf));
       const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 === "invalidate", settings.t2Target !== "opposite", staleRaid, {
-        range: rangeThen, confirm: confirm.slice(from, index + 1)
+        range: [...range.slice(0, c3), formingCandle(range[c3], confirm.slice(first, index + 1), window.start - window.shift)], confirm: confirm.slice(from, index + 1)
       });
       if (!anchor) break;
       const setup = buildAnchorSetup(then, settings, anchor);

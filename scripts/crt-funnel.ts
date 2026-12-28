@@ -66,6 +66,7 @@ const settings: Record<string, string | number | boolean> = {
   anchor4h: option("anchor4h") ?? "off",
   ...(option("c3-beyond-c2") ? { c3BeyondC2: option("c3-beyond-c2")! } : {}),
   ...(option("entry-reclaim") ? { entryReclaim: option("entry-reclaim")! } : {}),
+  ...(option("late-ready") ? { lateReady: option("late-ready")! } : {}),
   ...(option("c3-first-quarter") ? { c3FirstQuarter: option("c3-first-quarter")! } : {}),
   ...(option("candle3-plus") ? { candle3Plus: option("candle3-plus")! } : {}),
   ...(option("stale-raid") ? { staleRaid: option("stale-raid")! } : {}),
@@ -346,8 +347,12 @@ async function main() {
   const mirror = option("mirror") === "on";
   const loadedMarkets = mirror ? rawMarkets.map(mirrorMarket) : rawMarkets;
   if (mirror) smtMarkets = smtMarkets.map(mirrorMarket);
-  const markets = nyClose ? loadedMarkets.map(rebuildDaily) : loadedMarkets;
+  const allMarkets = nyClose ? loadedMarkets.map(rebuildDaily) : loadedMarkets;
   if (nyClose) smtMarkets = smtMarkets.map(rebuildDaily);
+  // --part 2/5: scan only every 5th symbol (the others stay as SMT data), so a long test can run as parallel jobs.
+  const [part, parts] = (option("part") ?? "1/1").split("/").map(Number);
+  const markets = allMarkets.filter((_, index) => index % parts === part - 1);
+  smtMarkets = [...smtMarkets, ...allMarkets.filter((market) => !markets.includes(market))];
   const end = Math.max(...markets.map((market) => market.timeframes.m15.at(-1)?.time ?? 0)) + M15;
   const first = Math.min(...markets.map((market) => market.timeframes.m15[0]?.time ?? end));
   const start = Math.max(first, end - windowDays * DAY);

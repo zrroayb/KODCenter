@@ -1,7 +1,7 @@
-name: Late READY check
+name: Today's rules, measured and audited
 
-# Measurement only (2026-12-28): how many measured trades became READY long after their fill candle, and what
-# they pay at the price of that moment. "before" = the engine before the 27 Dec stop fix, same candles.
+# Measurement only: today's engine on saved candles, split into parallel parts; every trade is then checked by
+# trade-audit.ts, which imports nothing from the engine. No secrets, sends nothing.
 on:
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
@@ -14,25 +14,21 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { set: crypto, days: 1460, engine: now }
-          - { set: crypto, days: 1460, engine: before }
-          - { set: all, days: 700, engine: now }
-          - { set: fx, days: 1460, engine: now }
+        set: [crypto, all, fx]
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 100 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: "candles-${{ matrix.set }}", path: data, run-id: 52373227260, github-token: "${{ github.token }}" }
-      - if: matrix.engine == 'before'
-        run: git show 1101318:src/lib/strategies/crt/crt.strategy.ts > src/lib/strategies/crt/crt.strategy.ts
       - run: |
-          npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.days }} --every 1 --variant ${{ matrix.engine }} --out out.md > /dev/null
-          echo "=== ${{ matrix.set }}-${{ matrix.engine }}"; sed -n '/### İşlem listesi/,/^MFE/p' out.md
+          npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.set == 'all' && 700 || 1460 }} --every 1 --part ${{ matrix.part }}/5 --out out.md --trades trades.json > /dev/null
+          echo "=== ${{ matrix.set }}-${{ matrix.part }}"; sed -n '/### İşlem listesi/,/^MFE/p' out.md
+          echo "=== trades"; cat trades.json; echo
+          echo "=== audit"; npx tsx scripts/trade-audit.ts data/long.json out.md
