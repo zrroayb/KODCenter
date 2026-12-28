@@ -26,7 +26,9 @@ ya da tanım sahibine sorulmadan motora eklenmez (CLAUDE.md §6).
 ## 2. Zaman dilimi ve zaman
 - Range TF: 4H, 1D, 1W (başlangıç); ileri seviye 1M, 3M, 6M, 12M (#1, #2, #4).
 - Eşleşme (Model #1'in arandığı TF): **1M → 1D, 1W → 4H, 1D → 1H** (#1, #9).
-- 4H range'in onay TF'si **net değil**: genel hiyerarşide 1H ve 15m; "günlük / 4H / mikro range →
+- **Düzeltme (2026-12-28):** CİC #2 açıkça söylüyor: "4-hour CRT, 15-minute model number one"
+  (`crt_cic_secrets_of_time_2026-12.md`). CRT Secrets serisinin kendisinde
+  4H range'in onay TF'si **net değil**: genel hiyerarşide 1H ve 15m; "günlük / 4H / mikro range →
   15m veya 5m" ileri düzey mikro yapı için (#1, #4, #6, #7).
 - Zaman fiyattan önemli; mumun açılış zamanı, kapanış zamanı ve arası okunur (#1, #4).
 - Haftalık profil (#1): Pazartesi sahte high/low; Salı/Çarşamba haftanın gerçek high/low'u ve Model
@@ -111,7 +113,7 @@ diyor) · **Eksik** (kaynakta var, motorda yok).
 | Range fitil (wick) ile | Tahmin | Kaynak: net değil |
 | İki tarafı alan C2 CRT değil | Tahmin | Kaynak: bilmiyorum |
 | 1M → 1D, 1W → 4H, 1D → 1H | Kaynak (#1, #9) | |
-| 4H → 15m | Kaynakta belirsiz | 1H ve 15m geçiyor, 15m "ileri düzey mikro" (#1, #4, #6, #7). Telegram alarmı kapalı (sahibinin kararı, ölçümde −5.2R) |
+| 4H → 15m | Kaynak (CİC #2) | "4-hour CRT, 15-minute model number one". Canlıda kapalı: sahibinin kararı, ölçümde zarar (1 yıl kripto net −74.5R) |
 | Mum saatleri: FX/altın/NAS NY 17:00, kripto UTC | Tahmin | Kaynak: "Cuma 17:00", saat dilimi yok |
 | Key level zorunlu; C2'nin süpürdüğü uç key level'da | Kaynak (#5, #7) | |
 | Key level = önceki **3** D/W/M mumunun high/low'u | Kaynak + Tahmin | Kaynak "önceki gün/hafta/ay"; 3 sayısı bizim |
