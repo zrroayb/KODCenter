@@ -18,6 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
 import { isExtraCoin, loadExtraCoin, setExtraCoinPrice } from "./extraCoins";
+import { loadFxcmMarkets } from "./fxcmHistory";
 import { loadYahooLongMarket } from "./yahooLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
@@ -65,6 +66,7 @@ const settings: Record<string, string | number | boolean> = {
   anchor4h: option("anchor4h") ?? "off",
   ...(option("c3-beyond-c2") ? { c3BeyondC2: option("c3-beyond-c2")! } : {}),
   ...(option("entry-reclaim") ? { entryReclaim: option("entry-reclaim")! } : {}),
+  ...(option("c3-first-quarter") ? { c3FirstQuarter: option("c3-first-quarter")! } : {}),
   ...(option("candle3-plus") ? { candle3Plus: option("candle3-plus")! } : {}),
   ...(option("stale-raid") ? { staleRaid: option("stale-raid")! } : {}),
   ...(option("c3-open") ? { c3Open: option("c3-open")! } : {}),
@@ -201,7 +203,7 @@ function saveMarkets(path: string, markets: DemoMarket[]) {
   }
 }
 
-function loadSavedMarkets(path: string): DemoMarket[] {
+export function loadSavedMarkets(path: string): DemoMarket[] {
   const raw = readFileSync(path, "utf8");
   const rows = raw.trimStart().startsWith("[") ? JSON.parse(raw) as Array<DemoMarket & { m5IsM15?: boolean }> : raw.split("\n").filter(Boolean).map((line) => JSON.parse(line) as DemoMarket & { m5IsM15?: boolean });
   return rows.map(({ m5IsM15, ...market }) => (m5IsM15 ? { ...market, timeframes: { ...market.timeframes, m5: market.timeframes.m15 } } : market));
@@ -242,6 +244,12 @@ async function loadMarkets(): Promise<DemoMarket[]> {
       saveMarkets(option("save")!, markets);
       writeFileSync(smtSidecar(option("save")!), JSON.stringify(smtMarkets));
     }
+    return markets;
+  }
+  if (option("fxcm-long")) {
+    // FX pairs with years of real 15m candles (FXCM's open archive).
+    const markets = await loadFxcmMarkets(Number(option("fxcm-long")));
+    if (option("save")) saveMarkets(option("save")!, markets);
     return markets;
   }
   if (option("binance-long")) {

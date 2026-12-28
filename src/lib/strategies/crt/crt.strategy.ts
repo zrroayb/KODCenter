@@ -1074,6 +1074,14 @@ export function candle3Progress(window: Candle3Window, candleTime: number): numb
   return (candleTime + window.shift - window.start) / Math.max(window.end - window.start, 1);
 }
 
+// Measurement only (c3FirstQuarter: "skip", 2026-12-28, default off): Romeo CIC #4 "avoid trading the first third
+// or the first quarter of the candle and wait for a manipulation". When Candle 3's first quarter is over; an
+// FX/gold/NAS week trades five days, not seven. `open` = C3's first confirm candle.
+export function candle3QuarterEnd(window: Candle3Window, open: number, rangeTf: AnchorSpec["rangeTf"], crypto = false): number {
+  const length = rangeTf === "1w" && !crypto ? 5 * 24 * 60 * 60 * 1000 : window.end - window.start;
+  return open + length / 4;
+}
+
 export function inCandle3(window: Candle3Window, candleTime: number): "before" | "inside" | "after" {
   const t = candleTime + window.shift;
   return t < window.start ? "before" : t < window.end ? "inside" : "after";
@@ -1361,6 +1369,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const reclaimEdge = settings.entryReclaim === "inside" && anchor.raid?.direction === direction
     ? (direction === "short" ? anchor.range.high : anchor.range.low)
     : undefined;
+  // c3FirstQuarter "skip": the entry (a confirm candle's close) waits until C3's first quarter is over.
+  const quarterEnd = settings.c3FirstQuarter === "skip" && c3Own && c3FirstIndex >= 0
+    ? candle3QuarterEnd(c3Own, anchor.confirmCandles[c3FirstIndex].time, anchor.spec.rangeTf, isCryptoSymbol(context.symbol))
+    : undefined;
+  const confirmMs = timeframeToMs(anchor.spec.confirmTf);
+  const quarterOver = (index: number) => quarterEnd === undefined || anchor.confirmCandles[index].time + confirmMs >= quarterEnd;
+  const quarterFirstIndex = quarterEnd === undefined ? undefined : anchor.confirmCandles.findIndex((_, index) => index >= c3FirstIndex && quarterOver(index));
   const readEntry = (manipulation: CrtSetup["manipulation"]) => {
     const chochRead = chochForAnchor(anchor, direction, manipulation, buffer, chochOptions);
     const structuralShift = chochRead.structuralBreak ?? chochRead.confirmation;
@@ -1376,8 +1391,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
         && (direction === "short" ? candle.close < reclaimEdge : candle.close > reclaimEdge))
       : undefined;
     const reclaimedBy = (index: number) => reclaimIndex === undefined || (reclaimIndex >= 0 && reclaimIndex <= index);
-    const retestKnownIndex = choch && reclaimIndex !== -1
-      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1, (reclaimIndex ?? 0) - 1)
+    const retestKnownIndex = choch && reclaimIndex !== -1 && quarterFirstIndex !== -1
+      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1, (reclaimIndex ?? 0) - 1, (quarterFirstIndex ?? 0) - 1)
       : undefined;
     const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
       // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
@@ -1394,7 +1409,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // candle's close): the same close entry for a True MSS break too, not only Model #1.
     const entryA = settings.entryModel ?? "model1-close";
     const model1Entry = Boolean(((entryA === "model1-close" && choch?.kind === "model1") || (entryA === "break-close" && (choch?.kind === "model1" || choch?.kind === "mss"))) && c3 && chochCandle
-      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside" && reclaimedBy(choch!.candleIndex));
+      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside" && reclaimedBy(choch!.candleIndex) && quarterOver(choch!.candleIndex));
     const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
     const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
       ? undefined
