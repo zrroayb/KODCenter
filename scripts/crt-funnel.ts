@@ -158,6 +158,27 @@ function outcomeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number,
   return { status: "open", r: banked() + runner * Math.max(-1, (short ? entry - last.close : last.close - entry) / riskDistance) };
 }
 
+// The trade as a reader of the alert could take it (2026-12-28): a setup can become READY hours or days after
+// its fill candle (e.g. the HTF direction turns later). The measured entry was still the old fill price, which
+// nobody could get any more. Entry = the price when READY was first seen, same stop and targets; nothing left
+// (stop or T2 already passed) = no trade.
+export function outcomeWhenSeen(signal: TradingSignal, m15: Candle[], fillTime: number, seen: number): Outcome {
+  if (seen <= fillTime) return outcomeFromFill(signal, m15, fillTime, HOLD);
+  const { stopLoss, targets } = signal.plan;
+  const short = signal.direction === "short";
+  const price = m15.filter((candle) => candle.time < seen).at(-1)?.close;
+  const passed = (level: number) => typeof price === "number" && (short ? price <= level : price >= level);
+  if (typeof price !== "number" || passed(targets[1]) || !(short ? price < stopLoss : price > stopLoss)) return { status: "not-filled", r: 0 };
+  const since = m15.filter((candle) => candle.time >= fillTime && candle.time < seen);
+  if (since.some((candle) => (short ? candle.high >= stopLoss || candle.low <= targets[1] : candle.low <= stopLoss || candle.high >= targets[1]))) return { status: "not-filled", r: 0 };
+  const now: TradingSignal = {
+    ...signal,
+    plan: { ...signal.plan, entry: price, targets: passed(targets[0]) ? [targets[1], targets[1]] : targets, riskDistance: Math.abs(stopLoss - price) },
+    evidence: signal.evidence.map((item) => (item.id === "entry" ? { ...item, metadata: { ...item.metadata, atClose: true } } : item))
+  };
+  return outcomeFromFill(now, m15, seen, HOLD);
+}
+
 // Furthest the trade went in its favour (in R) before the ORIGINAL stop or the DOL was hit — tells
 // whether a closer exit would have paid where DOL+BE scratched or lost (measurement only).
 function mfeFromFill(signal: TradingSignal, m15: Candle[], fillTime: number, maxCandles: number): number {
@@ -408,7 +429,7 @@ async function main() {
   for (const [tf, item] of byTf) lines.push(`| ${tf} | ${item.total} | ${item.ready} |`);
 
   const market = (symbol: string) => markets.find((item) => item.symbol === symbol)!;
-  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome; withBe: Outcome; t2Only: Outcome };
+  type ReadyRow = { record: SetupRecord; fill: Outcome; replay: string; replayR: number; tags: Record<string, string>; fillTime: number; signal: TradingSignal; mfe: number; dolBe: Outcome; eqFull: Outcome; withBe: Outcome; t2Only: Outcome; seen: Outcome; lateHours: number };
   const readyRows: ReadyRow[] = [];
   for (const record of all.filter((item) => item.firstReady)) {
     const { signal, time, context } = record.firstReady!;
@@ -431,6 +452,7 @@ async function main() {
       withBe: outcomeFromFill(signal, m15, fillTime, HOLD, "eq-partial"),
       t2Only: outcomeFromFill(signal, m15, fillTime, HOLD, "t2-only"),
       mfe: mfeFromFill(signal, m15, fillTime, HOLD),
+      seen: outcomeWhenSeen(signal, m15, fillTime, time), lateHours: Math.max(0, (time - fillTime) / 3_600_000),
       tags: {
         "Varlık sınıfı": cluster,
         "Sembol": record.symbol,
@@ -486,11 +508,14 @@ async function main() {
       `| EQ'da tam çıkış | ${exitTotal((row) => row.eqFull).toFixed(2)} | ${(exitTotal((row) => row.eqFull) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.eqFull)} |`,
       `| EQ'da yarım + BE, kalan T2 (2026-12-07 → 12-16) | ${exitTotal((row) => row.withBe).toFixed(2)} | ${(exitTotal((row) => row.withBe) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.withBe)} |`,
       `| Kâr alma yok, BE yok (tamamı T2 ya da stop) | ${exitTotal((row) => row.t2Only).toFixed(2)} | ${(exitTotal((row) => row.t2Only) / readyRows.length).toFixed(2)} | ${exitLosing((row) => row.t2Only)} |`);
-    lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    lines.push("", "### İşlem listesi", "", "| Dolum UTC | Sembol | TF | Yön | Grade | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi (MFE) R | Geç (saat) | Görüldüğü andaki R |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of [...readyRows].sort((a, b) => a.fillTime - b.fillTime)) {
       const plan = row.signal.plan;
-      lines.push(`| ${new Date(row.fillTime).toISOString().slice(0, 16).replace("T", " ")} | ${row.record.symbol} | ${row.record.rangeTf}→${row.signal.crtAnchor?.confirmTf ?? "?"} | ${row.signal.direction} | ${row.signal.grade} | ${plan.entry} | ${plan.stopLoss} | ${plan.targets[0]} | ${plan.targets[1]} | ${plan.rr.toFixed(2)} | ${row.fill.status} | ${row.fill.r.toFixed(2)} | ${row.mfe.toFixed(2)} |`);
+      lines.push(`| ${new Date(row.fillTime).toISOString().slice(0, 16).replace("T", " ")} | ${row.record.symbol} | ${row.record.rangeTf}→${row.signal.crtAnchor?.confirmTf ?? "?"} | ${row.signal.direction} | ${row.signal.grade} | ${plan.entry} | ${plan.stopLoss} | ${plan.targets[0]} | ${plan.targets[1]} | ${plan.rr.toFixed(2)} | ${row.fill.status} | ${row.fill.r.toFixed(2)} | ${row.mfe.toFixed(2)} | ${row.lateHours.toFixed(1)} | ${row.seen.status === "not-filled" ? "alınamaz" : row.seen.r.toFixed(2)} |`);
     }
+    const late = readyRows.filter((row) => row.lateHours > 1);
+    const sumR = (rows: ReadyRow[], key: "fill" | "seen") => rows.reduce((sum, row) => sum + row[key].r, 0).toFixed(2);
+    lines.push("", `Geç görülen READY (dolumdan 1 saatten sonra): ${late.length} işlem; dolum fiyatından ${sumR(late, "fill")}R, görüldüğü andaki fiyattan ${sumR(late, "seen")}R (alınamaz ${late.filter((row) => row.seen.status === "not-filled").length}). Zamanında görülen: ${readyRows.length - late.length} işlem ${sumR(readyRows.filter((row) => row.lateHours <= 1), "fill")}R. Hepsi görüldüğü andaki fiyattan: ${sumR(readyRows, "seen")}R.`);
     const reachedOne = readyRows.filter((row) => row.mfe >= 1).length;
     lines.push("", `MFE: ${readyRows.length} işlemin ${reachedOne}'i en az +1R gördü; ${readyRows.filter((row) => row.fill.status === "stopped" && row.mfe >= 0.5).length} stop olan işlem önce en az +0.5R gördü.`);
     if (readyRows.length < 30) lines.push("", `> Örnek küçük (${readyRows.length} READY < 30): bu kırılımlar karar için yeterli DEĞİL.`);
@@ -569,7 +594,7 @@ async function main() {
     const filledR = (outcome: Outcome) => Number(outcome.r.toFixed(3));
     writeFileSync(option("trades")!, JSON.stringify({ variant, start, end, trades: readyRows.filter((row) => row.fill.status !== "not-filled").map((row) => ({
       time: row.fillTime, symbol: row.record.symbol, cluster: row.tags["Varlık sınıfı"], rangeTf: row.record.rangeTf, direction: row.signal.direction,
-      r: filledR(row.fill), eqFull: filledR(row.eqFull), withBe: filledR(row.withBe), dolBe: filledR(row.dolBe), t2Only: filledR(row.t2Only)
+      r: filledR(row.fill), seenR: row.seen.status === "not-filled" ? null : filledR(row.seen), lateHours: Number(row.lateHours.toFixed(2)), eqFull: filledR(row.eqFull), withBe: filledR(row.withBe), dolBe: filledR(row.dolBe), t2Only: filledR(row.t2Only)
     })) }));
   }
   if (option("json")) {

@@ -1,0 +1,38 @@
+name: Late READY check
+
+# Measurement only (2026-12-28): how many measured trades became READY long after their fill candle, and what
+# they pay at the price of that moment. "before" = the engine before the 27 Dec stop fix, same candles.
+on:
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/workflows/late-ready.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: crypto, days: 1460, engine: now }
+          - { set: crypto, days: 1460, engine: before }
+          - { set: all, days: 700, engine: now }
+          - { set: fx, days: 1460, engine: now }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 100 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: "candles-${{ matrix.set }}", path: data, run-id: 52373227260, github-token: "${{ github.token }}" }
+      - if: matrix.engine == 'before'
+        run: git show 1101318:src/lib/strategies/crt/crt.strategy.ts > src/lib/strategies/crt/crt.strategy.ts
+      - run: |
+          npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.days }} --every 1 --variant ${{ matrix.engine }} --out out.md > /dev/null
+          echo "=== ${{ matrix.set }}-${{ matrix.engine }}"; sed -n '/### İşlem listesi/,/^MFE/p' out.md
