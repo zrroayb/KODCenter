@@ -1,43 +1,38 @@
 name: Trade audit (independent)
 
-# Checks every backtest trade with code that imports nothing from the engine. No secrets, sends nothing.
-# Reuses the FX/gold/NAS candles that a "CRT rules per asset class" run saved (kept 3 days).
+# Checks every measured trade with code that imports nothing from the engine. No secrets, sends nothing.
+# Reads the candles and the trades of today's rules (V3) that a "CRT rules per asset class" run saved
+# (candles are kept 3 days).
 on:
   workflow_dispatch:
     inputs:
-      run_id: { description: "Run that holds candles-all", required: true }
+      run_id: { description: "Run that holds candles-* and trades-*-V3", required: true }
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
-    paths: [scripts/trade-audit.ts, scripts/audit-trades.json, .github/workflows/trade-audit.yml, .github/engine-at, scripts/engine-at.ts]
+    paths: [scripts/trade-audit.ts, .github/workflows/trade-audit.yml]
 
 permissions:
   contents: read
   actions: read
 
+env:
+  RUN: ${{ inputs.run_id || '52373227260' }}
+
 jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { set: [all, crypto, fx] }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 20 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with:
-          name: candles-all
-          path: data
-          run-id: ${{ inputs.run_id || '51167988033' }}
-          github-token: ${{ github.token }}
+        with: { name: "candles-${{ matrix.set }}", path: data, run-id: "${{ env.RUN }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
-        with:
-          pattern: "trades-*-V4[34]"
-          path: trades
-          run-id: ${{ inputs.run_id || '51167988033' }}
-          github-token: ${{ github.token }}
-      - name: Trades of the market-direction variants (source of src/data/backtestTrades.json)
-        run: for d in trades/*/; do echo "=== $d"; cat "$d"*.md; done
-      - run: npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: npm ci
-      - name: What the engine reads at the named moments
-        run: npx tsx scripts/engine-at.ts $(cat .github/engine-at)
+        with: { name: "trades-${{ matrix.set }}-V3", path: trades, run-id: "${{ env.RUN }}", github-token: "${{ github.token }}" }
+      - run: |
+          echo "=== ${{ matrix.set }}"
+          npx --yes tsx@4.19.2 scripts/trade-audit.ts data/long.json trades/V3.md | tee -a "$GITHUB_STEP_SUMMARY"
