@@ -803,10 +803,11 @@
   "currentStage": "ready",
   "lastSeenAt": 1798178635396,
   "result": {
-   "status": "open",
-   "r": -0.05674633321013755,
-   "mfeR": 0.43448899656218504,
-   "checkedAt": 1798420162154
+   "status": "tp2",
+   "r": 0.9455045905182565,
+   "mfeR": 1.6927553288788317,
+   "closedAt": 1798441200000,
+   "checkedAt": 1798445440928
   }
  },
  {
@@ -911,9 +912,9 @@
   "lastSeenAt": 1798207737487,
   "result": {
    "status": "open",
-   "r": 0.3754156035079999,
-   "mfeR": 1.0620159178086797,
-   "checkedAt": 1798420162156
+   "r": 1.6441090589567258,
+   "mfeR": 1.8372098210513839,
+   "checkedAt": 1798445440930
   }
  },
  {
@@ -976,5 +977,89 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1798329268653
+ },
+ {
+  "dedupeKey": "manage-t1|ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-25T05:00",
+  "setupKey": "crt|AUDUSD|short|1d|standard|0.65266|0.64830|740:0.65385",
+  "signalId": "AUDUSD-short-1798434000000-crt-1d",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 90,
+  "sentAt": 1798438138583,
+  "createdAt": 1798438135187,
+  "entry": 0.6518055200576782,
+  "stopLoss": 0.6540512110710144,
+  "targets": [
+   0.650477260351181,
+   0.6488871574401855
+  ],
+  "rr": 1.1377128127396907,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "t1",
+  "realizedR": 0.3,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1798438138583
+ },
+ {
+  "dedupeKey": "manage-close|ready-alert-v6|crt|AUDUSD|short|1d|c3:2026-12-25T05:00",
+  "setupKey": "crt|AUDUSD|short|1d|standard|0.65266|0.64830|739:0.65385",
+  "signalId": "AUDUSD-short-1798437600000-crt-1d",
+  "symbol": "AUDUSD",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 90,
+  "sentAt": 1798442306888,
+  "createdAt": 1798442302981,
+  "entry": 0.6518055200576782,
+  "stopLoss": 0.6540512110710144,
+  "targets": [
+   0.650477260351181,
+   0.6488871574401855
+  ],
+  "rr": 1.1377128127396907,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "t2",
+  "realizedR": 0.95,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "entryType": "B",
+  "exitModel": "eq-partial",
+  "currentStage": "ready",
+  "lastSeenAt": 1798442306888
+ },
+ {
+  "dedupeKey": "manage-t1|ready-alert-v6|crt|BNBUSD|short|1d|c3:2026-12-25T00:00",
+  "signalId": "manage|ready-alert-v6|crt|BNBUSD|short|1d|c3:2026-12-25T00:00",
+  "symbol": "BNBUSD",
+  "direction": "short",
+  "grade": "A",
+  "score": 88,
+  "sentAt": 1798443206682,
+  "createdAt": 1798207737487,
+  "entry": 468.19000244140625,
+  "stopLoss": 477.2200012207031,
+  "targets": [
+   452.7873992919922,
+   441.2015380859375
+  ],
+  "rr": 2.356800301250908,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "t1",
+  "realizedR": 0.85,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798443206682
  }
 ]
