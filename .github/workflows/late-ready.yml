@@ -2,6 +2,8 @@ name: Today's rules, measured and audited
 
 # Measurement only: today's engine on saved candles, split into parallel parts; every trade is then checked by
 # trade-audit.ts, which imports nothing from the engine. No secrets, sends nothing.
+# variant: V3 = today's live rules; every other one turns ONE live rule back, to re-check the decisions that
+# were measured before the late-READY fix (2026-12-28).
 on:
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
@@ -18,7 +20,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [crypto, all, fx]
+        set: [crypto, all]
+        variant:
+          - { id: V44-karsi-trend-serbest, args: "--market-trend off" }
+          - { id: V19-C3-C2yi-asarsa-gecersiz, args: "--c3-beyond-c2 invalidate" }
+          - { id: V21-C3-acilis-filtresi-yok, args: "--c3-open off" }
+          - { id: V32-eski-raid-birakilir, args: "--stale-raid yield" }
+          - { id: V29-T2-karsi-uc, args: "--t2-target opposite" }
+          - { id: V26-eski-key-level, args: "--key-level-source htf" }
         part: [1, 2, 3, 4, 5] # every 5th symbol
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +37,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "candles-${{ matrix.set }}", path: data, run-id: 52373227260, github-token: "${{ github.token }}" }
       - run: |
-          npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.set == 'all' && 700 || 1460 }} --every 1 --part ${{ matrix.part }}/5 --out out.md --trades trades.json > /dev/null
-          echo "=== ${{ matrix.set }}-${{ matrix.part }}"; sed -n '/### İşlem listesi/,/^MFE/p' out.md
+          npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.set == 'all' && 700 || 1460 }} --every 1 --part ${{ matrix.part }}/5 ${{ matrix.variant.args }} --out out.md --trades trades.json > /dev/null
+          echo "=== ${{ matrix.set }}-${{ matrix.part }}-${{ matrix.variant.id }}"; sed -n '/### İşlem listesi/,/^MFE/p' out.md
           echo "=== trades"; cat trades.json; echo
-          echo "=== audit"; npx tsx scripts/trade-audit.ts data/long.json out.md
