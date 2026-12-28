@@ -26,8 +26,9 @@ function bucket(t: number, tf: string, crypto: boolean): number | null {
   const at = crypto ? { day: Math.floor(t / D) * D, hour: 0 } : nyParts(t);
   const dow = new Date(at.day).getUTCDay();
   if (tf === "1d") return !crypto && (dow === 0 || dow === 6) ? null : at.day;
-  const trade = !crypto && at.hour >= 17 ? at.day + D : at.day; // week and month: the 17:00 New York session
-  if (tf === "1M") { const d = new Date(trade); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
+  const trade = !crypto && at.hour >= 17 ? at.day + D : at.day; // week: the 17:00 New York session
+  // Month: made of the 00:00 New York days the owner chose (2026-12-13), so it turns at midnight too.
+  if (tf === "1M") { const d = new Date(at.day); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
   return trade - ((new Date(trade).getUTCDay() + 6) % 7) * D;
 }
 function build(h1: Bar[], tf: string, crypto: boolean): Array<Bar & { from: number }> {
@@ -105,7 +106,8 @@ for (const trade of trades) {
   const life = bars.slice(bars.findIndex((b) => b.t >= c2.from), at + 1);
   const extreme = long ? Math.min(...life.map((b) => b.l)) : Math.max(...life.map((b) => b.h));
   check(CHECKS[5], (extreme - stop) * s >= -tol, `uç ${extreme}`);
-  const atExtreme = life.reduce((best, b, i) => ((long ? b.l <= life[best].l : b.h >= life[best].h) ? i : best), 0);
+  // Equal extremes: the first one made it (a later candle that only touches the same price goes no further).
+  const atExtreme = life.reduce((best, b, i) => ((long ? b.l < life[best].l : b.h > life[best].h) ? i : best), 0);
   const body = long ? Math.max(life[atExtreme].o, life[atExtreme].c) : Math.min(life[atExtreme].o, life[atExtreme].c);
   if (tf === "1d") check(CHECKS[6], life.slice(atExtreme + 1).some((b) => (b.c - body) * s > 0), "kırılım yok");
   if (options.length) {

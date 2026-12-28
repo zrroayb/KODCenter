@@ -17,7 +17,7 @@ permissions:
   actions: read
 
 env:
-  DUMP: ${{ inputs.dump || '2026-04-29T11:00 AUDUSD,2026-12-21T16:00 USDCHF,2023-10-05T04:00 AUDUSD' }} # candles of failing trades to print
+  DUMP: ${{ inputs.dump }} # candles of failing trades to print
   RUN: ${{ inputs.run_id || '52373227260' }}
 
 jobs:
