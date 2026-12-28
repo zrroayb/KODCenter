@@ -8,7 +8,9 @@ import { legacyReadyTelegramDedupeKey, readyTelegramDedupeKey } from "./alertPay
 
 export type SentAlertState = Record<string, number>;
 
-export const SENT_ALERT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+// 7 days until 2026-12-28: AUDUSD's stop message of 21 Dec was forgotten after a week and sent again. A
+// monthly trade can live for months, so keys are kept long enough to outlast any trade.
+export const SENT_ALERT_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
 
 export function parseSentAlertState(raw: string | undefined, now = Date.now()): SentAlertState {
   if (!raw) return {};
