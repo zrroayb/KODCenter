@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         set: [crypto, all, fx]
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5] # every 5th symbol
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
