@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id: { description: "Run that holds candles-* and trades-*-V3", required: true }
+      dump: { description: "Failing trades to print candle by candle (2026-04-29T11:00 AUDUSD,…)", required: false }
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
     paths: [scripts/trade-audit.ts, .github/workflows/trade-audit.yml]
@@ -16,6 +17,7 @@ permissions:
   actions: read
 
 env:
+  DUMP: ${{ inputs.dump || '2026-04-29T11:00 AUDUSD,2026-12-21T16:00 USDCHF,2023-10-05T04:00 AUDUSD' }} # candles of failing trades to print
   RUN: ${{ inputs.run_id || '52373227260' }}
 
 jobs:
