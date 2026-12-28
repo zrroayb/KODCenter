@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadHyperliquidMarket, parseHyperliquidCandles } from "../lib/data/hyperliquidProvider";
 import { loadYahooMarketBatch } from "../lib/data/yahooProvider";
 
@@ -44,5 +44,14 @@ describe("Hyperliquid candles (HYPE, VVV)", () => {
     expect(result.markets).toHaveLength(0);
     expect(result.errors).toHaveLength(1);
     expect(urls.every((url) => url.includes("hyperliquid"))).toBe(true);
+  });
+
+  it("waits seconds, not milliseconds, when Hyperliquid says too many requests", async () => {
+    const waits: number[] = [];
+    const spy = vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms: number) => { waits.push(ms); queueMicrotask(run); return 0; }) as never);
+    const fetcher = (async () => new Response("", { status: 429 })) as typeof fetch;
+    await expect(loadHyperliquidMarket("VVVUSD", "Venice", undefined, { fetcher, retryAttempts: 3 })).rejects.toThrow("HTTP 429");
+    spy.mockRestore();
+    expect(new Set(waits)).toEqual(new Set([4_000, 8_000]));
   });
 });

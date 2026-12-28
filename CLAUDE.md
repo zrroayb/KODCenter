@@ -552,3 +552,5 @@ Rules:
 - 2026-12-28 — Romeo'nun CİC (#1–#5) ve Secrets of Time (#1–#8) serileri okundu (sahibinin gönderdiği listeler): `knowledge/strategies/crt_cic_secrets_of_time_2026-12.md` (motorla karşılaştırma tablosu). Düzeltme: 4H → 15m eşleşmesi kaynakta VAR (CİC #2); 4H canlıda yalnız ölçüm sonucu yüzünden kapalı. `crt_secrets_rules.md` ve Gemini timeframe-pairing kaydı düzeltildi. İki aday (sahibine soruldu, ölçülmedi): yalnız 9:00 NY 4H mumu, C3'ün ilk çeyreğinde giriş yok. Motor DEĞİŞMEDİ → arşiv aynı.
 
 - 2026-12-28 — Alarm defterinin sunucu satırı artık taramada atlanan coinin adını ve hatasını da yazar (`scanResultText`; önce yalnız "HATA var" diyordu). Motor değişmedi.
+
+- 2026-12-28 — VVV/HYPE bazı canlı taramalarda atlanıyordu (Hyperliquid HTTP 429, istek sınırı): 350 ms sonra vazgeçiliyordu; artık 429 gelince 4 sn, sonra 8 sn beklenip yeniden deneniyor. Motor değişmedi → Gemini/arşiv aynı. `hyperliquidProvider.test.ts`. 459 test + 1 atlanan.
