@@ -6,8 +6,8 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: kripto Binance (HYPE/VVV Hyperliquid), diğerleri Yahoo.
 
-**Sunucu (2026-12-28 19:38 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 19 dk açık · ayarlar tam
-> Son tarama: 15 piyasa · READY 0 · WATCH 13 · çıkış uyarısı 0 · bu taramada gönderilen 0 · HATA var: VVVUSD: Hyperliquid VVV 1d: HTTP 429
+**Sunucu (2026-12-28 19:43 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 24 dk açık · ayarlar tam
+> Son tarama: 16 piyasa · READY 0 · WATCH 13 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
