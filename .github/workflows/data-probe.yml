@@ -1,0 +1,23 @@
+name: Data source probe
+
+# Temporary (2026-12-28): which open sources give years of FX / gold / Nasdaq 15m candles? Reads only.
+on:
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/workflows/data-probe.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for y in 2016 2018 2019 2020 2021 2022 2023 2024 2025 2026; do for i in EURUSD USDJPY XAUUSD NAS100; do
+            for tf in m1 H1; do u="https://candledata.fxcorporate.com/$tf/$i/$y"; [ $tf = m1 ] && u="$u/10"; curl -s -m 15 -o f.gz -w "%{http_code} %{size_download} $u\n" "$u.csv.gz"; done; done; done
+          curl -s -m 15 -o f.gz https://candledata.fxcorporate.com/m1/EURUSD/2019/1.csv.gz; zcat f.gz | head -4
+          echo "--- histdata"; curl -s -m 15 https://www.histdata.com/robots.txt | head -20
+          for i in eurusd xauusd nsxusd; do curl -s -m 20 -o p.html -w "%{http_code} $i\n" "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/$i/2024"; grep -o 'id="tk"[^>]*' p.html | cut -c1-20; done
+          sed 's/<[^>]*>//g' p.html | grep -i -E "automat|robot|script|terms|free" | head
