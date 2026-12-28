@@ -121,8 +121,10 @@ function scanResultText(raw: string): string {
   const num = (key: string) => raw.match(new RegExp(`"${key}":(\\d+)`))?.[1];
   if (!num("markets")) return raw.replace(/\n/g, " ").slice(0, 200);
   const errorsEmpty = /"errors":\[\]/.test(raw);
+  // Which coin was skipped and why; the server cuts the line at 300 characters, so the end may be missing.
+  const failed = raw.match(/"errors":\[(.+)$/)?.[1].split(/"\]|\],"alerts"/)[0].replace(/"/g, "").slice(0, 200);
   const sent = (raw.match(/"status":"sent"/g) ?? []).length;
-  return `${num("markets")} piyasa · READY ${num("ready") ?? 0} · WATCH ${num("watch") ?? 0} · çıkış uyarısı ${num("exitWarnings") ?? 0} · bu taramada gönderilen ${sent} · ${errorsEmpty ? "hata yok" : "HATA var"}`;
+  return `${num("markets")} piyasa · READY ${num("ready") ?? 0} · WATCH ${num("watch") ?? 0} · çıkış uyarısı ${num("exitWarnings") ?? 0} · bu taramada gönderilen ${sent} · ${errorsEmpty ? "hata yok" : `HATA var${failed ? `: ${failed}` : ""}`}`;
 }
 
 // Missed-alert check (2026-12-07, after the NAS100 weekly READY was never sent): replay the CURRENT
