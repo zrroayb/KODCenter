@@ -226,7 +226,10 @@ export function buildTelegramExitAlertPayload(signal: TradingSignal): TelegramRe
 // heads-up went out 3 days after its READY, 2026-12-10).
 export function buildTelegramCrtAlertPayload(signal: TradingSignal): TelegramReadyAlertPayload | undefined {
   const anchor = signal.crtAnchor;
-  if (!anchor?.crtFormed || signal.outcome?.entryTouched) return undefined;
+  if (!anchor?.crtFormed || signal.stage === "missed") return undefined;
+  // Too late only once a CONFIRMED entry filled. An unconfirmed plan's level is hypothetical: price
+  // touching it silenced the ETHUSD and NAS100 weekly heads-ups on 2026-12-28.
+  if (signal.outcome?.entryTouched && signal.plan.entryStatus === "confirmed") return undefined;
   const ready = buildTelegramReadyAlertPayload(signal);
   const side = signal.direction === "short" ? "tepesini" : "dibini";
   return {

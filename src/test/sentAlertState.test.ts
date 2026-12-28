@@ -27,7 +27,7 @@ describe("seed sent-alert memory from the public alert ledger", () => {
     const state: Record<string, number> = { kept: now - 1000 };
     const added = seedSentStateFromLedger(state, [
       { dedupeKey: "ready-alert-v5|NAS100|short|1w|27137|25027.5", sentAt: now - 3600000 },
-      { dedupeKey: "old", sentAt: now - 8 * 24 * 3600000 },
+      { dedupeKey: "old", sentAt: now - SENT_ALERT_RETENTION_MS - 1 },
       { dedupeKey: "kept", sentAt: now - 5000 },
       { nothing: true }
     ], now);
@@ -35,6 +35,11 @@ describe("seed sent-alert memory from the public alert ledger", () => {
     expect(state["ready-alert-v5|NAS100|short|1w|27137|25027.5"]).toBe(now - 3600000);
     expect(state.old).toBeUndefined();
     expect(state.kept).toBe(now - 1000);
+  });
+  it("still knows a stop message a week later (AUDUSD, 21 Dec sent again on 28 Dec 2026)", () => {
+    const state: Record<string, number> = {};
+    seedSentStateFromLedger(state, [{ dedupeKey: "manage-close|x", sentAt: now - 7 * 24 * 3600000 - 1 }], now);
+    expect(state["manage-close|x"]).toBeDefined();
   });
   it("ignores a ledger that is not a list", () => {
     expect(seedSentStateFromLedger({}, { alerts: [] }, now)).toBe(0);

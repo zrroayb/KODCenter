@@ -1951,6 +1951,30 @@ function m15StartIndex(context: MarketContext, anchor: AnchorCtx, setup: CrtSetu
   });
 }
 
+// The 15m history is short (days) while a 1M/1W entry can be weeks old. A fill older than it was read as
+// "not triggered", so a stop hit before the first 15m candle was never seen (ZECUSD 1M long, 2026-12-26: a
+// "CRT oluştu" went out with a stop broken on 14 Dec). The gap is filled with closed confirmation candles.
+export function executionCandlesSince(m15: Candle[], confirm: Candle[], start: number): { candles: Candle[]; added: number } {
+  const first = m15[0]?.time;
+  if (typeof first !== "number" || start >= first) return { candles: m15, added: 0 };
+  const gap = confirm.filter((candle) => candle.closed !== false && candle.time >= start && candle.time < first);
+  return { candles: [...gap, ...m15], added: gap.length };
+}
+
+function outcomeForSetup(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup): SignalOutcome {
+  const m15 = context.timeframes.m15;
+  const duration = confirmDurationMs(anchor.spec.confirmTf);
+  const fill = typeof setup.retestIndex === "number" ? anchor.liveConfirmCandles[setup.retestIndex]?.time : undefined;
+  if (setup.plan.entryStatus !== "confirmed" || typeof fill !== "number") return evaluateSignalOutcome(context, setup.direction, setup.plan, m15StartIndex(context, anchor, setup));
+  const { candles, added } = executionCandlesSince(m15, anchor.confirmCandles, fill + (setup.entryAtClose ? duration : 0));
+  if (!added) return evaluateSignalOutcome(context, setup.direction, setup.plan, m15StartIndex(context, anchor, setup));
+  const outcome = evaluateSignalOutcome({ ...context, timeframes: { ...context.timeframes, m15: candles } }, setup.direction, setup.plan, 0);
+  // Back to positions on the 15m series; a candle before it gets a negative one, so the entry window ages right.
+  const onM15 = (index: number | undefined) => typeof index !== "number" ? undefined
+    : index >= added ? index - added : Math.round((candles[index].time - m15[0].time) / (15 * 60 * 1000));
+  return { ...outcome, entryCandleIndex: onM15(outcome.entryCandleIndex), exitCandleIndex: onM15(outcome.exitCandleIndex) };
+}
+
 function lifecycle(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup, readyCandidate: boolean): { stage: TradingSignal["stage"]; outcome: SignalOutcome; actionWindow: SignalActionWindow } {
   if (setup.plan.entryStatus !== "fallback" && !isCrtPlanGeometryValid(setup.direction, setup.plan)) {
     const outcome: SignalOutcome = {
@@ -1996,7 +2020,7 @@ function lifecycle(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup, r
     };
     return { stage: "missed", outcome, actionWindow: buildActionWindow(context, setup.plan, outcome, "missed") };
   }
-  const outcome = evaluateSignalOutcome(context, setup.direction, setup.plan, m15StartIndex(context, anchor, setup));
+  const outcome = outcomeForSetup(context, anchor, setup);
   // Only a confirmed entry can be stopped out; a hypothetical fallback entry running through
   // history must not kill a setup that is still waiting for its ChoCH confirmation.
   if (setup.plan.entryStatus === "confirmed" && outcome.status === "stopped") {
@@ -2242,7 +2266,7 @@ function openTradesAtFill(context: MarketContext, settings: StrategyInput["setti
       if (!anchor) break;
       const setup = buildAnchorSetup(then, settings, anchor);
       if (!setup?.readyEligible || typeof setup.retestIndex !== "number") continue;
-      const outcome = evaluateSignalOutcome(context, setup.direction, setup.plan, m15StartIndex(context, anchor, setup));
+      const outcome = outcomeForSetup(context, anchor, setup);
       const signal = outcome.status === "open" ? signalFromAnchor(then, settings, anchor) : undefined;
       if (signal) {
         const warning = crtTargetInvalidation({ candles: confirm, direction: setup.direction, entryIndex: from + setup.retestIndex, smtDivergences: context.smtDivergences });

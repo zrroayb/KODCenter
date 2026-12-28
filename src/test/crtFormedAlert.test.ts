@@ -34,6 +34,13 @@ describe("CRT formed heads-up", () => {
     expect(buildTelegramCrtAlertPayload(signal)).toBeUndefined();
   });
 
+  it("still goes out when price only touched an unconfirmed level (ETHUSD/NAS100 1W, 28 Dec 2026)", () => {
+    const signal = shortSignal();
+    const pending: TradingSignal = { ...signal, stage: "watch", plan: { ...signal.plan, entryStatus: "pending" } };
+    expect(buildTelegramCrtAlertPayload(pending)?.alertKind).toBe("crt");
+    expect(buildTelegramCrtAlertPayload({ ...pending, stage: "missed" })).toBeUndefined();
+  });
+
   it("no heads-up when the CRT is not formed", () => {
     const signal = shortSignal();
     expect(buildTelegramCrtAlertPayload({ ...signal, crtAnchor: { ...signal.crtAnchor!, crtFormed: false } })).toBeUndefined();
