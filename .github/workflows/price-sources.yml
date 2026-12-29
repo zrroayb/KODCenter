@@ -1,31 +1,25 @@
 name: Which FX price source?
 
-# Measurement only (2026-12-29): Yahoo against FXCM, Dukascopy and the free live sources; EURGBP on older years.
+# Measurement only (2026-12-29): Yahoo against FXCM, Twelve Data (public demo key) and the free live sources; EURGBP on older years.
 # No secrets, sends nothing.
 on:
   push:
     branches: [claude/eur-usd-trading-hpxmxn]
-    paths: [.github/workflows/price-sources.yml, scripts/price-sources.ts, scripts/dukascopy_h1.py]
+    paths: [.github/workflows/price-sources.yml, scripts/price-sources.ts]
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   candles:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/cache/restore@v4
-        with: { path: duka-cache, key: "duka-${{ github.run_id }}", restore-keys: duka- }
-      - run: mkdir -p data && timeout 80m python3 -I scripts/dukascopy_h1.py data/duka-h1.json duka-cache 40 EURUSD GBPUSD USDJPY AUDUSD USDCHF EURGBP
-      - if: always()
-        uses: actions/cache/save@v4
-        with: { path: duka-cache, key: "duka-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - run: mkdir -p data
       - run: npx tsx scripts/price-sources.ts save data
       - run: npx tsx scripts/price-sources.ts live data | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -37,7 +31,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       matrix:
-        source: [yahoo, fxcm, duka]
+        source: [yahoo, fxcm, twelve]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,27 +41,15 @@ jobs:
         with: { name: sources, path: data }
       - run: |
           mkdir -p out
-          for part in 1 2 3 4 5 6; do
-            npx tsx scripts/crt-funnel.ts --input data/${{ matrix.source }}.json --days 660 --every 1 --part $part/6 --trades out/${{ matrix.source }}-$part.json > /dev/null &
+          n=${{ matrix.source == 'twelve' && 2 || 6 }}
+          for part in $(seq $n); do
+            npx tsx scripts/crt-funnel.ts --input data/${{ matrix.source }}.json --days 660 --every 1 --part $part/$n --trades out/${{ matrix.source }}-$part.json > /dev/null &
             if [ $((part % 3)) = 0 ]; then wait; fi
           done
-          test "$(ls out | wc -l)" = 6
+          wait
+          test "$(ls out | wc -l)" = $n
       - uses: actions/upload-artifact@v4
         with: { name: "psrc-${{ matrix.source }}", path: out, retention-days: 30 }
-
-  # The old years were measured in run 52566008925 (same code and rules); only the table is made here.
-  quick:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with: { pattern: "psrc-old*", path: trades, merge-multiple: true, run-id: 52566008925, github-token: "${{ github.token }}" }
-      - run: test "$(ls trades | wc -l)" = 12 && npx tsx scripts/price-sources.ts old data trades | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: mkdir -p data && npx tsx scripts/price-sources.ts save data && npx tsx scripts/price-sources.ts live data | tee -a "$GITHUB_STEP_SUMMARY"
 
   report:
     needs: source-trades
