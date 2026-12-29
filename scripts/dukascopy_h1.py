@@ -11,7 +11,7 @@ stamps = [((now.year * 12 + now.month - 1 - k) // 12, (now.year * 12 + now.month
 def load(job):
     pair, year, month, side = job
     url = f"https://datafeed.dukascopy.com/datafeed/{pair}/{year}/{month:02d}/{side}_candles_hour_1.bi5"
-    for attempt in range(1, 9):
+    for attempt in range(1, 16):
         try:
             raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read()
             break
@@ -21,7 +21,7 @@ def load(job):
             problem = error
         except Exception as error:
             problem = error
-        time.sleep(3 * attempt)
+        time.sleep(min(30, 4 * attempt))  # the archive answers 503 when asked too fast
     else:
         raise SystemExit(f"{url}: {problem}")
     start = int(datetime(year, month + 1, 1, tzinfo=timezone.utc).timestamp())
@@ -33,7 +33,7 @@ def load(job):
     return job, rows
 
 jobs = [(pair, year, month, side) for pair in pairs for year, month in stamps for side in ("BID", "ASK")]
-with ThreadPoolExecutor(3) as pool:
+with ThreadPoolExecutor(2) as pool:
     done = dict(pool.map(load, jobs))
 result = {}
 for pair in pairs:
