@@ -6,28 +6,12 @@
 // of R per trade (resampling whole weeks: coins move together) stays above zero. The owner decides.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { SegmentRun, SegmentTrade } from "./segmentStats";
+import { interval, type SegmentRun, type SegmentTrade } from "./segmentStats";
 
 const dir = process.argv[2] ?? ".";
 const runs = readdirSync(dir).filter((name) => name.endsWith(".trades.json")).map((name) => ({ name, ...(JSON.parse(readFileSync(join(dir, name), "utf8")) as SegmentRun) }));
-const WEEK = 7 * 86_400_000;
 const total = (rows: SegmentTrade[]) => rows.reduce((sum, row) => sum + row.r, 0);
 const f = (value: number, digits = 1) => `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
-
-function interval(rows: SegmentTrade[]): [number, number] {
-  const weeks = [...rows.reduce((map, row) => {
-    const key = Math.floor(row.time / WEEK);
-    return map.set(key, [...(map.get(key) ?? []), row]);
-  }, new Map<number, SegmentTrade[]>()).values()].map((week) => [total(week), week.length]);
-  let seed = 7;
-  const random = () => { seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648; return seed / 2_147_483_648; };
-  const means = Array.from({ length: 4000 }, () => {
-    let r = 0; let n = 0;
-    for (let index = 0; index < weeks.length; index += 1) { const week = weeks[Math.floor(random() * weeks.length)]; r += week[0]; n += week[1]; }
-    return r / n;
-  }).sort((a, b) => a - b);
-  return [means[100], means[3899]];
-}
 
 function line(name: string, rows: SegmentTrade[]) {
   if (!rows.length) return `| ${name} | 0 | | | | | |`;

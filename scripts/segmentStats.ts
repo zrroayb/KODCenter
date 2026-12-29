@@ -43,3 +43,19 @@ export function compare(base: Row[], other: Row[], start: number, end: number): 
   const verdict: Verdict = Math.min(base.length, other.length) < MIN_TRADES ? "az işlem" : !passes ? "geçmedi" : t >= MIN_T ? "aday" : "belirsiz";
   return { n: other.length, total, avg, diff, periodsBetter, t, verdict };
 }
+
+// 95% interval of R per trade, resampling whole weeks (trades of one week move together).
+export function interval(rows: Row[]): [number, number] {
+  const weeks = [...rows.reduce((map, row) => {
+    const key = Math.floor(row.time / (7 * 86_400_000));
+    return map.set(key, [...(map.get(key) ?? []), row]);
+  }, new Map<number, Row[]>()).values()].map((week) => [sum(week), week.length]);
+  let seed = 7;
+  const random = () => { seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648; return seed / 2_147_483_648; };
+  const means = Array.from({ length: 4000 }, () => {
+    let r = 0; let n = 0;
+    for (let index = 0; index < weeks.length; index += 1) { const week = weeks[Math.floor(random() * weeks.length)]; r += week[0]; n += week[1]; }
+    return r / n;
+  }).sort((a, b) => a - b);
+  return [means[100], means[3899]];
+}

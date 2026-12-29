@@ -2,13 +2,22 @@
 // Imports NOTHING from the engine: builds its own range candles, finds C1/C2/C3 itself and replays each
 // trade. Trades: scripts/audit-trades.json [fill UTC, symbol, range TF, side, entry, stop, T1, T2, status, R].
 //   npx tsx scripts/trade-audit.ts <candles.jsonl of FX/gold/NAS>    (crypto 1h comes from Binance)
+//   npx tsx scripts/trade-audit.ts <candles.jsonl> <funnel report.md>  (the trades of that report, every
+//   symbol from the same candles; 15m candles are used for the result, 1h ones built here for the rest)
 import { readFileSync } from "node:fs";
 
 type Bar = { t: number; o: number; h: number; l: number; c: number };
 type Trade = [string, string, "1d" | "1w" | "1M", "long" | "short", number, number, number, number, string, number];
 const H = 3_600_000; const D = 24 * H;
 const PAIR: Record<string, string> = { BTCUSD: "BTCUSDT", ETHUSD: "ETHUSDT", XRPUSD: "XRPUSDT", BNBUSD: "BNBUSDT", SOLUSD: "SOLUSDT" };
-const trades = JSON.parse(readFileSync(new URL("./audit-trades.json", import.meta.url), "utf8")) as Trade[];
+const isCrypto = (symbol: string) => Boolean(PAIR[symbol]) || ["ZECUSD", "LTCUSD", "HYPEUSD", "VVVUSD"].includes(symbol);
+// Row of the funnel report: | fill | symbol | 1d→1h | side | grade | entry | stop | T1 | T2 | plan RR | status | R | …
+const fromReport = (path: string): Trade[] => readFileSync(path, "utf8").split("\n").filter((line) => /^\| \d{4}-\d\d-\d\d \d\d:\d\d \|/.test(line)).map((line) => {
+  const x = line.split("|").map((cell) => cell.trim());
+  return [`${x[1].replace(" ", "T")}Z`, x[2], x[3].split("→")[0] as Trade[2], x[4] as Trade[3], +x[6], +x[7], +x[8], +x[9], x[11], +x[12]];
+});
+const report = process.argv[3];
+const trades = report ? fromReport(report) : JSON.parse(readFileSync(new URL("./audit-trades.json", import.meta.url), "utf8")) as Trade[];
 
 const ny = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric" });
 function nyParts(t: number) { const p = Object.fromEntries(ny.formatToParts(t).map((x) => [x.type, Number(x.value)])); return { day: Date.UTC(p.year, p.month - 1, p.day), hour: p.hour }; }
@@ -17,8 +26,9 @@ function bucket(t: number, tf: string, crypto: boolean): number | null {
   const at = crypto ? { day: Math.floor(t / D) * D, hour: 0 } : nyParts(t);
   const dow = new Date(at.day).getUTCDay();
   if (tf === "1d") return !crypto && (dow === 0 || dow === 6) ? null : at.day;
-  const trade = !crypto && at.hour >= 17 ? at.day + D : at.day; // week and month: the 17:00 New York session
-  if (tf === "1M") { const d = new Date(trade); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
+  const trade = !crypto && at.hour >= 17 ? at.day + D : at.day; // week: the 17:00 New York session
+  // Month: made of the 00:00 New York days the owner chose (2026-12-13), so it turns at midnight too.
+  if (tf === "1M") { const d = new Date(at.day); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
   return trade - ((new Date(trade).getUTCDay() + 6) % 7) * D;
 }
 function build(h1: Bar[], tf: string, crypto: boolean): Array<Bar & { from: number }> {
@@ -44,13 +54,23 @@ async function binance(symbol: string): Promise<Bar[]> {
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
 
 const h1: Record<string, Bar[]> = {};
+const fine: Record<string, Bar[]> = {}; // finest candles, for the result
+const hourly = (bars: Bar[]): Bar[] => {
+  const out: Bar[] = [];
+  for (const b of bars) {
+    const t = Math.floor(b.t / H) * H; const last = out[out.length - 1];
+    if (last?.t === t) { last.h = Math.max(last.h, b.h); last.l = Math.min(last.l, b.l); last.c = b.c; } else out.push({ ...b, t });
+  }
+  return out;
+};
 for (const line of readFileSync(process.argv[2], "utf8").split("\n").filter(Boolean)) {
   const parsed = JSON.parse(line); for (const m of Array.isArray(parsed) ? parsed : [parsed]) {
-    if (PAIR[m.symbol]) continue;
-    h1[m.symbol] = m.timeframes.m15.map((c: { time: number; open: number; high: number; low: number; close: number }) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
+    if (!report && PAIR[m.symbol]) continue;
+    fine[m.symbol] = m.timeframes.m15.map((c: { time: number; open: number; high: number; low: number; close: number }) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
+    h1[m.symbol] = hourly(fine[m.symbol]);
   }
 }
-await Promise.all(Object.entries(PAIR).map(async ([symbol, pair]) => { h1[symbol] = await binance(pair); }));
+if (!report) await Promise.all(Object.entries(PAIR).map(async ([symbol, pair]) => { h1[symbol] = await binance(pair); fine[symbol] = h1[symbol]; }));
 
 const CHECKS = ["C1/C2: uç alındı, içeride kapandı", "Yön: tepe → short, dip → long", "Giriş C3 içinde", "Giriş C3 açılışının doğru tarafında", "Giriş = o saatin kapanışı", "Stop sweep ucunun dışında", "Onay: uçtan sonra ters kırılım", "T1 = C1'in %50'si", "T2 = C1 açılışı ya da karşı uç", "Sonuç (stop / T1 / T2)"];
 const fails: Record<string, string[]> = Object.fromEntries(CHECKS.map((c) => [c, []]));
@@ -60,7 +80,7 @@ const rows: Row[] = [];
 let clean = 0;
 for (const trade of trades) {
   const [fillText, symbol, tf, side, entry, stop, t1, t2, status, r] = trade;
-  const crypto = Boolean(PAIR[symbol]); const bars = h1[symbol]; const fill = Date.parse(fillText); const long = side === "long"; const s = long ? 1 : -1;
+  const crypto = isCrypto(symbol); const bars = h1[symbol]; const fill = Date.parse(fillText); const long = side === "long"; const s = long ? 1 : -1;
   const range = build(bars, tf, crypto); const tol = entry * 2e-4; let bad = false;
   const name = `${fillText.slice(0, 16)} ${symbol} ${tf} ${side} giriş ${entry} stop ${stop} T1 ${t1} T2 ${t2} ${status}`;
   const check = (label: string, ok: boolean, note = "") => { tested[label] += 1; if (!ok) { bad = true; fails[label].push(`${name}${note ? ` → ${note}` : ""}`); } };
@@ -86,7 +106,8 @@ for (const trade of trades) {
   const life = bars.slice(bars.findIndex((b) => b.t >= c2.from), at + 1);
   const extreme = long ? Math.min(...life.map((b) => b.l)) : Math.max(...life.map((b) => b.h));
   check(CHECKS[5], (extreme - stop) * s >= -tol, `uç ${extreme}`);
-  const atExtreme = life.reduce((best, b, i) => ((long ? b.l <= life[best].l : b.h >= life[best].h) ? i : best), 0);
+  // Equal extremes: the first one made it (a later candle that only touches the same price goes no further).
+  const atExtreme = life.reduce((best, b, i) => ((long ? b.l < life[best].l : b.h > life[best].h) ? i : best), 0);
   const body = long ? Math.max(life[atExtreme].o, life[atExtreme].c) : Math.min(life[atExtreme].o, life[atExtreme].c);
   if (tf === "1d") check(CHECKS[6], life.slice(atExtreme + 1).some((b) => (b.c - body) * s > 0), "kırılım yok");
   if (options.length) {
@@ -97,7 +118,7 @@ for (const trade of trades) {
   }
   if (status !== "open") {
     let got = "open"; let half = false;
-    for (const b of bars.slice(at + 1)) {
+    for (const b of fine[symbol].filter((bar) => bar.t >= fill)) {
       if ((long ? b.l <= stop : b.h >= stop)) { got = half ? "tp1" : "stopped"; break; }
       if ((long ? b.h >= t2 : b.l <= t2)) { got = "tp2"; break; }
       if (t1 !== t2 && (long ? b.h >= t1 : b.l <= t1)) half = true;
@@ -122,7 +143,7 @@ for (const c of CHECKS) console.log(`| ${c} | ${tested[c]} | ${fails[c].length} 
 for (const c of CHECKS) if (fails[c].length) console.log(`\n## ${c} (${fails[c].length})\n${fails[c].slice(0, 25).map((x) => `- ${x}`).join("\n")}`);
 const stat = (list: Row[]) => { const n = list.length; const sum = list.reduce((a, x) => a + x.trade[9], 0); const avg = n ? sum / n : 0; const sd = Math.sqrt(list.reduce((a, x) => a + (x.trade[9] - avg) ** 2, 0) / Math.max(1, n - 1)); return `${n} | ${sum.toFixed(1)} | ${avg.toFixed(2)} | ${(avg - 1.96 * sd / Math.sqrt(n || 1)).toFixed(2)} … ${(avg + 1.96 * sd / Math.sqrt(n || 1)).toFixed(2)}`; };
 console.log("\n## Piyasa yönü (giriş anında, kapanmış mumlar)\n\n| Ölçü | Grup | Yönle | İşlem | Toplam R | Ort. R | %95 |\n|---|---|---|---|---|---|---|");
-const groups: Array<[string, (row: Row) => boolean]> = [["Hepsi", () => true], ["Kripto", (x) => Boolean(PAIR[x.trade[1]])], ["FX", (x) => !PAIR[x.trade[1]] && !["XAUUSD", "NAS100"].includes(x.trade[1])], ["Altın+NAS", (x) => ["XAUUSD", "NAS100"].includes(x.trade[1])], ["Long", (x) => x.trade[3] === "long"], ["Short", (x) => x.trade[3] === "short"]];
+const groups: Array<[string, (row: Row) => boolean]> = [["Hepsi", () => true], ["Kripto", (x) => isCrypto(x.trade[1])], ["FX", (x) => !isCrypto(x.trade[1]) && !["XAUUSD", "NAS100"].includes(x.trade[1])], ["Altın+NAS", (x) => ["XAUUSD", "NAS100"].includes(x.trade[1])], ["Long", (x) => x.trade[3] === "long"], ["Short", (x) => x.trade[3] === "short"]];
 for (const key of Object.keys(rows[0].regime)) for (const [label, test] of groups) for (const same of [true, false])
   console.log(`| ${key} | ${label} | ${same ? "uyumlu" : "ters"} | ${stat(rows.filter((x) => test(x) && x.regime[key] !== null && (x.regime[key] === (x.trade[3] === "long")) === same))} |`);
 console.log("\n| Giriş yeri | İşlem | Toplam R | Ort. R | %95 |\n|---|---|---|---|---|");

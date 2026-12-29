@@ -40,7 +40,10 @@ async function candles(coin: string, interval: Interval, signal: AbortSignal | u
       return parseHyperliquidCandles(await response.json(), interval);
     } catch (error) {
       if (attempt >= attempts || signal?.aborted) throw new Error(`Hyperliquid ${coin} ${interval}: ${error instanceof Error ? error.message : String(error)}`);
-      await new Promise((resolve) => globalThis.setTimeout(resolve, 350));
+      // 429 = the per-IP request limit, shared with other apps on the same server address: it needs seconds, not
+      // 350 ms (VVV was skipped in live scans, 2026-12-28).
+      const limited = error instanceof Error && error.message === "HTTP 429";
+      await new Promise((resolve) => globalThis.setTimeout(resolve, limited ? 4_000 * attempt : 350));
     }
   }
 }

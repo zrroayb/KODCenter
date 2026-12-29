@@ -25,6 +25,7 @@ jobs:
         include:
           - { set: all, days: 700, load: "--long-1h 730" }
           - { set: crypto, days: 1460, load: "--binance-long 1460" }
+          - { set: fx, days: 1460, load: "--fxcm-long 1460" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,25 +47,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [all, crypto]
+        set: [all, crypto, fx]
         rule:
-          - { v: V4, args: "--choch-reference post-sweep-first-break" }
-          - { v: V8, args: "--htf-direction dwm-crt" }
-          - { v: V12, args: "--entry-model retest" }
-          - { v: V17, args: "--sweep-restart off" }
-          - { v: V18, args: "--sweep-candle first-pierce" }
-          - { v: V19, args: "--c3-beyond-c2 invalidate" }
-          - { v: V21, args: "--c3-open off" }
-          - { v: V26, args: "--key-level-source htf" }
-          - { v: V29, args: "--t2-target opposite" }
-          - { v: V30, args: "--eq-before-entry t2-only" }
-          - { v: V32, args: "--stale-raid yield" }
-          - { v: V35, args: "--eq-before-entry consumed" }
-          - { v: V40, args: "--candle3-plus on" }
-          - { v: V41, args: "--candle3-plus on --kiss-of-death on" }
-          - { v: V42, args: "--kiss-of-death on" }
-          - { v: V43, args: "--market-trend long-only" }
-          - { v: V44, args: "--market-trend off" }
+          - { v: V45, args: "--c3-first-quarter skip" }
+          # Measured 2026-12-22/23, add back to repeat: V4…V44 in scripts/crt-segments.ts (git history has the flags).
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,6 +63,24 @@ jobs:
           npx tsx scripts/crt-funnel.ts --input data/long.json --days ${{ matrix.set == 'all' && 700 || 1460 }} --every 1 --variant ${{ matrix.rule.v }} ${{ matrix.rule.args }} --out out/${{ matrix.rule.v }}.md --trades out/${{ matrix.rule.v }}.trades.json > /dev/null
       - uses: actions/upload-artifact@v4
         with: { name: "trades-${{ matrix.set }}-${{ matrix.rule.v }}", path: out, retention-days: 30 }
+
+  # Romeo's 9:00 New York 4H candle (scripts/nine-am.ts): 4 years of FX, and Yahoo's ~60 days of 15m for
+  # gold and Nasdaq, which have no long open 15m source.
+  nine:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: candles-fx, path: data }
+      - run: |
+          npx tsx scripts/nine-am.ts data/long.json --days 1460 --title "4 yıl, 5 FX paritesi" | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx scripts/crt-funnel.ts --yahoo --days 1 --every 96 --save data/yahoo.json > /dev/null
+          npx tsx scripts/nine-am.ts data/yahoo.json --days 45 --title "son 45 gün, FX + altın + Nasdaq" | tee -a "$GITHUB_STEP_SUMMARY"
 
   table:
     needs: rule
@@ -91,9 +95,12 @@ jobs:
         with: { pattern: "trades-all-*", path: all, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: "trades-crypto-*", path: crypto, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "trades-fx-*", path: fx, merge-multiple: true }
       - run: |
           npx tsx scripts/crt-segments.ts all "2 yıl, tüm semboller" | tee -a "$GITHUB_STEP_SUMMARY"
           npx tsx scripts/crt-segments.ts crypto "4 yıl, kripto" | tee -a "$GITHUB_STEP_SUMMARY"
+          npx tsx scripts/crt-segments.ts fx "4 yıl, 5 FX paritesi (gerçek 15m)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every trade of the current rules (source of src/data/backtestTrades.json)
         run: |
-          for v in V3 V43 V44; do for d in all crypto; do echo; echo "=== $d-$v"; cat "$d/$v.md"; done; done
+          for v in V3 V45; do for d in all crypto fx; do echo; echo "=== $d-$v"; cat "$d/$v.md"; done; done

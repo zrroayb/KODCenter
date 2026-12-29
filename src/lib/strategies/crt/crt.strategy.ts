@@ -12,6 +12,7 @@ import { performanceFromSignals } from "../../analytics/performance";
 import { evaluateSignalOutcome, buildActionWindow } from "../../intelligence/outcomeEngine";
 import { crtTargetInvalidation } from "./targetInvalidation";
 import { buildCrtBias, validCrtPullback } from "../../intelligence/crtEngine";
+import { detectStructuralBias } from "../../intelligence/structuralBias";
 import { detectFairValueGaps, detectPlainFairValueGaps, detectOrderBlocks, detectSwingPoints } from "../../intelligence/structureEngine";
 import type { BacktestInput, StrategyInput, StrategyModule, StrategyResult } from "../types";
 import { detectLatestTurtleSoup, type TurtleSoupPattern } from "./turtleSoup";
@@ -122,6 +123,8 @@ type CrtSetup = {
   referenceCandle?: ReferenceCandleScore;
   eqConsumed: boolean;
   retestFar: boolean;
+  // READY only after its entry candle had closed: no trade (readyAtItsEntry).
+  lateReady?: boolean;
   candle3Expired: boolean;
   // Candle 3 traded beyond Candle 2's own extreme before the entry and c3BeyondC2: "invalidate" is
   // set: the CRT is void (the 2026-12-07 rule; off by default since 2026-12-22).
@@ -1074,6 +1077,14 @@ export function candle3Progress(window: Candle3Window, candleTime: number): numb
   return (candleTime + window.shift - window.start) / Math.max(window.end - window.start, 1);
 }
 
+// Measurement only (c3FirstQuarter: "skip", 2026-12-28, default off): Romeo CIC #4 "avoid trading the first third
+// or the first quarter of the candle and wait for a manipulation". When Candle 3's first quarter is over; an
+// FX/gold/NAS week trades five days, not seven. `open` = C3's first confirm candle.
+export function candle3QuarterEnd(window: Candle3Window, open: number, rangeTf: AnchorSpec["rangeTf"], crypto = false): number {
+  const length = rangeTf === "1w" && !crypto ? 5 * 24 * 60 * 60 * 1000 : window.end - window.start;
+  return open + length / 4;
+}
+
 export function inCandle3(window: Candle3Window, candleTime: number): "before" | "inside" | "after" {
   const t = candleTime + window.shift;
   return t < window.start ? "before" : t < window.end ? "inside" : "after";
@@ -1361,6 +1372,13 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
   const reclaimEdge = settings.entryReclaim === "inside" && anchor.raid?.direction === direction
     ? (direction === "short" ? anchor.range.high : anchor.range.low)
     : undefined;
+  // c3FirstQuarter "skip": the entry (a confirm candle's close) waits until C3's first quarter is over.
+  const quarterEnd = settings.c3FirstQuarter === "skip" && c3Own && c3FirstIndex >= 0
+    ? candle3QuarterEnd(c3Own, anchor.confirmCandles[c3FirstIndex].time, anchor.spec.rangeTf, isCryptoSymbol(context.symbol))
+    : undefined;
+  const confirmMs = timeframeToMs(anchor.spec.confirmTf);
+  const quarterOver = (index: number) => quarterEnd === undefined || anchor.confirmCandles[index].time + confirmMs >= quarterEnd;
+  const quarterFirstIndex = quarterEnd === undefined ? undefined : anchor.confirmCandles.findIndex((_, index) => index >= c3FirstIndex && quarterOver(index));
   const readEntry = (manipulation: CrtSetup["manipulation"]) => {
     const chochRead = chochForAnchor(anchor, direction, manipulation, buffer, chochOptions);
     const structuralShift = chochRead.structuralBreak ?? chochRead.confirmation;
@@ -1376,8 +1394,8 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
         && (direction === "short" ? candle.close < reclaimEdge : candle.close > reclaimEdge))
       : undefined;
     const reclaimedBy = (index: number) => reclaimIndex === undefined || (reclaimIndex >= 0 && reclaimIndex <= index);
-    const retestKnownIndex = choch && reclaimIndex !== -1
-      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1, (reclaimIndex ?? 0) - 1)
+    const retestKnownIndex = choch && reclaimIndex !== -1 && quarterFirstIndex !== -1
+      ? Math.max(choch.candleIndex, poi?.candleIndex ?? choch.candleIndex, c3 && c3FirstIndex >= 0 ? c3FirstIndex - 1 : -1, (reclaimIndex ?? 0) - 1, (quarterFirstIndex ?? 0) - 1)
       : undefined;
     const retestFound = typeof retestKnownIndex === "number" && (!c3 || c3FirstIndex >= 0)
       // The fill needs price to reach the ENTRY itself. Touching the FVG's far edge used to count
@@ -1394,7 +1412,7 @@ function buildAnchorSetup(context: MarketContext, settings: StrategyInput["setti
     // candle's close): the same close entry for a True MSS break too, not only Model #1.
     const entryA = settings.entryModel ?? "model1-close";
     const model1Entry = Boolean(((entryA === "model1-close" && choch?.kind === "model1") || (entryA === "break-close" && (choch?.kind === "model1" || choch?.kind === "mss"))) && c3 && chochCandle
-      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside" && reclaimedBy(choch!.candleIndex));
+      && chochCandle.closed !== false && inCandle3(c3, chochCandle.time) === "inside" && reclaimedBy(choch!.candleIndex) && quarterOver(choch!.candleIndex));
     const retestFoundOrA = model1Entry ? choch!.candleIndex : retestFound;
     const retestIndex = typeof retestFoundOrA === "number" && c3 && inCandle3(c3, anchor.confirmCandles[retestFoundOrA].time) === "after"
       ? undefined
@@ -1998,6 +2016,17 @@ function lifecycle(context: MarketContext, anchor: AnchorCtx, setup: CrtSetup, r
     };
     return { stage: "invalidated", outcome, actionWindow: buildActionWindow(context, setup.plan, outcome, "invalidated") };
   }
+  if (setup.lateReady) {
+    const outcome: SignalOutcome = {
+      status: "missed",
+      entryTouched: false,
+      maxFavorableR: 0,
+      maxAdverseR: 0,
+      candlesTracked: 0,
+      summary: LATE_READY_BLOCKER
+    };
+    return { stage: "missed", outcome, actionWindow: buildActionWindow(context, setup.plan, outcome, "missed") };
+  }
   if (setup.candle3Expired) {
     const outcome: SignalOutcome = {
       status: "missed",
@@ -2113,8 +2142,68 @@ function continuationAcceptanceSuppresses(context: MarketContext, anchor: Anchor
   return setup.direction === "short" ? lastClose > anchor.range.high : lastClose < anchor.range.low;
 }
 
+// The higher timeframes as they stood at `now`: closed candles, the running D/W/M candle with only the prices
+// traded so far (`confirm` = confirm candles up to now), and the D/W/M structure read from them.
+function contextAsOf(context: MarketContext, now: number, confirm: Candle[]): MarketContext {
+  const weekShift = isCryptoSymbol(context.symbol) ? 0 : 12 * 60 * 60 * 1000; // FX week is labelled Monday, opens Sunday evening
+  const asOf = (candles: Candle[], shift: number, finer: Candle[]): Candle[] => {
+    const recent = candles.slice(-OPEN_TRADE_RANGE_HISTORY);
+    const closed = recent.filter((_, index) => (recent[index + 1]?.time ?? Infinity) - shift <= now);
+    const running = recent[closed.length];
+    const start = running ? running.time - shift : Infinity;
+    const inside = finer.filter((item) => item.time >= start);
+    return running && inside.length ? [...closed, formingCandle(running, inside, start)] : closed;
+  };
+  const daily = asOf(context.timeframes.daily, 0, confirm);
+  const weekly = asOf(context.timeframes.weekly, weekShift, [...daily, ...confirm]);
+  const monthly = asOf(context.timeframes.monthly, 0, [...daily, ...confirm]);
+  const biasDetail = context.biasDetail && { ...context.biasDetail, daily: detectStructuralBias(daily), weekly: detectStructuralBias(weekly), monthly: detectStructuralBias(monthly) };
+  return {
+    ...context,
+    timeframes: { ...context.timeframes, daily, weekly, monthly },
+    ...(biasDetail ? { biasDetail, bias: { ...context.bias, daily: biasDetail.daily.bias, weekly: biasDetail.weekly.bias, monthly: biasDetail.monthly.bias } } : {}),
+    dataConfidence: { ...context.dataConfidence, stale: false }
+  };
+}
+
+// Candle 3 as it stood while still forming: only its confirm candles so far, never its later high/low
+// (and never beyond the candle itself).
+function formingCandle(candle: Candle, confirm: Candle[], windowStart: number): Candle {
+  const inside = confirm.filter((item) => item.time >= windowStart);
+  if (!inside.length) return { ...candle, closed: false };
+  return { ...candle, high: Math.min(candle.high, Math.max(...inside.map((item) => item.high))), low: Math.max(candle.low, Math.min(...inside.map((item) => item.low))), close: inside[inside.length - 1].close, closed: false };
+}
+
+// A trade is taken when its entry candle closes, or not at all (2026-12-28). A setup whose entry candle closed
+// while a rule was still missing (e.g. no HTF direction yet) became READY hours or days later at the OLD entry
+// price, which nobody could get any more: 35 of 179 trades of the 2-year test, +12.3R on paper, −7.7R at the
+// price of that moment. Re-read with the candles of the entry's close, so an alert that is late only because
+// the server was down still goes out. lateReady: "allow" = the old behaviour (measurement).
+const LATE_READY_BLOCKER = "Giriş mumu kapandığında kurallar tamam değildi; fiyat kaçtı, kovalanmaz.";
+function readyAtItsEntry(context: MarketContext, settings: StrategyInput["settings"], anchor: AnchorCtx, setup: CrtSetup): boolean {
+  const index = setup.retestIndex;
+  if (typeof index !== "number" || !anchor.raid || settings.candle3Plus === "on") return true; // C3+ is measurement only
+  const c3 = candle3Window(anchor.rangeCandles, anchor.raid, anchor.spec.rangeTf, isCryptoSymbol(context.symbol));
+  const at = c3 ? anchor.rangeCandles.findIndex((candle) => candle.time === c3.start) : -1;
+  const later = anchor.confirmCandles.length - 1 - index;
+  if (later <= 0) return true;
+  const confirm = anchor.confirmCandles.slice(0, index + 1);
+  const range = at < 0 || !c3 ? anchor.rangeCandles : [...anchor.rangeCandles.slice(0, at), formingCandle(anchor.rangeCandles[at], confirm, c3.start - c3.shift)];
+  const staleRaid = (settings.staleRaid ?? "hold") as StaleRaidMode;
+  const then = buildAnchorCtx(context, anchor.spec, settings.c3BeyondC2 === "invalidate", settings.t2Target !== "opposite", staleRaid, { range, confirm });
+  const now = anchor.confirmCandles[index].time + confirmDurationMs(anchor.spec.confirmTf);
+  if (!then) return false;
+  const thenContext = contextAsOf(context, now, confirm);
+  const atEntry = buildAnchorSetup(thenContext, settings, then);
+  // A setup hidden at that moment (price accepted beyond the edge with the daily trend) was no trade either.
+  return Boolean(atEntry?.readyEligible && !continuationAcceptanceSuppresses(thenContext, then, atEntry));
+}
+
 function signalFromAnchor(context: MarketContext, settings: StrategyInput["settings"], anchor: AnchorCtx): TradingSignal | undefined {
-  const setup = buildAnchorSetup(context, settings, anchor);
+  const read = buildAnchorSetup(context, settings, anchor);
+  const setup: CrtSetup | undefined = read?.readyEligible && settings.lateReady !== "allow" && !readyAtItsEntry(context, settings, anchor, read)
+    ? { ...read, readyEligible: false, lateReady: true, setupPhase: "model", blockers: [...read.blockers, LATE_READY_BLOCKER] }
+    : read;
   // Every anchor timeframe (4h/1d/1w) that produces a direction is surfaced — a directional
   // bias with a defined range is a live "raid bekleniyor" read, not noise. directionForAnchor
   // already returns undefined when no raid and no directional bias exist, so a pair with no
@@ -2252,16 +2341,10 @@ function openTradesAtFill(context: MarketContext, settings: StrategyInput["setti
     const from = Math.max(0, first - OPEN_TRADE_CONFIRM_HISTORY);
     for (let index = first; index < confirm.length && inCandle3(window, confirm[index].time) === "inside"; index += 1) {
       const now = confirm[index].time;
-      const closedBy = (candles: Candle[]) => candles.filter((_, i) => (candles[i + 1]?.time ?? Infinity) <= now);
-      const [daily, weekly, monthly] = [context.timeframes.daily, context.timeframes.weekly, context.timeframes.monthly].map(recent);
-      // The setup's own range candles come from the anchor below; these three only feed HTF direction and key levels.
-      const then: MarketContext = {
-        ...context,
-        timeframes: { ...context.timeframes, daily: closedBy(daily), weekly: closedBy(weekly), monthly: closedBy(monthly) },
-        dataConfidence: { ...context.dataConfidence, stale: false }
-      };
+      // The setup's own range candles come from the anchor below; these only feed HTF direction and key levels.
+      const then = contextAsOf(context, now + confirmDurationMs(spec.confirmTf), confirm.slice(from, index + 1));
       const anchor = buildAnchorCtx(context, spec, settings.c3BeyondC2 === "invalidate", settings.t2Target !== "opposite", staleRaid, {
-        range: rangeThen, confirm: confirm.slice(from, index + 1)
+        range: [...range.slice(0, c3), formingCandle(range[c3], confirm.slice(first, index + 1), window.start - window.shift)], confirm: confirm.slice(from, index + 1)
       });
       if (!anchor) break;
       const setup = buildAnchorSetup(then, settings, anchor);
