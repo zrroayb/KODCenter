@@ -84,7 +84,7 @@ export async function loadFxcmMarkets(days: number, now = Date.now(), pairs = FX
       for (let job = jobs.shift(); job; job = jobs.shift()) {
         const candles = await week(symbol, job.year, job.number);
         if (!candles.length) missing += 1;
-        for (const candle of candles) if (candle.time >= from) byTime.set(candle.time, candle);
+        for (const candle of candles) if (candle.time >= from && candle.time < now) byTime.set(candle.time, candle);
       }
     }));
     const m15 = [...byTime.values()].sort((a, b) => a.time - b.time);

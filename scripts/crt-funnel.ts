@@ -270,7 +270,10 @@ async function loadMarkets(): Promise<DemoMarket[]> {
   }
   if (option("fxcm-long")) {
     // FX pairs with years of real 15m candles (FXCM's open archive).
-    const markets = await loadFxcmMarkets(Number(option("fxcm-long")), Date.now(), flag("extra-fx") ? EXTRA_FX : undefined);
+    // --until 2022-12-29: the window ends there; --symbols EURGBP: only these pairs.
+    const until = option("until") ? Date.parse(option("until")!) : Date.now();
+    const pairs = option("symbols")?.split(",") as MarketSymbol[] | undefined;
+    const markets = await loadFxcmMarkets(Number(option("fxcm-long")), until, pairs ?? (flag("extra-fx") ? EXTRA_FX : undefined));
     if (option("save")) saveMarkets(option("save")!, markets);
     return markets;
   }

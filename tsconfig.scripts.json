@@ -23,6 +23,7 @@
     "scripts/crt-segments.ts",
     "scripts/trade-audit.ts",
     "scripts/fx-check.ts",
+    "scripts/price-sources.ts",
     "scripts/engine-at.ts",
     "scripts/crt-quality.ts",
     "scripts/inspect-alerts.ts",

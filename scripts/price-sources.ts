@@ -1,0 +1,195 @@
+// Which FX price source should we trust? (2026-12-29, owner's request; measurement only.)
+//   npx tsx scripts/price-sources.ts save <dir>          → markets of Yahoo, FXCM and Dukascopy, all from 1h candles
+//   npx tsx scripts/price-sources.ts live <dir>          → which free sources answer now, how fresh, how close (30 days)
+//   npx tsx scripts/price-sources.ts report <dir> <trades dir>
+// <dir>/duka-h1.json comes from scripts/dukascopy_h1.py. Trades: crt-funnel --trades, <source>-<part>.json.
+//
+// Written BEFORE the result: a source is judged by the other two. "Alone" = its CRT reading differs while the other
+// two agree. A replacement for Yahoo must be alone on fewer days AND weeks than Yahoo, and must answer live.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { DemoMarket } from "../src/data/demoData";
+import { enrichWithSyntheticBidAsk } from "../src/lib/data/bidAsk";
+import { aggregateCandles } from "../src/lib/data/candleAggregation";
+import { parseHyperliquidCandles } from "../src/lib/data/hyperliquidProvider";
+import { parseYahooChartResponse, withoutSundayStubs } from "../src/lib/data/yahooProvider";
+import type { Candle, MarketSymbol } from "../src/lib/ict/types";
+import { readCrtCycle } from "../src/lib/strategies/crt/htfCrt";
+import { loadSavedMarkets } from "./crt-funnel";
+import { FXCM_PAIRS, loadFxcmMarkets } from "./fxcmHistory";
+import { interval, type SegmentRun, type SegmentTrade } from "./segmentStats";
+import { loadYahooLongMarket } from "./yahooLongHistory";
+
+const PAIRS = [...FXCM_PAIRS, "EURGBP" as MarketSymbol];
+const SOURCES = ["yahoo", "fxcm", "duka"] as const;
+const NAME = { yahoo: "Yahoo (bugünkü)", fxcm: "FXCM", duka: "Dukascopy" };
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const [mode, dir, tradesDir] = process.argv.slice(2);
+const pipOf = (symbol: string) => symbol.endsWith("JPY") ? 0.01 : 0.0001;
+const f = (value: number, digits = 1) => `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
+const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+const quantile = (values: number[], q: number) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * q))] ?? NaN;
+const candle = (time: number, open: number, high: number, low: number, close: number): Candle => ({ time, open, high, low, close, volume: 1, closed: time + HOUR <= Date.now() });
+
+function fromHours(symbol: MarketSymbol, h1: Candle[]): DemoMarket {
+  const daily = aggregateCandles(h1, "1d");
+  const tag = (candles: Candle[]) => enrichWithSyntheticBidAsk(candles, symbol);
+  return { symbol, name: symbol, timeframes: {
+    monthly: tag(aggregateCandles(daily, "1M")), weekly: tag(aggregateCandles(daily, "1w", { sundayOpensWeek: true })), daily: tag(withoutSundayStubs(daily)),
+    h4: tag(aggregateCandles(h1, "4h")), h1: tag(h1), m15: tag(h1), m5: tag(h1)
+  } };
+}
+
+async function save() {
+  const yahoo: DemoMarket[] = [];
+  for (const symbol of PAIRS) yahoo.push(await loadYahooLongMarket({ symbol, name: symbol, yahoo: `${symbol}=X` }));
+  const fxcm = (await loadFxcmMarkets(730, Date.now(), PAIRS)).map((market) => fromHours(market.symbol, market.timeframes.h1.map((row) => candle(row.time, row.open, row.high, row.low, row.close))));
+  const raw = JSON.parse(readFileSync(join(dir, "duka-h1.json"), "utf8")) as Record<string, number[][]>;
+  const duka = PAIRS.map((symbol) => fromHours(symbol, raw[symbol].map(([t, o, h, l, c]) => candle(t, o, h, l, c))));
+  // The same end for all three: the last hour every source has.
+  const end = Math.min(...[yahoo, fxcm, duka].flat().map((market) => market.timeframes.h1.at(-1)!.time));
+  for (const [name, markets] of Object.entries({ yahoo, fxcm, duka })) {
+    for (const market of markets) {
+      const last = market.timeframes.h1.at(-1)!.time;
+      console.log(`${name} ${market.symbol}: ${market.timeframes.h1.length} saat, ${day(market.timeframes.h1[0].time)} → ${new Date(last).toISOString().slice(0, 16)}`);
+      market.timeframes.m15 = market.timeframes.m15.filter((row) => row.time <= end);
+    }
+    writeFileSync(join(dir, `${name}.json`), JSON.stringify(markets));
+  }
+}
+
+// --- live ---------------------------------------------------------------------------------------------------
+const get = async (url: string, init: RequestInit = {}) => {
+  const response = await fetch(url, { ...init, headers: { "User-Agent": "Mozilla/5.0", ...init.headers }, signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${(await response.text()).slice(0, 80)}`);
+  return response.json();
+};
+const from = Date.now() - 30 * DAY;
+type Loader = (symbol: string) => Promise<Candle[]>;
+const LIVE: Record<string, Loader> = {
+  Yahoo: async (symbol) => parseYahooChartResponse(await get(`https://query2.finance.yahoo.com/v8/finance/chart/${symbol}=X?interval=1h&range=60d`), "1h"),
+  Kraken: async (symbol) => {
+    const { result, error } = await get(`https://api.kraken.com/0/public/OHLC?pair=${symbol}&interval=60`) as { result?: Record<string, unknown>; error: string[] };
+    const rows = Object.values(result ?? {}).find(Array.isArray) as Array<Array<string | number>> | undefined;
+    if (!rows) throw new Error(error.join());
+    return rows.filter((row) => Number(row[6]) > 0).map((row) => candle(Number(row[0]) * 1000, Number(row[1]), Number(row[2]), Number(row[3]), Number(row[4])));
+  },
+  Hyperliquid: async (symbol) => {
+    const coin = { EURUSD: "xyz:EUR", GBPUSD: "xyz:GBP", USDJPY: "xyz:JPY" }[symbol];
+    if (!coin) throw new Error("yok");
+    return parseHyperliquidCandles(await get("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: "1h", startTime: from - 10 * DAY, endTime: Date.now() } }) }), "1h");
+  },
+  "Binance (EURUSDT)": async (symbol) => {
+    if (symbol !== "EURUSD") throw new Error("yok");
+    return (await get(`https://data-api.binance.vision/api/v3/klines?symbol=EURUSDT&interval=1h&limit=1000`) as Array<Array<string | number>>).map((row) => candle(Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3]), Number(row[4])));
+  },
+  // Public demo key: shows whether the data is good, only for the pairs it covers. The live app would need its own free key.
+  "Twelve Data": async (symbol) => {
+    const body = await get(`https://api.twelvedata.com/time_series?symbol=${symbol.slice(0, 3)}/${symbol.slice(3)}&interval=1h&outputsize=900&timezone=UTC&apikey=demo`) as { message?: string; values?: Array<Record<string, string>> };
+    if (!body.values) throw new Error(body.message?.slice(0, 90) ?? "boş");
+    return body.values.map((row) => candle(Date.parse(`${row.datetime.replace(" ", "T")}Z`), Number(row.open), Number(row.high), Number(row.low), Number(row.close))).reverse();
+  },
+  Dukascopy: async (symbol) => (JSON.parse(readFileSync(join(dir, "duka-h1.json"), "utf8"))[symbol] as number[][]).map(([t, o, h, l, c]) => candle(t, o, h, l, c)),
+  FXCM: async (symbol) => loadSavedMarkets(join(dir, "fxcm.json")).find((market) => market.symbol === symbol)!.timeframes.h1
+};
+const nyDays = (h1: Candle[]) => withoutSundayStubs(aggregateCandles(h1, "1d")).slice(1).filter((row) => row.closed !== false);
+
+async function live() {
+  console.log(`## Şu an cevap veriyor mu? (${new Date().toISOString().slice(0, 16)} UTC)\n\nFark: son 30 günün New York günlük mumlarında, kaynakların orta değerine göre.\n\n| Parite | Kaynak | Son saat mumu | Gün | Tepe/dip farkı orta (pip) | en kötü %5 (pip) | CRT okuması çoğunluktan farklı |\n|---|---|---|---|---|---|---|`);
+  for (const symbol of PAIRS) {
+    const loaded: Array<{ name: string; days: Candle[]; last: number }> = [];
+    for (const [name, load] of Object.entries(LIVE)) {
+      try {
+        const h1 = (await load(symbol)).filter((row) => row.time >= from - 10 * DAY);
+        if (!h1.length) throw new Error("son 40 günde mum yok");
+        loaded.push({ name, days: nyDays(h1).filter((row) => ![0, 6].includes(new Date(row.time).getUTCDay())), last: h1.at(-1)!.time });
+      } catch (error) { console.log(`| ${symbol} | ${name} | ${error instanceof Error ? error.message.replace(/[|\n]/g, " ") : error} | | | | |`); }
+    }
+    const pip = pipOf(symbol);
+    const times = [...new Set(loaded.flatMap((item) => item.days.map((row) => row.time)))].filter((time) => time >= from);
+    const middle = new Map(times.map((time) => {
+      const rows = loaded.flatMap((item) => item.days.filter((row) => row.time === time));
+      const reads = loaded.map((item) => item.days.findIndex((row) => row.time === time)).map((at, index) => at < 1 ? undefined : readCrtCycle(loaded[index].days.slice(0, at + 1)).direction ?? "yok");
+      const count = (value: string) => reads.filter((read) => read === value).length;
+      const best = ["long", "short", "yok"].sort((a, b) => count(b) - count(a))[0];
+      return [time, { high: quantile(rows.map((row) => row.high), 0.5), low: quantile(rows.map((row) => row.low), 0.5), best: count(best) > reads.filter(Boolean).length / 2 ? best : undefined, n: rows.length }];
+    }));
+    for (const item of loaded) {
+      const rows = item.days.map((row, index) => ({ row, index, mid: middle.get(row.time) })).filter((entry) => entry.mid && entry.mid.n >= 3 && entry.index > 0);
+      const gaps = rows.flatMap(({ row, mid }) => [Math.abs(row.high - mid!.high) / pip, Math.abs(row.low - mid!.low) / pip]);
+      const judged = rows.filter(({ mid }) => mid!.best);
+      const wrong = judged.filter(({ index, mid }) => (readCrtCycle(item.days.slice(0, index + 1)).direction ?? "yok") !== mid!.best).length;
+      console.log(`| ${symbol} | ${item.name} | ${((Date.now() - item.last) / 60_000).toFixed(0)} dk önce açıldı | ${rows.length} | ${quantile(gaps, 0.5).toFixed(1)} | ${quantile(gaps, 0.95).toFixed(1)} | ${wrong}/${judged.length} |`);
+    }
+  }
+}
+
+// --- two years ----------------------------------------------------------------------------------------------
+type Trade = SegmentTrade & { entry: number; stop: number };
+function report() {
+  const markets = Object.fromEntries(SOURCES.map((name) => [name, loadSavedMarkets(join(dir, `${name}.json`))])) as Record<typeof SOURCES[number], DemoMarket[]>;
+  console.log("## İki yıl: üç kaynak yan yana\n\n\"Tek başına\" = o kaynak CRT'yi farklı okudu, diğer ikisi aynı okudu.");
+  for (const timeframe of ["daily", "weekly"] as const) {
+    console.log(`\n### ${timeframe === "daily" ? "Günlük" : "Haftalık"} mumlar\n\n| Parite | Mum | Üçü aynı | ${SOURCES.map((name) => `${NAME[name]} tek başına`).join(" | ")} | Üçü de farklı | ${SOURCES.map((name) => `${NAME[name]} kapanış farkı orta / en kötü %1 / en büyük (pip)`).join(" | ")} |\n|${"---|".repeat(10)}`);
+    const sums = [0, 0, 0, 0, 0, 0];
+    for (const symbol of PAIRS) {
+      const pip = pipOf(symbol);
+      const series = SOURCES.map((name) => markets[name].find((market) => market.symbol === symbol)!);
+      const start = Math.max(...series.map((market) => market.timeframes.h1[0].time)) + 60 * DAY; // older Yahoo days are not New York days
+      const rows = series.map((market) => market.timeframes[timeframe].filter((row) => row.closed !== false));
+      const index = rows.map((list) => new Map(list.map((row, at) => [row.time, at])));
+      const stop = Math.min(...series.map((market) => market.timeframes.m15.at(-1)!.time)) - (timeframe === "daily" ? DAY : 7 * DAY);
+      const tally = [0, 0, 0, 0, 0, 0]; const gaps: number[][] = [[], [], []]; const worst = ["", "", ""];
+      for (const row of rows[0]) {
+        const at = index.map((map) => map.get(row.time));
+        if (row.time < start || row.time > stop || at.some((value) => value === undefined)) continue;
+        const reads = rows.map((list, k) => readCrtCycle(list.slice(Math.max(0, at[k]! - 12), at[k]! + 1)).direction ?? "yok");
+        tally[0] += 1;
+        const [a, b, c] = reads;
+        if (a === b && b === c) tally[1] += 1; else if (b === c) tally[2] += 1; else if (a === c) tally[3] += 1; else if (a === b) tally[4] += 1; else tally[5] += 1;
+        const closes = rows.map((list, k) => list[at[k]!].close); const middle = quantile(closes, 0.5);
+        closes.forEach((close, k) => { const gap = Math.abs(close - middle) / pip; if (gap >= Math.max(0, ...gaps[k])) worst[k] = day(row.time); gaps[k].push(gap); });
+      }
+      tally.forEach((value, k) => { sums[k] += value; });
+      console.log(`| ${symbol} | ${tally.join(" | ")} | ${gaps.map((list, k) => `${quantile(list, 0.5).toFixed(1)} / ${quantile(list, 0.99).toFixed(1)} / ${Math.max(...list).toFixed(0)} (${worst[k]})`).join(" | ")} |`);
+    }
+    console.log(`| **Toplam** | ${sums.join(" | ")} | | | |`);
+  }
+
+  const runs = SOURCES.map((name) => readdirSync(tradesDir).filter((file) => file.startsWith(`${name}-`)).flatMap((file) => (JSON.parse(readFileSync(join(tradesDir, file), "utf8")) as SegmentRun).trades as Trade[]));
+  const total = (rows: Trade[]) => rows.reduce((sum, row) => sum + row.r, 0);
+  const span: Record<string, number> = { "1d": DAY, "1w": 7 * DAY, "1M": 31 * DAY };
+  const same = (a: Trade, b: Trade) => a.symbol === b.symbol && a.rangeTf === b.rangeTf && a.direction === b.direction && Math.abs(a.time - b.time) < span[a.rangeTf];
+  console.log(`\n## Aynı kurallar, üç kaynak: hangi işlemler çıkıyor?\n\n| Kaynak | İşlem | Toplam R | Diğer ikisinde de var | yalnız birinde | hiçbirinde yok | hiçbirinde olmayanların R'ı |\n|---|---|---|---|---|---|---|`);
+  runs.forEach((rows, k) => {
+    const others = runs.filter((_, index) => index !== k);
+    const seen = rows.map((row) => others.filter((list) => list.some((other) => same(row, other))).length);
+    console.log(`| ${NAME[SOURCES[k]]} | ${rows.length} | ${f(total(rows))} | ${seen.filter((n) => n === 2).length} | ${seen.filter((n) => n === 1).length} | ${seen.filter((n) => n === 0).length} | ${f(total(rows.filter((_, index) => seen[index] === 0)))} |`);
+  });
+  console.log(`\n| Parite | ${SOURCES.map((name) => NAME[name]).join(" | ")} |\n|---|---|---|---|`);
+  for (const symbol of PAIRS) console.log(`| ${symbol} | ${runs.map((rows) => { const own = rows.filter((row) => row.symbol === symbol); return `${own.length} / ${f(total(own))}R`; }).join(" | ")} |`);
+  oldYears();
+}
+
+// EURGBP in years nobody looked at (it was found on 2022-12 → 2026-12). Written BEFORE the result: candidate only if
+// ≥ 30 trades, both four-year blocks positive in total R. The interval is printed; the owner decides.
+function oldYears() {
+  const files = readdirSync(tradesDir).filter((file) => file.startsWith("old"));
+  const blocks = ["old1", "old2"].map((prefix) => files.filter((file) => file.startsWith(prefix)).map((file) => JSON.parse(readFileSync(join(tradesDir, file), "utf8")) as SegmentRun));
+  console.log(`\n## Hiç bakılmamış eski yıllar (FXCM, 15m)\n\n| Parite | ${blocks.map((runs) => runs.length ? `${day(Math.min(...runs.map((run) => run.start)))} → ${day(Math.max(...runs.map((run) => run.end)))}` : "–").join(" | ")} | Toplam | İşlem başı | %95 aralık |\n|---|---|---|---|---|---|`);
+  const line = (name: string, keep: (row: SegmentTrade) => boolean) => {
+    const parts = blocks.map((runs) => runs.flatMap((run) => run.trades).filter(keep) as Trade[]);
+    const all = parts.flat();
+    const sum = (rows: SegmentTrade[]) => rows.reduce((value, row) => value + row.r, 0);
+    const [low, high] = all.length ? interval(all) : [0, 0];
+    console.log(`| ${name} | ${parts.map((rows) => `${rows.length} / ${f(sum(rows))}R`).join(" | ")} | ${all.length} / ${f(sum(all))}R | ${f(sum(all) / Math.max(1, all.length), 2)} | ${f(low, 2)} … ${f(high, 2)} |`);
+    return { all, pass: all.length >= 30 && parts.every((rows) => sum(rows) > 0) };
+  };
+  for (const symbol of FXCM_PAIRS) line(symbol, (row) => row.symbol === symbol);
+  line("bugünkü 5", (row) => row.symbol !== "EURGBP");
+  const verdict = line("EURGBP", (row) => row.symbol === "EURGBP");
+  console.log(`\nEURGBP, önceden yazılmış kural: ${verdict.pass ? "GEÇTİ (aday)" : "GEÇMEDİ"}`);
+}
+
+if (mode === "save") await save(); else if (mode === "live") await live(); else report();

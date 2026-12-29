@@ -1,0 +1,84 @@
+name: Which FX price source?
+
+# Measurement only (2026-12-29): Yahoo against FXCM, Dukascopy and the free live sources; EURGBP on older years.
+# No secrets, sends nothing.
+on:
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/workflows/price-sources.yml, scripts/price-sources.ts, scripts/dukascopy_h1.py]
+
+permissions:
+  contents: read
+
+jobs:
+  candles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: mkdir -p data && python3 -I scripts/dukascopy_h1.py data/duka-h1.json 51 EURUSD GBPUSD USDJPY AUDUSD USDCHF EURGBP
+      - run: npx tsx scripts/price-sources.ts save data
+      - run: npx tsx scripts/price-sources.ts live data | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: sources, path: data, retention-days: 14 }
+
+  source-trades:
+    needs: candles
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        source: [yahoo, fxcm, duka]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: sources, path: data }
+      - run: |
+          mkdir -p out
+          for part in 1 2 3 4 5 6; do
+            npx tsx scripts/crt-funnel.ts --input data/${{ matrix.source }}.json --days 660 --every 1 --part $part/6 --trades out/${{ matrix.source }}-$part.json > /dev/null &
+            if [ $((part % 3)) = 0 ]; then wait; fi
+          done
+          test "$(ls out | wc -l)" = 6
+      - uses: actions/upload-artifact@v4
+        with: { name: "psrc-${{ matrix.source }}", path: out, retention-days: 30 }
+
+  old-years:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCHF, EURGBP]
+        block: ["old1 2018-12-30", "old2 2022-12-29"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          set -- ${{ matrix.block }}
+          mkdir -p out && npx tsx scripts/crt-funnel.ts --fxcm-long 1460 --until $2 --symbols ${{ matrix.symbol }} --days 1460 --every 1 --trades out/$1-${{ matrix.symbol }}.json > /dev/null
+          echo "name=psrc-$1-${{ matrix.symbol }}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ env.name }}", path: out, retention-days: 30 }
+
+  report:
+    needs: [source-trades, old-years]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: sources, path: data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "psrc-*", path: trades, merge-multiple: true }
+      - run: npx tsx scripts/price-sources.ts report data trades | tee -a "$GITHUB_STEP_SUMMARY"
