@@ -6,10 +6,28 @@ import type { DemoMarket } from "../src/data/demoData";
 import { enrichWithSyntheticBidAsk } from "../src/lib/data/bidAsk";
 import { aggregateCandles } from "../src/lib/data/candleAggregation";
 import { withoutSundayStubs } from "../src/lib/data/yahooProvider";
+import { SYMBOL_SPEC } from "../src/lib/ict/symbolSpec";
+import { SYMBOL_CLUSTERS } from "../src/lib/ict/symbols";
 import type { Candle, MarketSymbol } from "../src/lib/ict/types";
 
 export const FXCM_PAIRS: MarketSymbol[] = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCHF"];
 const M15 = 15 * 60_000;
+
+// Pairs measured outside the live app (2026-12-29), registered in memory only; the site never imports this
+// file. Buffer and cost like the live pair of the same quote size.
+export const EXTRA_FX = ["USDCAD", "NZDUSD", "EURGBP", "EURJPY", "GBPJPY"] as unknown as MarketSymbol[];
+for (const symbol of EXTRA_FX as string[]) {
+  const yen = symbol.endsWith("JPY");
+  const dollar = symbol.includes("USD");
+  const usdInverse = !symbol.startsWith("USD");
+  const cluster = dollar ? "dollar-fx" : "cross-fx";
+  (SYMBOL_SPEC as Record<string, unknown>)[symbol] = {
+    name: symbol, yahoo: `${symbol}=X`, crypto: false, cluster, usdInverse,
+    minBuffer: yen ? 0.03 : 0.0002, spread: yen ? 0.018 : 0.00013, slippage: yen ? 0.008 : 0.00006, commission: yen ? 0.003 : 0.00002,
+    pointValue: yen ? 700 : 100_000, pointValueApprox: true, smtPartners: []
+  };
+  (SYMBOL_CLUSTERS as Record<string, unknown>)[symbol] = { cluster, usdInverse };
+}
 
 // "10/06/2019 21:00:00.000,BidOpen,BidHigh,BidLow,BidClose,AskOpen,AskHigh,AskLow,AskClose"
 export function parseFxcm(csv: string): Candle[] {
@@ -54,11 +72,11 @@ async function week(pair: string, year: number, number: number): Promise<Candle[
   }
 }
 
-export async function loadFxcmMarkets(days: number, now = Date.now()): Promise<DemoMarket[]> {
+export async function loadFxcmMarkets(days: number, now = Date.now(), pairs = FXCM_PAIRS): Promise<DemoMarket[]> {
   const from = now - (days + 800) * 86_400_000; // warm-up for the weekly and monthly reading
   const years = Array.from({ length: new Date(now).getUTCFullYear() - new Date(from).getUTCFullYear() + 1 }, (_, index) => new Date(from).getUTCFullYear() + index);
   const markets: DemoMarket[] = [];
-  for (const symbol of FXCM_PAIRS) {
+  for (const symbol of pairs) {
     const jobs = years.flatMap((year) => Array.from({ length: 53 }, (_, index) => ({ year, number: index + 1 })));
     const byTime = new Map<number, Candle>();
     let missing = 0;

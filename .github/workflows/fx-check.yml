@@ -1,0 +1,65 @@
+name: What are we missing in FX?
+
+# Measurement only (2026-12-29): dollar index, news hours, price source, new pairs. No secrets, sends nothing.
+on:
+  push:
+    branches: [claude/eur-usd-trading-hpxmxn]
+    paths: [.github/workflows/fx-check.yml, scripts/fx-check.ts]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extra-candles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # --days 1: only loads and saves the candles; the trades are measured in the next job.
+      - run: mkdir -p data && npx tsx scripts/crt-funnel.ts --fxcm-long 1460 --extra-fx --days 1 --every 1 --save data/long.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: { name: candles-extra, path: data, retention-days: 3 }
+
+  trades:
+    needs: extra-candles
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        set: [base, extra]
+        part: [1, 2, 3, 4, 5] # one pair each
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        if: matrix.set == 'base'
+        with: { name: candles-fx, path: data, run-id: 52373227260, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        if: matrix.set == 'extra'
+        with: { name: candles-extra, path: data }
+      - run: mkdir -p out && npx tsx scripts/crt-funnel.ts --input data/long.json --days 1460 --every 1 --part ${{ matrix.part }}/5 --trades out/${{ matrix.set }}-${{ matrix.part }}.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: { name: "fxcheck-${{ matrix.set }}-${{ matrix.part }}", path: out, retention-days: 30 }
+
+  report:
+    needs: trades
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { pattern: "fxcheck-*", path: trades, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: candles-fx, path: fx, run-id: 52373227260, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: candles-all, path: all, run-id: 52373227260, github-token: "${{ github.token }}" }
+      - run: npx tsx scripts/fx-check.ts trades fx/long.json all/long.json | tee -a "$GITHUB_STEP_SUMMARY"

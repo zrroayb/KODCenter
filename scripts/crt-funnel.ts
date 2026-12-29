@@ -18,7 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { loadBinanceLongMarket } from "./binanceLongHistory";
 import { isExtraCoin, loadExtraCoin, setExtraCoinPrice } from "./extraCoins";
-import { loadFxcmMarkets } from "./fxcmHistory";
+import { EXTRA_FX, loadFxcmMarkets } from "./fxcmHistory";
 import { loadYahooLongMarket } from "./yahooLongHistory";
 import { REPLAY_ARCHIVE_VERSION } from "../src/lib/backtest/replayArchive";
 import { createDemoMarkets, type DemoMarket } from "../src/data/demoData";
@@ -270,7 +270,7 @@ async function loadMarkets(): Promise<DemoMarket[]> {
   }
   if (option("fxcm-long")) {
     // FX pairs with years of real 15m candles (FXCM's open archive).
-    const markets = await loadFxcmMarkets(Number(option("fxcm-long")));
+    const markets = await loadFxcmMarkets(Number(option("fxcm-long")), Date.now(), flag("extra-fx") ? EXTRA_FX : undefined);
     if (option("save")) saveMarkets(option("save")!, markets);
     return markets;
   }
@@ -599,6 +599,7 @@ async function main() {
     const filledR = (outcome: Outcome) => Number(outcome.r.toFixed(3));
     writeFileSync(option("trades")!, JSON.stringify({ variant, start, end, trades: readyRows.filter((row) => row.fill.status !== "not-filled").map((row) => ({
       time: row.fillTime, symbol: row.record.symbol, cluster: row.tags["Varlık sınıfı"], rangeTf: row.record.rangeTf, direction: row.signal.direction,
+      entry: row.signal.plan.entry, stop: row.signal.plan.stopLoss, status: row.fill.status,
       r: filledR(row.fill), seenR: row.seen.status === "not-filled" ? null : filledR(row.seen), lateHours: Number(row.lateHours.toFixed(2)), eqFull: filledR(row.eqFull), withBe: filledR(row.withBe), dolBe: filledR(row.dolBe), t2Only: filledR(row.t2Only)
     })) }));
   }
