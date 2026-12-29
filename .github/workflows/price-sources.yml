@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   candles:
@@ -19,7 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: mkdir -p data && python3 -I scripts/dukascopy_h1.py data/duka-h1.json 51 EURUSD GBPUSD USDJPY AUDUSD USDCHF EURGBP
+      - uses: actions/cache/restore@v4
+        with: { path: duka-cache, key: "duka-${{ github.run_id }}", restore-keys: duka- }
+      - run: mkdir -p data && timeout 80m python3 -I scripts/dukascopy_h1.py data/duka-h1.json duka-cache 40 EURUSD GBPUSD USDJPY AUDUSD USDCHF EURGBP
+      - if: always()
+        uses: actions/cache/save@v4
+        with: { path: duka-cache, key: "duka-${{ github.run_id }}-${{ github.run_attempt }}" }
       - run: npx tsx scripts/price-sources.ts save data
       - run: npx tsx scripts/price-sources.ts live data | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -49,27 +55,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "psrc-${{ matrix.source }}", path: out, retention-days: 30 }
 
-  old-years:
+  # The old years were measured in run 52566008925 (same code and rules); only the table is made here.
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      matrix:
-        symbol: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCHF, EURGBP]
-        block: ["old1 2018-12-30", "old2 2022-12-29"]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: |
-          set -- ${{ matrix.block }}
-          mkdir -p out && npx tsx scripts/crt-funnel.ts --fxcm-long 1460 --until $2 --symbols ${{ matrix.symbol }} --days 1460 --every 1 --trades out/$1-${{ matrix.symbol }}.json > /dev/null
-          echo "name=psrc-$1-${{ matrix.symbol }}" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
-        with: { name: "${{ env.name }}", path: out, retention-days: 30 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "psrc-old*", path: trades, merge-multiple: true, run-id: 52566008925, github-token: "${{ github.token }}" }
+      - run: test "$(ls trades | wc -l)" = 12 && npx tsx scripts/price-sources.ts old data trades | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: mkdir -p data && npx tsx scripts/price-sources.ts save data && npx tsx scripts/price-sources.ts live data | tee -a "$GITHUB_STEP_SUMMARY"
 
   report:
-    needs: [source-trades, old-years]
+    needs: source-trades
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

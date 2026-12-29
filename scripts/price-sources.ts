@@ -2,11 +2,12 @@
 //   npx tsx scripts/price-sources.ts save <dir>          → markets of Yahoo, FXCM and Dukascopy, all from 1h candles
 //   npx tsx scripts/price-sources.ts live <dir>          → which free sources answer now, how fresh, how close (30 days)
 //   npx tsx scripts/price-sources.ts report <dir> <trades dir>
+//   npx tsx scripts/price-sources.ts old <dir> <trades dir>   → EURGBP and today's pairs on 2014-12 → 2022-12
 // <dir>/duka-h1.json comes from scripts/dukascopy_h1.py. Trades: crt-funnel --trades, <source>-<part>.json.
 //
 // Written BEFORE the result: a source is judged by the other two. "Alone" = its CRT reading differs while the other
 // two agree. A replacement for Yahoo must be alone on fewer days AND weeks than Yahoo, and must answer live.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DemoMarket } from "../src/data/demoData";
 import { enrichWithSyntheticBidAsk } from "../src/lib/data/bidAsk";
@@ -45,8 +46,9 @@ async function save() {
   const yahoo: DemoMarket[] = [];
   for (const symbol of PAIRS) yahoo.push(await loadYahooLongMarket({ symbol, name: symbol, yahoo: `${symbol}=X` }));
   const fxcm = (await loadFxcmMarkets(730, Date.now(), PAIRS)).map((market) => fromHours(market.symbol, market.timeframes.h1.map((row) => candle(row.time, row.open, row.high, row.low, row.close))));
-  const raw = JSON.parse(readFileSync(join(dir, "duka-h1.json"), "utf8")) as Record<string, number[][]>;
-  const duka = PAIRS.map((symbol) => fromHours(symbol, raw[symbol].map(([t, o, h, l, c]) => candle(t, o, h, l, c))));
+  // Without the Dukascopy file the live table still works; the three-way report needs it.
+  const raw = !existsSync(join(dir, "duka-h1.json")) ? undefined : JSON.parse(readFileSync(join(dir, "duka-h1.json"), "utf8")) as Record<string, number[][]>;
+  const duka = !raw ? [] : PAIRS.map((symbol) => fromHours(symbol, raw[symbol].map(([t, o, h, l, c]) => candle(t, o, h, l, c))));
   // The same end for all three: the last hour every source has.
   const end = Math.min(...[yahoo, fxcm, duka].flat().map((market) => market.timeframes.h1.at(-1)!.time));
   for (const [name, markets] of Object.entries({ yahoo, fxcm, duka })) {
@@ -169,7 +171,6 @@ function report() {
   });
   console.log(`\n| Parite | ${SOURCES.map((name) => NAME[name]).join(" | ")} |\n|---|---|---|---|`);
   for (const symbol of PAIRS) console.log(`| ${symbol} | ${runs.map((rows) => { const own = rows.filter((row) => row.symbol === symbol); return `${own.length} / ${f(total(own))}R`; }).join(" | ")} |`);
-  oldYears();
 }
 
 // EURGBP in years nobody looked at (it was found on 2022-12 → 2026-12). Written BEFORE the result: candidate only if
@@ -192,4 +193,4 @@ function oldYears() {
   console.log(`\nEURGBP, önceden yazılmış kural: ${verdict.pass ? "GEÇTİ (aday)" : "GEÇMEDİ"}`);
 }
 
-if (mode === "save") await save(); else if (mode === "live") await live(); else report();
+if (mode === "save") await save(); else if (mode === "live") await live(); else if (mode === "old") oldYears(); else report();
