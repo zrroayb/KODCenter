@@ -912,9 +912,9 @@
   "lastSeenAt": 1798207737487,
   "result": {
    "status": "open",
-   "r": 1.4669218810726765,
+   "r": 1.328494398350765,
    "mfeR": 1.8372098210513839,
-   "checkedAt": 1798591285450
+   "checkedAt": 1798617376842
   }
  },
  {
@@ -1061,5 +1061,65 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1798443206682
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|NAS100|short|1d|c3:2026-12-30T05:00",
+  "setupKey": "crt|NAS100|short|1d|standard|28259|27861|759:28262",
+  "signalId": "NAS100-short-1798603200000-crt-1d",
+  "symbol": "NAS100",
+  "direction": "short",
+  "strategyId": "crt",
+  "grade": "A",
+  "score": 86,
+  "sentAt": 1798606971673,
+  "createdAt": 1798606963874,
+  "entry": 28136.75,
+  "stopLoss": 28276.485714285714,
+  "targets": [
+   27861,
+   27861
+  ],
+  "rr": 1.8123579751486703,
+  "reasons": [
+   "1D C2, C1'in tepesini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının üstünden."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798606971673
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|USDJPY|long|1d|c3:2026-12-30T05:00",
+  "setupKey": "crt|USDJPY|long|1d|standard|162.91|162.21|778:162.04",
+  "signalId": "USDJPY-long-1798603200000-crt-1d",
+  "symbol": "USDJPY",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "C",
+  "score": 63,
+  "sentAt": 1798606972268,
+  "createdAt": 1798606965376,
+  "entry": 162.34300231933594,
+  "stopLoss": 162.00700256347656,
+  "targets": [
+   162.91200256347656,
+   162.91200256347656
+  ],
+  "rr": 1.535015739216597,
+  "reasons": [
+   "1D C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1H grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798606972268
  }
 ]
