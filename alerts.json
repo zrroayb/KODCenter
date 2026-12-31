@@ -911,10 +911,11 @@
   "currentStage": "ready",
   "lastSeenAt": 1798207737487,
   "result": {
-   "status": "open",
-   "r": 0.6142085875057031,
+   "status": "tp1",
+   "r": 0.35285743253518986,
    "mfeR": 1.8372098210513839,
-   "checkedAt": 1798685106162
+   "closedAt": 1798688700000,
+   "checkedAt": 1798714813153
   }
  },
  {
@@ -1121,5 +1122,31 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1798606972268
+ },
+ {
+  "dedupeKey": "manage-close|ready-alert-v6|crt|BNBUSD|short|1d|c3:2026-12-25T00:00",
+  "signalId": "manage|ready-alert-v6|crt|BNBUSD|short|1d|c3:2026-12-25T00:00",
+  "symbol": "BNBUSD",
+  "direction": "short",
+  "grade": "A",
+  "score": 88,
+  "sentAt": 1798689771577,
+  "createdAt": 1798207737487,
+  "entry": 468.19000244140625,
+  "stopLoss": 477.2200012207031,
+  "targets": [
+   452.7873992919922,
+   441.2015380859375
+  ],
+  "rr": 2.356800301250908,
+  "reasons": [],
+  "alertKind": "manage",
+  "manage": "rest-stop",
+  "realizedR": 0.35,
+  "rangeTf": "1d",
+  "confirmTf": "1h",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798689771577
  }
 ]

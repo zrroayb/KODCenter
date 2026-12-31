@@ -6,17 +6,18 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: kripto Binance (HYPE/VVV Hyperliquid), diğerleri Yahoo.
 
-**Sunucu (2026-12-31 02:45 UTC):** tarama açık, son koşu 2 dk önce (çıkış 0) · 2198 dk açık · ayarlar tam
-> Son tarama: 16 piyasa · READY 0 · WATCH 12 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
+**Sunucu (2026-12-31 11:00 UTC):** tarama açık, son koşu 3 dk önce (çıkış 0) · 2693 dk açık · ayarlar tam
+> Son tarama: 16 piyasa · READY 0 · WATCH 10 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
-**READY: 10 · sonuçlanan 9 · DOL 2 / T1+BE 1 / BE 0 / stop 6 · toplam -2.89R · ortalama -0.32R**
+**READY: 10 · sonuçlanan 10 · DOL 2 / T1+BE 2 / BE 0 / stop 6 · toplam -2.54R · ortalama -0.25R**
 
-> 21 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
+> 20 sonuçlanmış işlem daha gerekiyor (karar eşiği 30).
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-31 04:02 | BNBUSD | short | 1d | KALAN STOP | | | | | | | | | |
 | 2026-12-30 05:02 | USDJPY | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-30 05:02 | NAS100 | short | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-28 07:33 | BNBUSD | short | 1d | T1: %50 KÂR AL | | | | | | | | | |
@@ -24,7 +25,7 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 | 2026-12-28 06:08 | AUDUSD | short | 1d | T1: %50 KÂR AL | | | | | | | | | |
 | 2026-12-26 23:54 | ZECUSD | long | 1M | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-26 00:03 | BNBUSD | short | 1d | CRT OLUŞTU | | | | | | | | | |
-| 2026-12-25 14:08 | BNBUSD | short | 1d→1h | A | 8.8 | 468.19000244140625 | 477.2200012207031 | 452.7873992919922 | 441.2015380859375 | 2.36 | açık | 0.61 | 1.84 |
+| 2026-12-25 14:08 | BNBUSD | short | 1d→1h | A | 8.8 | 468.19000244140625 | 477.2200012207031 | 452.7873992919922 | 441.2015380859375 | 2.36 | T1 alındı | 0.35 | 1.84 |
 | 2026-12-25 10:33 | ETHUSD | short | 1d | STOP | | | | | | | | | |
 | 2026-12-25 06:04 | ETHUSD | short | 1d→1h | B | 9.2 | 1574.13 | 1609.64 | 1515.44 | 1487.46 | 1.91 | Stop | -1.00 | 0.25 |
 | 2026-12-25 06:03 | AUDUSD | short | 1d→1h | B | 9.0 | 0.6518055200576782 | 0.6540512110710144 | 0.650477260351181 | 0.6488871574401855 | 1.14 | DOL ✓ | 0.95 | 1.69 |
