@@ -6,8 +6,8 @@ orijinal stopla — EQ sonrası stop 0.5 × EQ R − 0.5, T2 0.5 × EQ R + 0.5 �
 (girişe dönüş 0.5 × EQ R). Daha eski alarmlar: EQ'da BE,
 tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. Fiyat kaynağı: kripto Binance (HYPE/VVV Hyperliquid), diğerleri Yahoo.
 
-**Sunucu (2026-12-31 18:48 UTC):** tarama açık, son koşu 0 dk önce (çıkış 0) · 3161 dk açık · ayarlar tam
-> Son tarama: 14 piyasa · READY 0 · WATCH 11 · çıkış uyarısı 0 · bu taramada gönderilen 0 · HATA var: HYPEUSD: Hyperliquid HYPE 15m: HTTP 429,VVVUSD: Hyperliquid VVV 5m: HTTP 429
+**Sunucu (2027-01-01 00:40 UTC):** tarama açık, son koşu 4 dk önce (çıkış 0) · 124 dk açık · ayarlar tam
+> Son tarama: 16 piyasa · READY 0 · WATCH 18 · çıkış uyarısı 0 · bu taramada gönderilen 0 · hata yok
 
 **Kaçan alarm kontrolü:** son 3 günde motorun Telegram'a göndermesi gereken her READY defterde. ✓
 
@@ -17,6 +17,7 @@ tamamı DOL. Aynı mumda stop ve hedef → stop sayılır. Maliyet düşülmez. 
 
 | Gönderim UTC | Sembol | Yön | TF | Giriş tipi | Puan | Giriş | Stop | EQ | DOL | Plan RR | Sonuç | R | En iyi R |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 00:02 | ETHUSD | long | 1M | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-31 04:02 | BNBUSD | short | 1d | KALAN STOP | | | | | | | | | |
 | 2026-12-30 05:02 | USDJPY | long | 1d | CRT OLUŞTU | | | | | | | | | |
 | 2026-12-30 05:02 | NAS100 | short | 1d | CRT OLUŞTU | | | | | | | | | |

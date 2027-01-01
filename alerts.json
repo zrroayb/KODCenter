@@ -1148,5 +1148,35 @@
   "exitModel": "eq-partial",
   "currentStage": "watch",
   "lastSeenAt": 1798689771577
+ },
+ {
+  "dedupeKey": "crt|ready-alert-v6|crt|ETHUSD|long|1M|c3:2027-01-01T00:00",
+  "setupKey": "crt|ETHUSD|long|1M|standard|2450|1538|152:1243",
+  "signalId": "ETHUSD-long-1798675200000-crt-1M",
+  "symbol": "ETHUSD",
+  "direction": "long",
+  "strategyId": "crt",
+  "grade": "A+",
+  "score": 90,
+  "sentAt": 1798761740826,
+  "createdAt": 1798761738317,
+  "entry": 1414.43,
+  "stopLoss": 1227.7427142857143,
+  "targets": [
+   1994,
+   2255.65
+  ],
+  "rr": 4.320781240409935,
+  "reasons": [
+   "1M C2, C1'in dibini süpürüp range içinde kapandı; Candle 3 başladı.",
+   "Sweep key level'da, HTF yönü aynı.",
+   "1D grafikte Model #1 ya da True MSS bekle; giriş C3 açılışının altından."
+  ],
+  "alertKind": "crt",
+  "rangeTf": "1M",
+  "confirmTf": "1d",
+  "exitModel": "eq-partial",
+  "currentStage": "watch",
+  "lastSeenAt": 1798761740826
  }
 ]
